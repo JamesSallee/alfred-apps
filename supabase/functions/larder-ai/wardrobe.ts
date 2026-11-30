@@ -5,7 +5,9 @@
 //   w_outfit     { rail, weather, level, note, style, recent }        -> two outfits for today from owned pieces
 //   w_fit        { rail, measures, target, sizes }                    -> current sizes + tailor / replace verdicts
 //   w_gap        { rail, phase, levels, occasions, style, measures }  -> a lean, ranked buying list
-//   w_before_buy { image?, text, price, size, rail, phase }           -> buy, wait or skip
+//   w_before_buy { image?, image_url?, text, price, size, link?, rail, phase } -> buy, wait or skip
+//                 link / image_url: a shop page he pasted, already read by reading-peek in the browser; the picture
+//                 is fetched here (public https only, small) so Alfred sees the actual item.
 //   w_style      { profile, measures, rail }                          -> a personal style brief
 //   w_occasion   { kind, level, days, nights, weather, note, rail }   -> an outfit for an event, or a packing list for a trip
 //   w_fit_photo  { image, piece, measures }                           -> does this piece fit him, judged from a photo of him in it
@@ -68,6 +70,28 @@ function about(b: Record<string, unknown>) {
     b.liked ? `Combinations he liked:\n${lines(b.liked, 15)}` : "",
     b.disliked ? `Combinations he didn't like:\n${lines(b.disliked, 10)}` : "",
   ].filter(Boolean).join("\n");
+}
+// A shop's product picture (og:image), fetched for w_before_buy when he pastes a link instead of taking a photo.
+// Public https addresses only, never this server's own network; anything odd is quietly skipped.
+const PIC_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+type PicType = typeof PIC_TYPES[number];
+const privateHost = (h: string) => !h.includes(".") || h.includes(":") || h === "localhost" || h.endsWith(".local") ||
+  h.endsWith(".internal") || /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+async function shopPicture(raw: unknown): Promise<{ data: string; media: PicType } | null> {
+  let u: URL;
+  try { u = new URL(String(raw || "")); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password || privateHost(u.hostname.toLowerCase())) return null;
+  try {
+    const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Mozilla/5.0 (compatible; Wardrobe/1.0)", "Accept": "image/*" } });
+    const end = new URL(res.url);
+    const media = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() as PicType;
+    if (!res.ok || !PIC_TYPES.includes(media) || end.protocol !== "https:" || privateHost(end.hostname.toLowerCase())) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (!bytes.length || bytes.length > 3_500_000) return null;
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { data: btoa(bin), media };
+  } catch { return null; }
 }
 const RAIL_HELP = "Rail (one piece per line: id | name | category | colour | formality | labelled size | fit verdict | wears | last worn | styles | condition, when he has noted any (his own dated notes, MM-DD, newest last)):";
 
@@ -307,10 +331,13 @@ price to pay. "where" is the kind of place to look (e.g. "second-hand / consignm
       if (b.image) {
         const { data, media } = photoOf(b);
         content.push({ type: "image", source: { type: "base64", media_type: media, data } });
+      } else if (b.image_url) {
+        const pic = await shopPicture(b.image_url);
+        if (pic) content.push({ type: "image", source: { type: "base64", media_type: pic.media, data: pic.data } });
       }
       content.push({ type: "text", text: `${about(b)}
-He is thinking of buying: ${clip(b.text, 400) || "the item in the photo"}${b.price ? `, for $${clip(b.price, 20)}` : ""}${b.size ? `, size ${clip(b.size, 30)}` : ""}
-
+He is thinking of buying: ${clip(b.text, 400) || "the item in the photo"}${b.price ? `, for ${/^\d/.test(clip(b.price, 20)) ? "$" : ""}${clip(b.price, 20)}` : ""}${b.size ? `, size ${clip(b.size, 30)}` : ""}
+${b.link ? `It is a listing he found online (${clip(b.link, 300)}). Judge the item itself from its name and picture, not the shop.\n` : ""}
 ${RAIL_HELP}
 ${lines(b.rail)}
 
