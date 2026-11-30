@@ -69,7 +69,7 @@ header.top .row,.row{display:flex;justify-content:space-between;align-items:cent
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 
-input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 12px;width:100%;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=search],input[type=url],select,textarea{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 12px;width:100%;min-width:0}
 textarea{height:auto;min-height:90px;padding:10px 12px;resize:vertical}
 .field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
 .field span.hint{font-size:12px}
@@ -104,6 +104,13 @@ textarea{height:auto;min-height:90px;padding:10px 12px;resize:vertical}
 .found .hit{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .found .hit a{color:var(--green);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
 .found .hit a:hover{text-decoration:underline}
+.linked{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.linked img{width:56px;height:56px;flex:none;object-fit:cover;border-radius:8px;background:var(--line)}
+.linked .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.linked a{color:var(--green);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.linked a:hover{text-decoration:underline}
+.linked .down{color:var(--green);font-weight:600}
+.linked .up{color:var(--danger);font-weight:600}
 .wearlog{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .wearlog li{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
 .wearlog li .d{color:var(--muted);font-size:.85em;flex:none;min-width:4.5em}
@@ -349,9 +356,12 @@ nav.tabs svg{width:22px;height:22px}
     <div id="buy" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="card pad" id="before">
       <h2>Before you buy</h2>
-      <p class="small muted">Describe it or snap it in the shop. Alfred checks it against the rail and your size phase.</p>
+      <p class="small muted">Describe it, snap it in the shop, or paste a link from a shop's website. Alfred checks it against the rail and your size phase.</p>
       <label class="sr" for="bb-text">What is it?</label>
       <input type="text" id="bb-text" placeholder="e.g. Charcoal wool blazer">
+      <label class="sr" for="bb-link">Link to it</label>
+      <input type="url" id="bb-link" inputmode="url" autocomplete="off" placeholder="…or paste a link to it">
+      <div id="bb-peek"></div>
       <div class="two">
         <label class="field">Price ($)<input type="number" id="bb-price" inputmode="decimal" min="0"></label>
         <label class="field">Size<input type="text" id="bb-size" placeholder="e.g. 40R"></label>
@@ -2133,6 +2143,7 @@ function tailorSheet(id) {
 
 // ===================== PLAN =====================
 let styleAsking = false, styleErr = null, gapAsking = false, gapErr = null, bbAsking = false, bbPhoto = null;
+let bbLink = null, bbPeeking = false; // the shop page pasted into "Before you buy": { url, title, image, shop, price, priceText }
 function renderPlan() {
   const phase = settings().phase || "Losing";
   $("phase").innerHTML = Object.keys(PHASES).map((p) => `<button class="chip" type="button" data-phase="${esc(p)}" aria-pressed="${p === phase}">${esc(p)}</button>`).join("");
@@ -2177,7 +2188,7 @@ function renderBuy() {
   const open = all.filter((x) => !x.done);
   const gap = store.get("gap");
   const nowTotal = open.filter((x) => x.when === "Now").reduce((s, x) => s + (Number(x.budget) || 0), 0);
-  const nowOpen = open.filter((x) => x.when === "Now" && !x.found);
+  const nowOpen = open.filter((x) => x.when === "Now" && !x.found && !x.link);
   box.innerHTML = `<div class="row"><h2>The buying list</h2><button class="linkbtn" type="button" id="buy-add">+ Add</button></div>
     ${gapErr ? errBox(gapErr) : ""}
     ${gapAsking ? spinner("Alfred is looking for gaps…") : gap?.note ? `<p class="quote">“${esc(gap.note)}” · Alfred</p>` : ""}
@@ -2186,7 +2197,7 @@ function renderBuy() {
       <button class="grow" type="button" data-be="${esc(x.id)}" style="border:0;background:none;text-align:left;padding:0">
         <span class="t">${esc(x.item)}</span><span class="s">${esc([x.why, x.where].filter(Boolean).join(" · "))}</span></button>
       <span class="badge ${x.when === "Now" ? "" : "brass"}">${esc(x.when === "Now" ? (x.budget ? "~" + money(x.budget) : "Now") : "Wait")}</span></div>
-      ${x.done ? "" : foundHtml(x)}`).join("")}</div>
+      ${x.done ? (x.link ? `<div class="found">${linkHtml(x)}</div>` : "") : `${x.link ? `<div class="found">${linkHtml(x)}</div>` : ""}${x.link && !x.found && !finding.has(x.id) && !findErr[x.id] ? "" : foundHtml(x)}`}`).join("")}</div>
       <span class="small muted">${nowTotal ? `About ${money(nowTotal)} for the “now” items.` : ""}</span>
       ${nowOpen.length > 1 ? `<button class="btn primary stack" type="button" id="find-all"${finding.size ? " disabled" : ""}>Find all ${nowOpen.length} “now” items <span class="cost">about ${Math.round(nowOpen.length * FIND_COST * 100)}¢, real listings in your sizes</span></button>` : ""}`
       : `<div class="card empty">Nothing to buy. Alfred approves.</div>`}
@@ -2195,15 +2206,101 @@ function renderBuy() {
   box.querySelectorAll("[data-be]").forEach((b) => (b.onclick = () => buySheet(b.dataset.be)));
   box.querySelectorAll("[data-bf]").forEach((b) => (b.onclick = () => findIt(b.dataset.bf)));
   box.querySelectorAll("[data-bfx]").forEach((b) => (b.onclick = () => { const x = store.get("buy/" + b.dataset.bfx); const { found, ...rest } = x; store.set("buy/" + b.dataset.bfx, rest); }));
-  box.querySelectorAll("[data-bshould]").forEach((b) => (b.onclick = () => {
+  box.querySelectorAll("[data-bshould]").forEach((b) => (b.onclick = async () => {
     const [id, i] = b.dataset.bshould.split(":"); const r = store.get("buy/" + id)?.found?.results?.[+i]; if (!r) return;
     $("bb-text").value = r.title; $("bb-price").value = r.price_usd || ""; $("bb-size").value = r.size || "";
-    $("before").scrollIntoView({ behavior: "smooth", block: "start" }); $("bb-go").click();
+    bbLink = null; $("bb-link").value = ""; renderBbPeek();
+    $("before").scrollIntoView({ behavior: "smooth", block: "start" });
+    // The picture helps Alfred judge it; wait for the shop's page (a few seconds at most) before asking.
+    if (r.url) { $("bb-link").value = r.url; await takeBbLink(r.url, true); }
+    $("bb-go").click();
   }));
+  box.querySelectorAll("[data-blc]").forEach((b) => (b.onclick = () => checkPrice(b.dataset.blc)));
+  box.querySelectorAll("[data-bkeep]").forEach((b) => (b.onclick = () => {
+    const [id, i] = b.dataset.bkeep.split(":"); const x = store.get("buy/" + id), r = x?.found?.results?.[+i]; if (!r?.url) return;
+    const { found, ...rest } = x;
+    store.set("buy/" + id, { ...rest, where: rest.where || r.shop || "", budget: rest.budget || r.price_usd || 0,
+      link: newLink(r.url, { title: cleanTitle(r.title), price: r.price_usd || 0 }) });
+    toast("Kept. The other listings are cleared.");
+    readLink(id);
+  }));
+  hydrateLinkPics(box);
   $("find-all")?.addEventListener("click", async () => { for (const x of nowOpen) await findIt(x.id); });
   $("buy-add").onclick = () => buySheet(null);
   $("gap-go").onclick = runGap;
 }
+// ---------- Links ----------
+// A shop link on a buying-list item (buy/<id>.link) or in "Before you buy". The page can't read another site, so the
+// Reading Room's link reader (supabase/functions/reading-peek) fetches the page's name, picture and price. Free: no Claude.
+// link = { url, title, image, shop, price (number, $), first (price when saved), firstAt, at (last read), checked (ymd) }
+// Some shops refuse automated reads: the link still saves and opens, just without picture or price.
+const findUrl = (t) => (String(t || "").match(/https?:\/\/[^\s<>"']+/i) || [])[0] || "";
+const shopOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+// "$1,250.00" -> 1250. Other currencies are kept as text only: no conversions guessed.
+const priceNum = (t) => { const m = /^\$\s*([\d,]+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? Number(m[1].replace(/,/g, "")) || 0 : 0; };
+// Shop pages title themselves "Navy merino crewneck | Shop Name": keep the item, drop the shop.
+const cleanTitle = (t) => { const s = String(t || "").replace(/\s+/g, " ").trim(); const m = /^(.{8,}?)\s+[|–—-]\s+[^|–—-]{2,40}$/.exec(s); return (m ? m[1] : s).slice(0, 140); };
+const newLink = (url, o = {}) => ({ url, title: o.title || "", image: o.image || "", shop: shopOf(url), price: o.price || 0, priceText: o.priceText || "", first: o.price || 0, firstAt: o.price ? Date.now() : 0, at: 0, checked: "" });
+async function peekLink(url, ms = 12000) {
+  if (!url || !navigator.onLine) return null;
+  try {
+    const call = supabase.functions.invoke("reading-peek", { body: { url } }).then((r) => (r.error ? null : r.data || null));
+    return await Promise.race([call, new Promise((ok) => setTimeout(() => ok(null), ms))]);
+  } catch { return null; }
+}
+const reading = new Set();
+// Read a saved item's link once (after it's added) to fill in the name, picture and price.
+async function readLink(id) {
+  const x = store.get("buy/" + id); if (!x?.link?.url || reading.has(id)) return;
+  reading.add(id); renderBuy();
+  const d = await peekLink(x.link.url);
+  reading.delete(id);
+  const cur = store.get("buy/" + id);
+  if (cur?.link?.url === x.link.url) {
+    const price = priceNum(d?.price), l = cur.link;
+    const link = { ...l, title: l.title || cleanTitle(d?.title), image: d?.image || l.image || "", price: price || l.price || 0,
+      priceText: price ? "" : (d?.price || l.priceText || ""), first: l.first || price || 0, firstAt: l.firstAt || (price ? Date.now() : 0), at: d ? Date.now() : l.at || 0 };
+    store.set("buy/" + id, { ...cur, link, budget: cur.budget || link.price || 0 });
+  }
+  renderBuy();
+}
+// "Still that price?": read the page again and compare with the price when it was saved.
+const priceErr = {};
+async function checkPrice(id) {
+  const x = store.get("buy/" + id); if (!x?.link?.url || reading.has(id)) return;
+  reading.add(id); delete priceErr[id]; renderBuy();
+  const d = await peekLink(x.link.url);
+  reading.delete(id);
+  const cur = store.get("buy/" + id), price = priceNum(d?.price);
+  if (!cur?.link) return renderBuy();
+  if (!price) {
+    priceErr[id] = d ? "The shop's page doesn't say a price Alfred can read. Have a look yourself." : "The shop wouldn't let Alfred in just now. Try again later, or open the page.";
+    return renderBuy();
+  }
+  const l = cur.link;
+  store.set("buy/" + id, { ...cur, link: { ...l, price, priceText: "", first: l.first || price, firstAt: l.firstAt || Date.now(), image: l.image || d.image || "", at: Date.now(), checked: today() } });
+  const was = l.price || l.first;
+  toast(!was ? `It's ${money(price)}.` : price < was ? `Down to ${money(price)} from ${money(was)}.` : price > was ? `Up to ${money(price)}, I'm afraid.` : `Still ${money(price)}.`);
+}
+function linkHtml(x) {
+  const l = x.link, busy = reading.has(x.id);
+  const now = l.price, first = l.first;
+  const move = now && first && now !== first ? (now < first ? `<span class="down">Down from ${money(first)}</span>` : `<span class="up">Up from ${money(first)}</span>`) : "";
+  const priceBit = now ? money(now) : l.priceText || "";
+  return `<div class="linked">
+    ${l.image ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" data-lpic src="${esc(l.image)}">` : ""}
+    <div class="grow">
+      <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.shop || "The listing")} ↗</a>
+      <span class="small muted">${esc([l.title ? l.shop : "", priceBit].filter(Boolean).join(" · "))}${move ? " · " : ""}${move}</span>
+      ${busy ? `<span class="small muted"><span class="busy" aria-hidden="true"></span> Reading the shop's page…</span>`
+        : priceErr[x.id] ? `<span class="small err">${esc(priceErr[x.id])}</span>`
+        : !l.image && !now && !l.priceText ? `<span class="small muted">The shop didn't share its picture or price, but the link works.</span>` : ""}
+      ${x.done || busy ? "" : `<button class="linkbtn" type="button" data-blc="${esc(x.id)}" style="align-self:flex-start;text-align:left">Still that price?${l.checked ? ` <span class="muted" style="font-weight:500">· checked ${esc(fmtDate(l.checked))}</span>` : ""}</button>`}
+    </div></div>`;
+}
+// A shop picture that won't load just disappears.
+const hydrateLinkPics = (root) => root.querySelectorAll("img[data-lpic]").forEach((im) => (im.onerror = () => im.remove()));
+
 // ---------- Find it ----------
 // Alfred searches the web for real listings of one buying-list item, in his label sizes and near its budget,
 // second-hand first while he's still losing weight. Results stay on the item (buy/<id>.found) until cleared.
@@ -2220,7 +2317,7 @@ function foundHtml(x) {
       <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.shop || "Listing")} ↗</a>
       <span class="small muted">${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition].filter(Boolean).join(" · "))}</span>
       ${r.why ? `<span class="small">${esc(r.why)}</span>` : ""}
-      <button class="linkbtn" type="button" data-bshould="${esc(x.id)}:${i}" style="align-self:flex-start">Should I?</button></div>`).join("")
+      <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bshould="${esc(x.id)}:${i}">Should I?</button>${r.url ? `<button class="linkbtn" type="button" data-bkeep="${esc(x.id)}:${i}">Keep this one</button>` : ""}</div></div>`).join("")
       : `<span class="small muted">Nothing worth your money just now.</span>`}
     <span class="small muted">Found ${esc(fmtDate(ymd(new Date(f.at))))}. Check the size and price on the page before buying.</span>
     <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bf="${esc(x.id)}">Search again</button><button class="linkbtn" type="button" data-bfx="${esc(x.id)}">Clear</button></div></div>`;
@@ -2255,37 +2352,87 @@ function buySheet(id, prefill = {}) {
     <div class="two"><label class="field">Budget ($)<input type="number" id="b-budget" inputmode="decimal" value="${esc(x.budget || "")}"></label>
     <label class="field">When<select id="b-when"><option${x.when === "Now" ? " selected" : ""}>Now</option><option${x.when === "Wait" ? " selected" : ""}>Wait</option></select></label></div>
     <label class="field">Where to look<input type="text" id="b-where" value="${esc(x.where || "")}"></label>
+    <label class="field">Link (optional)<input type="url" id="b-link" inputmode="url" autocomplete="off" placeholder="Paste the shop's page" value="${esc(x.link?.url || "")}"></label>
     <div class="two">${id ? `<button class="btn" type="button" id="b-del">Remove</button>` : `<button class="btn" type="button" id="b-cancel">Cancel</button>`}<button class="btn primary" type="button" id="b-save">Save</button></div>`, (p) => {
     p.querySelector("#b-cancel")?.addEventListener("click", closeSheet);
     p.querySelector("#b-del")?.addEventListener("click", () => { closeSheet(); undoable("Removed.", ["buy/" + id], () => store.remove("buy/" + id)); });
     p.querySelector("#b-save").onclick = () => {
-      const item = p.querySelector("#b-item").value.trim(); if (!item) return;
-      store.set("buy/" + (id || uid()), { ...strip(x), item, why: p.querySelector("#b-why").value.trim(), budget: parseFloat(p.querySelector("#b-budget").value) || 0,
-        when: p.querySelector("#b-when").value, where: p.querySelector("#b-where").value.trim(), done: !!x.done, created: x.created || Date.now() });
+      const rawLink = p.querySelector("#b-link").value.trim(), url = findUrl(rawLink) || (rawLink && !/\s/.test(rawLink) && rawLink.includes(".") ? "https://" + rawLink.replace(/^\/+/, "") : "");
+      const item = p.querySelector("#b-item").value.trim() || (url ? "Something from " + shopOf(url) : ""); if (!item) return;
+      const key = id || uid(), changed = url && url !== x.link?.url;
+      const link = !url ? undefined : changed ? newLink(url) : x.link;
+      const { link: _old, ...base } = strip(x);
+      store.set("buy/" + key, { ...base, ...(link ? { link } : {}), item, why: p.querySelector("#b-why").value.trim(), budget: parseFloat(p.querySelector("#b-budget").value) || 0,
+        when: p.querySelector("#b-when").value, where: p.querySelector("#b-where").value.trim() || (changed ? shopOf(url) : ""), done: !!x.done, created: x.created || Date.now() });
       closeSheet();
+      if (changed) readLink(key);
     };
   });
 }
+function renderBbPeek() {
+  const box = $("bb-peek"), l = bbLink;
+  if (bbPeeking) { box.innerHTML = `<span class="small muted"><span class="busy" aria-hidden="true"></span> Reading the shop's page…</span>`; return; }
+  if (!l) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="linked">${l.image ? `<img alt="" referrerpolicy="no-referrer" data-lpic src="${esc(l.image)}">` : ""}
+    <div class="grow"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.shop)} ↗</a>
+    <span class="small muted">${esc([l.title ? l.shop : "", l.price ? money(l.price) : l.priceText].filter(Boolean).join(" · "))}</span>
+    ${!l.title && !l.image ? `<span class="small muted">The shop didn't share its details. Say what it is above and Alfred will judge from that.</span>` : l.image ? "" : `<span class="small muted">No picture from the shop, so Alfred goes by the name.</span>`}
+    <button class="linkbtn" type="button" id="bb-unlink" style="align-self:flex-start">Remove link</button></div></div>`;
+  hydrateLinkPics(box);
+  $("bb-unlink").onclick = () => { bbLink = null; $("bb-link").value = ""; renderBbPeek(); };
+}
+// filled: the name and price are already in the boxes (from a Find it listing), so only add the picture.
+async function takeBbLink(url, filled = false) {
+  if (bbLink?.url === url) return;
+  bbLink = newLink(url); bbPeeking = true; renderBbPeek();
+  const d = await peekLink(url);
+  if (bbLink?.url !== url) return;
+  bbPeeking = false;
+  const price = priceNum(d?.price);
+  bbLink = { ...bbLink, title: cleanTitle(d?.title), image: d?.image || "", price, priceText: price ? "" : d?.price || "" };
+  if (!filled) {
+    if (!$("bb-text").value.trim() && bbLink.title) $("bb-text").value = bbLink.title;
+    if (!$("bb-price").value && price) $("bb-price").value = price;
+  }
+  renderBbPeek();
+}
+const bbLinkInput = () => { const v = $("bb-link").value.trim(); const url = findUrl(v); if (url) takeBbLink(url); else if (!v) { bbLink = null; renderBbPeek(); } };
+$("bb-link").addEventListener("change", bbLinkInput);
+$("bb-link").addEventListener("paste", () => setTimeout(bbLinkInput, 0));
+// A link pasted into "What is it?" belongs in the link box.
+$("bb-text").addEventListener("paste", () => setTimeout(() => {
+  const t = $("bb-text").value, url = findUrl(t); if (!url) return;
+  $("bb-text").value = t.replace(url, "").trim(); $("bb-link").value = url; takeBbLink(url);
+}, 0));
 $("bb-photo").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try { bbPhoto = (await shrink(f, 1024)).b64; $("bb-photo-label").textContent = "Photo added"; } catch (err) { toast(err.message); }
 });
 $("bb-go").onclick = async () => {
   const text = $("bb-text").value.trim();
-  if (!text && !bbPhoto) return toast("Describe it, or add a photo.");
+  if (!text && !bbPhoto && !bbLink) return toast("Describe it, add a photo, or paste a link.");
+  if (bbPeeking) return toast("One moment: Alfred is still reading the shop's page.");
   const box = $("bb-body"); bbAsking = true; box.innerHTML = spinner("Alfred is holding it up to the light…");
   try {
-    const r = await ai("w_before_buy", { ...aboutMe(), text, price: $("bb-price").value, size: $("bb-size").value.trim(), rail: railLines(wearable),
-      ...(bbPhoto ? { image: bbPhoto, media_type: "image/jpeg" } : {}) });
+    const link = bbLink;
+    const r = await ai("w_before_buy", { ...aboutMe(), text: text || link?.title || "", price: $("bb-price").value || (link?.priceText || ""), size: $("bb-size").value.trim(), rail: railLines(wearable),
+      ...(link ? { link: link.url } : {}),
+      ...(bbPhoto ? { image: bbPhoto, media_type: "image/jpeg" } : link?.image ? { image_url: link.image } : {}) });
+    const listText = text || link?.title || (link ? "Something from " + link.shop : "");
     const dup = (r.duplicates || []).map(piece).filter(Boolean), pair = (r.pairs_with || []).map(piece).filter(Boolean);
     box.innerHTML = `<div class="card pad" style="border-color:${r.verdict === "Buy" ? "var(--green)" : r.verdict === "Wait" ? "var(--brass)" : "var(--danger)"}">
       <h3>${r.verdict === "Buy" ? "Buy it." : r.verdict === "Wait" ? "Worth having, but wait." : "Leave it on the rail."}</h3>
       <p class="small">${esc(r.reason)}</p>
       ${dup.length ? `<span class="label">You already have</span><div class="strip">${dup.map((p) => `<button class="piece" type="button" data-open="${esc(p.id)}">${thumbHtml(p)}<span class="cap"><span class="nm">${esc(p.name)}</span></span></button>`).join("")}</div>` : ""}
       ${pair.length ? `<span class="label">Goes with</span><div class="strip">${pair.map((p) => `<button class="piece" type="button" data-open="${esc(p.id)}">${thumbHtml(p)}<span class="cap"><span class="nm">${esc(p.name)}</span></span></button>`).join("")}</div>` : ""}
-      ${r.verdict !== "Skip" && text ? `<button class="btn sm" type="button" id="bb-list" style="align-self:flex-start">${r.verdict === "Wait" ? "Put it on the list for later" : "Add to the buying list"}</button>` : ""}</div>`;
+      ${r.verdict !== "Skip" && listText ? `<button class="btn sm" type="button" id="bb-list" style="align-self:flex-start">${r.verdict === "Wait" ? "Put it on the list for later" : "Add to the buying list"}</button>` : ""}</div>`;
     box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => pieceSheet(b.dataset.open)));
-    box.querySelector("#bb-list")?.addEventListener("click", () => { store.set("buy/" + uid(), { item: text, why: r.reason, when: r.verdict === "Buy" ? "Now" : "Wait", budget: parseFloat($("bb-price").value) || 0, where: "", done: false, created: Date.now() }); toast("On the list."); });
+    box.querySelector("#bb-list")?.addEventListener("click", (e) => {
+      const budget = parseFloat($("bb-price").value) || link?.price || 0;
+      store.set("buy/" + uid(), { item: listText, why: r.reason, when: r.verdict === "Buy" ? "Now" : "Wait", budget, where: link?.shop || "", done: false, created: Date.now(),
+        ...(link ? { link: { ...newLink(link.url, { title: link.title, image: link.image, price: link.price || priceNum("$" + budget), priceText: link.priceText }), at: Date.now() } } : {}) });
+      e.currentTarget.disabled = true; toast("On the list.");
+    });
     hydratePhotos(box);
   } catch (e) { box.innerHTML = errBox(e); }
   bbAsking = false; bbPhoto = null; $("bb-photo-label").textContent = "Add a photo";
