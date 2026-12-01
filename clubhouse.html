@@ -99,7 +99,7 @@ select{padding:6px 8px;border-radius:var(--r-control);border:1px solid var(--lin
 <div class="wrap">
   <header>
     <div class="t">
-      <a class="back" href="./" id="back">← Alfred's Study</a>
+      <a class="back" href="./" id="back" hidden>← Alfred's Study</a>
       <span class="eyebrow" data-today></span>
       <h1>The Good Girl Clubhouse</h1>
       <p class="muted">Mara's training, for both of you. A few minutes, three times a day.</p>
@@ -120,6 +120,7 @@ select{padding:6px 8px;border-radius:var(--r-control);border:1px solid var(--lin
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore, currentUser } from "./js/sync.js";
+import { homeFor } from "./js/registry.js";
 import { ymd, addDays, mondayOf } from "./js/dates.js";
 import { GAMES, game, SLOTS, SYLLABUS, weekOf, slotPlan, ticksFor, weekTicks, rate, readiness, postWindow, whoFrom } from "./js/clubhouse.js";
 import { TRIGGERS, QUIET, SCALE, PHASES, makeEntry, weekSummary, trend, recentBigReaction } from "./js/mara.js";
@@ -326,7 +327,8 @@ $("rules").innerHTML = `
   </details>`;
 
 // ---------- Wiring ----------
-function render() { renderWeek(); renderToday(); renderCounter(); renderWalks(); renderProgress(); renderPost(); }
+function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); a.hidden = !h; if (h) { a.href = h.href; a.textContent = h.label; } }
+function render() { showBack(); renderWeek(); renderToday(); renderCounter(); renderWalks(); renderProgress(); renderPost(); }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.tick) return toggleTick(b.dataset.tick);
@@ -355,6 +357,7 @@ document.addEventListener("change", (ev) => {
   }
 });
 // Typing in the walk log's fields shouldn't be wiped by a sync arriving mid-entry.
+store.onStatus(() => showBack());
 store.subscribe(() => { if (!document.activeElement?.matches?.("#ft,#note")) render(); });
 // A new day while the page is open (the tablet, or a phone left on the page overnight).
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });

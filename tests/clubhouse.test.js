@@ -60,3 +60,11 @@ test("who ticked it", () => {
   assert.equal(whoFrom({ userId: "b", ownerId: "a", saved: "Nick" }), "Nick");
   assert.equal(whoFrom({}), null);
 });
+
+test("a shared room's back link goes to the right Study", async () => {
+  const { homeFor, HOUSEHOLD, room } = await import("../js/registry.js");
+  assert.equal(homeFor(null, "a"), null);
+  assert.equal(homeFor("a", "a").href, "./");
+  assert.equal(homeFor("b", "a").href, "maggie.html");
+  for (const id of HOUSEHOLD) assert.ok(room(id), id);
+});

@@ -16,6 +16,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `podcast.html` | The Recording Booth: podcast episodes from plan to publish, stage checklists, the music licence log and the credits | `podcast` |
 | `reading.html` | The Reading Room: a bookcase of things to read (shelves by length, swiping sideways), a cabinet of curiosities in broad drawers, the attic (untouched for 60 days), the read pile (cleared 14 days after reading) and Filed away (read pieces kept until binned). Saved from the Chrome extension in `extension/` or Android's Share menu | `reading` |
 | `clubhouse.html` | The Good Girl Clubhouse: Mara's training. This week's skills, today's three slots (breakfast, walk, after dinner) with who ticked them, a 10-rep counter that says when she's ready to move on, the walk log (scale and phases in `js/mara.js`), progress, the post's usual time and the house rules. James's first tick of a day ticks the Ledger's `mara-games` habit. Sums in `js/clubhouse.js` | `clubhouse` (shared with the household; writes `ledger` on the owner's tick) |
+| `maggie.html` | Maggie's Study: Maggie's own front door, with the two rooms she shares (Larder and Clubhouse) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
 | `training.html` | The Training Room: Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` |
 
 ## How the data works

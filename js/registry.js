@@ -23,4 +23,11 @@ export const CONSOLE_ORDER = ["ledger", "focus", "todo", "desk", "training", "la
 /** Every app whose rows the pages keep: the rooms, the Study's own notes and the Isle of Wend's years (read-only copies). Used for Export backup. */
 export const DATA_APPS = [...ROOMS.map((r) => r.store), "study", "wend"];
 
+/** Where a shared room's back link goes: the owner's Study, or Maggie's Study for a household member. null until both ids are known. */
+export const homeFor = (userId, ownerId) => !userId || !ownerId ? null
+  : userId === ownerId ? { href: "./", label: "← Alfred's Study" } : { href: "maggie.html", label: "← Maggie's Study" };
+
+/** The shared rooms on Maggie's Study, in order. */
+export const HOUSEHOLD = ["larder", "clubhouse"];
+
 export const room = (id) => ROOMS.find((r) => r.id === id);
