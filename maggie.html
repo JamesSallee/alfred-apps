@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="manifest" href="maggie.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Maggie's Study">
+<script src="js/vendor/supabase-2.45.4.js"></script>
+<title>Maggie's Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<style>
+/* Maggie's Study: her own front door to the rooms she shares with James (the Larder and the Clubhouse).
+   Not in the registry's ROOMS, so it never appears in James's Study. */
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 64px}
+.wrap{max-width:var(--w-read);margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.greet{font-size:var(--t-sm);color:var(--muted)}
+.rooms{display:flex;flex-direction:column;gap:10px}
+.room{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 14px;color:var(--ink);text-decoration:none;transition:border-color .15s, transform .15s}
+.room:hover{border-color:var(--green);transform:translateY(-1px)}
+.room:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.room .mark{width:48px;height:48px;border-radius:12px;background:var(--green-soft);color:var(--green);display:grid;place-items:center}
+.room.club .mark{background:#f6e6da;color:#8a4a2b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .room.club .mark{background:#3a271d;color:#e7a17c}}
+:root[data-theme="dark"] .room.club .mark{background:#3a271d;color:#e7a17c}
+.room .mark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.room .txt{min-width:0;display:flex;flex-direction:column;gap:2px}
+.room .name{font-family:var(--display);font-size:19px}
+.room .line{font-size:13.5px;color:var(--muted)}
+.room .go{color:var(--green);font-weight:600}
+.signin{background:var(--brass-soft);border:1px solid var(--brass);border-radius:var(--r-card);padding:12px 14px;font-size:14px}
+</style>
+<div class="wrap">
+  <header>
+    <span class="eyebrow" data-today></span>
+    <h1>Maggie's Study</h1>
+    <p class="greet" id="greet"></p>
+  </header>
+  <p class="signin" id="signin" hidden>Tap the dot in the bottom corner and sign in with the same email as the Larder. Then everything here syncs with James.</p>
+  <nav class="rooms" id="rooms" aria-label="Rooms"></nav>
+</div>
+
+<script type="module">
+import { esc } from "./js/ui.js";
+import { mountShell } from "./js/shell.js";
+import { openStore } from "./js/sync.js";
+import { ymd } from "./js/dates.js";
+import { iconSvg } from "./js/icons.js";
+import { room, HOUSEHOLD } from "./js/registry.js";
+import { ticksFor, weekOf } from "./js/clubhouse.js";
+
+mountShell(null);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+const stores = Object.fromEntries(HOUSEHOLD.map((id) => [id, openStore(room(id).store)]));
+const h = new Date().getHours();
+document.getElementById("greet").textContent = `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, Maggie.`;
+
+const LINES = {
+  larder(s) {
+    const items = s.list("items/").map((x) => x.value).filter((i) => i && !i.done);
+    const soon = s.list("pantry/").map((x) => x.value).filter((p) => p?.useBy && p.useBy <= ymd(new Date(Date.now() + 3 * 864e5))).length;
+    return [items.length ? `${items.length} on the list` : "The list is clear", soon ? `${soon} to use soon` : ""].filter(Boolean).join(" · ");
+  },
+  clubhouse(s) {
+    const t = ymd(new Date()), n = Object.keys(ticksFor((k) => s.get(k), t)).length;
+    return `${weekOf(t, s.get("settings") || {}).title} · ${n} of 3 today`;
+  },
+};
+const NAMES = { larder: "The Larder", clubhouse: "The Good Girl Clubhouse" };
+
+function render() {
+  document.getElementById("rooms").innerHTML = HOUSEHOLD.map((id) => `
+    <a class="room ${id === "clubhouse" ? "club" : ""}" href="${room(id).href}">
+      <span class="mark" aria-hidden="true">${iconSvg(id)}</span>
+      <span class="txt"><span class="name">${esc(NAMES[id])}</span><span class="line">${esc(LINES[id](stores[id]))}</span></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>`).join("");
+  document.getElementById("signin").hidden = stores.larder.status !== "signed-out";
+}
+Object.values(stores).forEach((s) => { s.subscribe(render); s.onStatus(render); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+</script>

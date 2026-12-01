@@ -292,6 +292,7 @@ nav.tabs svg{width:22px;height:22px}
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
+import { homeFor } from "./js/registry.js";
 import { openStore, supabase, currentUser } from "./js/sync.js";
 
 // Shared with the household (sync.js knows "larder" is a shared app).
@@ -480,7 +481,7 @@ function fromHash() {
 }
 
 // ---------- render ----------
-function showStudyLink() { $("study-link").hidden = !(me.id && store.ownerId === me.id); }
+function showStudyLink() { const h = homeFor(me.id, store.ownerId), a = $("study-link"); a.hidden = !h; if (h) { a.href = h.href; a.textContent = h.href === "./" ? "← The Study" : h.label; } }
 function render() {
   showStudyLink();
   if (view === "list") renderList();
