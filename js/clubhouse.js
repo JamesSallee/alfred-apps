@@ -7,24 +7,69 @@
 
 import { addDays, daysBetween, mondayOf } from "./dates.js";
 
-/** Every game, with the steps that go on its card. Phase 2 games only show once she's there. */
+/**
+ * Every game: what it is in a sentence, why it matters for Mara, the steps, what good looks like and the usual
+ * slip. Phase 2 games only show once she's there. `need` is what to have to hand.
+ */
 export const GAMES = [
-  { id: "name", name: "Name game", phase: 1, why: "Her name means \"look at me, good things happen\".",
-    steps: ["Say \"Mara\" once, in a happy voice.", "The moment she looks at you, say \"yes\" and give a treat.", "Ten goes, then try another room."] },
-  { id: "find", name: "Find it", phase: 1, why: "Sniffing calms her down. It's also the reset after any wobble.",
-    steps: ["Say \"find it\" and drop a treat at your feet.", "Then scatter three or four a little further apart.", "Use it whenever she's had a moment, once she can eat again."] },
-  { id: "mat", name: "Mat", phase: 1, why: "A place to settle: post time, guests, the café later on.",
-    steps: ["Lay the mat down. Treat her for all four paws on it.", "Treat again when she lies down. Then wait a second or two between treats.", "Say \"free\" to let her off. Build up slowly to a minute."] },
-  { id: "target", name: "Hand target", phase: 1, why: "A way to steer her past things without pulling.",
-    steps: ["Hold a flat palm a few inches from her nose.", "Nose touches palm: \"yes\" and a treat.", "Move your hand around, then add the word \"touch\"."] },
-  { id: "uturn", name: "U-turn", phase: 1, why: "The emergency exit, practised when nothing's there.",
-    steps: ["On a walk, say \"Let's go!\" cheerfully.", "Turn right round and jog a few steps.", "Treat the moment she catches up. Practise when the street is empty."] },
-  { id: "123", name: "1-2-3 walking", phase: 1, why: "Keeps her eyes up and close to you on a walk.",
-    steps: ["Count \"one, two, three\" out loud as you walk.", "On three, treat right at her nose, by your leg.", "Keep the rhythm going for a block."] },
-  { id: "openbar", name: "Open bar", phase: 2, why: "Strangers predict chicken. Stranger gone, chicken stops.",
-    steps: ["Stand far enough away that she can still eat.", "A person appears: treats keep coming, one after another.", "Person gone: treats stop. Leave before she's tired."] },
-  { id: "engage", name: "Engage-disengage", phase: 2, why: "She learns to look at a dog and choose you.",
-    steps: ["Far from the dog, wait for her to look at it.", "Say \"yes\" as she looks. Treat when she turns back to you.", "If she won't turn back, you're too close: add distance."] },
+  { id: "name", name: "Name game", phase: 1, need: "10 tiny treats",
+    what: "Say her name; the instant she looks at you, she gets a treat. That's the whole game.",
+    why: "Out on a walk, her name becomes a reliable \"look at me\" that pulls her eyes off a dog or a stranger before she gets wound up.",
+    steps: ["Somewhere boring indoors, say \"Mara\" once, in a happy voice.", "The moment her eyes meet yours, say \"yes\" and hand her a treat.", "Wait until she looks away, then go again. Ten goes, then stop.", "When she's snapping round every time, try another room, then the garden."],
+    good: "She whips her head round as soon as she hears her name.",
+    slip: "Saying her name twice, or using it to tell her off. Once, cheerful, and only when you can pay." },
+  { id: "find", name: "Find it", phase: 1, need: "A handful of treats",
+    what: "Say \"find it\" and scatter treats on the ground for her to sniff out.",
+    why: "Sniffing lowers her heart rate. After a scare it's the quickest way to bring her back down, and it gets her nose down and away from a trigger.",
+    steps: ["Say \"find it\" and drop one treat right by your feet.", "When she's got that, say it again and scatter three or four a little further apart.", "Practise indoors first, then in the garden and on quiet walks.", "Use it on walks after any wobble, as soon as she can eat again."],
+    good: "\"Find it\" makes her nose go straight to the ground, even outside.",
+    slip: "Using it when she's still over the top. If she won't eat, add distance first." },
+  { id: "mat", name: "Mat", phase: 1, need: "Her mat and a chew",
+    what: "Teach her that lying on her mat is the best place in the house to be.",
+    why: "Gives her a settled job for post time, visitors and the doorbell, and later for cafés and pubs.",
+    steps: ["Put the mat down. Treat her the moment all four paws are on it.", "Then wait for her to lie down, and treat between her front paws.", "Leave a second or two between treats, then longer. Say \"free\" to let her off.", "Build up slowly to a minute, then to a minute with you moving about."],
+    good: "She trots to the mat and flops down without being asked.",
+    slip: "Asking for too long too soon. End while she's still lying there happily." },
+  { id: "target", name: "Hand target", phase: 1, need: "10 tiny treats",
+    what: "She learns to bump her nose into your flat palm when you say \"touch\".",
+    why: "A way to steer her past a parked car, a gate or a passer-by without pulling on the lead, and a quick job to keep her busy.",
+    steps: ["Hold a flat palm a few inches from her nose. She'll sniff it.", "The instant her nose touches, say \"yes\" and give a treat from your other hand.", "Move your hand a little to the side, then lower, then higher.", "Once she's doing it every time, add the word \"touch\" just before you offer your hand."],
+    good: "She'll follow your hand across the room or round a corner.",
+    slip: "Pushing your hand into her face. Let her come to it." },
+  { id: "uturn", name: "U-turn", phase: 1, need: "Treats, on the lead",
+    what: "On a cheerful \"Let's go!\", you both turn round and jog away together.",
+    why: "It's the emergency exit when a dog or stranger appears round a corner. It has to be practised when nothing's there, so it's automatic when something is.",
+    steps: ["On a quiet street, say \"Let's go!\" in a happy voice.", "Turn right round and jog a few steps the other way.", "Treat her the moment she catches up with you.", "Do a few on every walk, always when nothing's about, until it's a game she loves."],
+    good: "She spins round with you before the lead goes tight.",
+    slip: "Only using it when there's a trigger. Then \"Let's go!\" starts to mean trouble." },
+  { id: "123", name: "1-2-3 walking", phase: 1, need: "Treats, on the lead",
+    what: "Count \"one, two, three\" out loud as you walk, with a treat at your leg on \"three\".",
+    why: "The rhythm keeps her eyes up, close to you and relaxed, which is handy when you have to walk past something.",
+    steps: ["Walk at a normal pace, counting \"one, two, three\" out loud.", "On \"three\", put a treat right at her nose, by your leg.", "Keep the rhythm going for a block or so, then let her sniff.", "Later, use it to walk past a parked car or a dog across the road."],
+    good: "She's glued to your leg, waiting for \"three\".",
+    slip: "Counting too slowly. Keep it brisk so she stays with you." },
+  { id: "openbar", name: "Open bar", phase: 2, need: "Lots of high-value treats",
+    what: "While a stranger is in view, treats keep coming. When the stranger goes, the treats stop.",
+    why: "It changes how she feels about people: strangers start to predict chicken instead of danger.",
+    steps: ["Stand well back, far enough that she can still eat.", "A person comes into view: feed treats one after another.", "When the person's gone, the treats stop. Wait for the next one.", "Leave while she's still relaxed. Get a little closer only on another day."],
+    good: "She sees a person and looks straight at you for chicken.",
+    slip: "Getting too close. If she won't eat, stares or stiffens, add distance." },
+  { id: "engage", name: "Engage-disengage", phase: 2, need: "High-value treats",
+    what: "She looks at a dog, then looks back at you, and gets paid for choosing you.",
+    why: "It teaches her that she can notice a dog calmly and then turn away, instead of fixating and blowing up.",
+    steps: ["Start a long way from the dog, past where she reacts.", "As she looks at the dog, say \"yes\" and treat when she turns back to you.", "After a few goes, wait for her to look away by herself before you say \"yes\".", "If she won't turn back to you, you're too close. Add distance."],
+    good: "A glance at the dog, then she turns back to you without being asked.",
+    slip: "Saying \"yes\" while she's staring hard. Pay the turn back, not the stare." },
+];
+
+/** How the training works, in a few lines. Shown at the top of the games library. */
+export const PRINCIPLES = [
+  ["Below threshold", "She only learns when she's calm enough to eat. If she won't take a treat she normally loves, she's too close: add distance."],
+  ["Short and often", "Three minutes, three times a day, beats a long session. Stop while she's still keen."],
+  ["Pay well", "Tiny bits of chicken, cheese or hot dog. Kibble won't compete with a dog or a stranger."],
+  ["Move on at 9 in 10", "Make it harder only when she gets it right 9 times in 10. If she slips, make it easier. Going back a step is normal."],
+  ["Never punish", "No telling off, no lead corrections. Fear and frustration only get worse with punishment."],
+  ["Easy day after a big one", "After a lunge or a snap, her stress stays high for a day or two. Sniff walks and find-it only."],
 ];
 export const game = (id) => GAMES.find((g) => g.id === id) || null;
 
