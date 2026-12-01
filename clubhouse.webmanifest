@@ -1,0 +1,16 @@
+{
+  "id": "clubhouse",
+  "name": "The Good Girl Clubhouse",
+  "short_name": "Clubhouse",
+  "description": "Mara's training: today's games, the walk log and how she's coming on.",
+  "start_url": "./clubhouse.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe8",
+  "theme_color": "#8a4a2b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
