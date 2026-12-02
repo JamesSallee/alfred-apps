@@ -135,3 +135,28 @@ test("offline copies: unread shelf links get one, read or binned lose it, online
   assert.deepEqual(offlinePlan(items, { ...saved, b: { ...saved.b, picsTried: false } }, NOW, { force: true }).fetch, ["a", "b", "e", "f"]);
   assert.deepEqual(offlinePlan(items, { ...saved, b: { ...saved.b, picsTried: false } }, NOW, { force: true, pics: false }).fetch, ["a", "e", "f"]);
 });
+
+test("From the feed: found by name, links from the video apps, send-on searches, Sent folds away, attic after 90 days", async () => {
+  const { isFeed, isFeedLink, sendOn, recGroup, platformOf } = await import("../js/reading.js");
+  assert.ok(isFeed("From the feed"));
+  assert.ok(!isFeed("Wants & gifts"));
+  assert.ok(isFeedLink("https://www.instagram.com/reel/C9xAbC/?igsh=1"));
+  assert.ok(isFeedLink("https://youtube.com/shorts/abc123"));
+  assert.ok(isFeedLink("https://vm.tiktok.com/ZM123/"));
+  assert.ok(!isFeedLink("https://www.youtube.com/watch?v=abc"));
+  assert.ok(!isFeedLink("https://www.newyorker.com/piece"));
+  assert.equal(platformOf("https://www.instagram.com/reel/x/"), "Instagram");
+  assert.equal(recGroup("album"), "music");
+  assert.equal(recGroup("tv"), "watch");
+  assert.equal(recGroup("unsure"), "other");
+  assert.deepEqual(sendOn({ title: "Piranesi", rec: { kind: "book", creator: "Susanna Clarke" } }),
+    { to: "Goodreads", url: "https://www.goodreads.com/search?q=Piranesi%20Susanna%20Clarke" });
+  assert.equal(sendOn({ title: "Os Mutantes", rec: { kind: "artist", creator: "Os Mutantes" } }).url, "https://open.spotify.com/search/Os%20Mutantes");
+  assert.equal(sendOn({ title: "Perfect Days", rec: { kind: "film", creator: "Wim Wenders" } }).url, "https://www.justwatch.com/us/search?q=Perfect%20Days");
+  assert.equal(sendOn({ title: "Instagram link", rec: { kind: "unsure" } }), null);
+  assert.equal(sendOn({ title: "A café", rec: { kind: "other" } }), null);
+  const feed = { kind: "curio", drawer: "From the feed" };
+  assert.equal(placeOf({ ...feed, savedAt: ago(80) }, NOW), "cabinet");
+  assert.equal(placeOf({ ...feed, savedAt: ago(91) }, NOW), "attic");
+  assert.equal(placeOf({ ...feed, savedAt: ago(5), sentAt: ago(1) }, NOW), "got");
+});

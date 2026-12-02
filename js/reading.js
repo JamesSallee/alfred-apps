@@ -7,11 +7,17 @@
 //                 Filed away: its 14 days start again from here), errands: [todo task ids],
 //                 desk: [Writing Desk piece ids],
 //                 Wants & gifts only: price (as written, e.g. "$450"), forWho ("me" or a name), gotAt (bought or given:
-//                 out of the drawer, still remembered), image (the product photo the link reader found) }
+//                 out of the drawer, still remembered), image (the product photo the link reader found),
+//                 From the feed only: rec { kind: book|album|song|artist|film|tv|podcast|other|unsure, creator, year,
+//                 quote, from (the account or channel that recommended it), platform (Instagram, YouTube, TikTok,
+//                 Screenshot) }, shot (a small JPEG data address of the screenshot, if one was shared),
+//                 sentAt + sentTo (opened in Goodreads / Spotify / JustWatch and ticked Sent: out of the drawer, kept) }
 //   settings    { drawers: [..], archive: "https://archive.ph/newest/", atticDays: 60, clearDays: 14 }
 // Read pieces from the shelf are cleared CLEAR_DAYS after they were read, unless filed away.
 // Curiosities never clear themselves: they leave only when binned.
 // Wants & gifts never drift to the attic (a wish is still a wish in March), and "Got it" moves one out of the drawer.
+// From the feed: recommendations from Reels, Shorts and screenshots. Unsent ones drift to the attic after FEED_DAYS;
+// "Sent" moves one out of the drawer into a folded list, kept so he remembers where he heard of it.
 // Nothing here is a to-do: Alfred reads the room for the Sunday picks and the Study door, and never counts it.
 
 export const WPM = 230;
@@ -52,12 +58,49 @@ const last = (it) => Math.max(Date.parse(it.savedAt || 0) || 0, Date.parse(it.op
 /** The wish-list drawer, whatever James calls it: it takes a price, who it's for and a "Got it" tick. */
 export const isWants = (drawer) => /\b(wants?|wish|gifts?)\b/i.test(drawer || "");
 
+// ---------- From the feed ----------
+export const FEED = "From the feed";
+export const FEED_DAYS = 90;
+/** The recommendations drawer, whatever James renames it to, as long as "feed" stays in the name. */
+export const isFeed = (drawer) => /\bfeed\b/i.test(drawer || "");
+
+/** Links from the short-video apps: these are recommendations, not reading. */
+export function isFeedLink(url) {
+  try {
+    const u = new URL(url), h = u.hostname.replace(/^(www|m)\./, "");
+    return (h === "instagram.com" && /^\/(reels?|p|tv)\//.test(u.pathname)) || (h === "youtube.com" && u.pathname.startsWith("/shorts/"))
+      || h === "tiktok.com" || h.endsWith(".tiktok.com");
+  } catch { return false; }
+}
+export function platformOf(url) {
+  const h = siteOf(url);
+  return /instagram/.test(h) ? "Instagram" : /youtube|youtu\.be/.test(h) ? "YouTube" : /tiktok/.test(h) ? "TikTok" : h;
+}
+
+/** The chips across the top of the drawer. */
+export const REC_GROUPS = [["books", "Books"], ["music", "Music"], ["watch", "Watch"], ["other", "Other"]];
+const GROUP = { book: "books", album: "music", song: "music", artist: "music", podcast: "music", film: "watch", tv: "watch" };
+export const recGroup = (kind) => GROUP[kind] || "other";
+export const REC_LABEL = { book: "Book", album: "Album", song: "Song", artist: "Artist", podcast: "Podcast", film: "Film", tv: "TV", other: "Other", unsure: "Not sure yet" };
+
+/** Where a recommendation goes on to: a search in the app where he'll actually read, listen or watch. Null for "other". */
+export function sendOn(it) {
+  const k = it.rec?.kind, q = [it.title, k === "artist" ? "" : it.rec?.creator].filter(Boolean).join(" ").trim();
+  if (!q || !k || k === "unsure") return null;
+  const g = recGroup(k), e = encodeURIComponent(q);
+  if (g === "books") return { to: "Goodreads", url: "https://www.goodreads.com/search?q=" + e };
+  if (g === "music") return { to: "Spotify", url: "https://open.spotify.com/search/" + e };
+  if (g === "watch") return { to: "JustWatch", url: "https://www.justwatch.com/us/search?q=" + encodeURIComponent(it.title) };
+  return null;
+}
+
 /** Where an item lives now: "shelf" (to read), "cabinet" (curiosities), "attic", "read", "filed" (read and kept) or "got". */
 export function placeOf(it, now = Date.now(), atticDays = ATTIC_DAYS) {
   if (it.readAt) return it.filedAt ? "filed" : "read";
-  if (it.gotAt) return "got";
+  if (it.gotAt || it.sentAt) return "got";
   if (it.kind === "curio" && isWants(it.drawer)) return "cabinet";
-  if (now - last(it) > atticDays * DAY) return "attic";
+  const days = it.kind === "curio" && isFeed(it.drawer) ? FEED_DAYS : atticDays;
+  if (now - last(it) > days * DAY) return "attic";
   return it.kind === "curio" ? "cabinet" : "shelf";
 }
 

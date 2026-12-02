@@ -1,6 +1,6 @@
 // Offline support: always fetch the latest pages when online, fall back to the cache when not.
 // Database traffic (supabase.co) is never cached; the sync layer handles offline edits.
-const CACHE = "alfred-v65";
+const CACHE = "alfred-v66";
 // The Reading Room keeps offline copies in its own caches (js/reading-offline.js); a new version mustn't wipe them.
 const PICS = "alfred-reading-pics";
 const SHELL = ["./", "index.html", "console.html", "console.webmanifest", "ledger.html", "focus.html", "shutdown.html", "larder.html", "larder.webmanifest", "desk.html", "wardrobe.html", "wardrobe.webmanifest", "clubhouse.html", "clubhouse.webmanifest", "maggie.html", "maggie.webmanifest", "training.html", "todo.html", "podcast.html", "reading.html", "followup.html", "wend.html",
@@ -13,8 +13,27 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith("alfred-wardrobe-") && !k.startsWith("alfred-reading-")).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+// Android's Share menu posts to the Reading Room (manifest.webmanifest, share_target), so a screenshot can come too.
+// The picture waits in a cache for the page to collect; the words go on in the address, as they always did.
+const SHARE = "alfred-reading-share";
+async function takeShare(req) {
+  const form = await req.formData();
+  const q = new URLSearchParams();
+  for (const k of ["title", "text", "url"]) { const v = form.get(k); if (v) q.set(k, String(v)); }
+  const shot = form.getAll("shot").find((f) => f && f.size && /^image\//.test(f.type));
+  if (shot) {
+    const c = await caches.open(SHARE);
+    await c.put("__share/shot", new Response(shot, { headers: { "Content-Type": shot.type } }));
+    q.set("shot", "1");
+  }
+  return Response.redirect("reading.html?" + q.toString(), 303);
+}
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === "POST" && url.origin === location.origin && url.pathname.endsWith("/reading.html")) {
+    e.respondWith(takeShare(e.request).catch(() => Response.redirect("reading.html", 303)));
+    return;
+  }
   // A picture from another site that the Reading Room kept for offline reading: from the cache, so it shows on a plane.
   if (e.request.method === "GET" && url.origin !== location.origin && e.request.destination === "image") {
     e.respondWith(caches.open(PICS).then((c) => c.match(e.request.url)).then((hit) => hit || fetch(e.request)));
