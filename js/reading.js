@@ -78,12 +78,13 @@ export function platformOf(url) {
 }
 
 /** The chips across the top of the drawer. */
-export const REC_GROUPS = [["books", "Books"], ["music", "Music"], ["watch", "Watch"], ["other", "Other"]];
-const GROUP = { book: "books", album: "music", song: "music", artist: "music", podcast: "music", film: "watch", tv: "watch" };
+export const REC_GROUPS = [["books", "Books"], ["music", "Music"], ["watch", "Watch"], ["cook", "Recipes"], ["other", "Other"]];
+const GROUP = { book: "books", album: "music", song: "music", artist: "music", podcast: "music", film: "watch", tv: "watch", recipe: "cook" };
 export const recGroup = (kind) => GROUP[kind] || "other";
-export const REC_LABEL = { book: "Book", album: "Album", song: "Song", artist: "Artist", podcast: "Podcast", film: "Film", tv: "TV", other: "Other", unsure: "Not sure yet" };
+export const REC_LABEL = { book: "Book", album: "Album", song: "Song", artist: "Artist", podcast: "Podcast", film: "Film", tv: "TV", recipe: "Recipe", other: "Other", unsure: "Not sure yet" };
 
-/** Where a recommendation goes on to: a search in the app where he'll actually read, listen or watch. Null for "other". */
+/** Where a recommendation goes on to: a search in the app where he'll actually read, listen or watch. Null for "other",
+ * and for recipes, which go to the Larder cookbook instead (reading.html, recipeToLarder). */
 export function sendOn(it) {
   const k = it.rec?.kind, q = [it.title, k === "artist" ? "" : it.rec?.creator].filter(Boolean).join(" ").trim();
   if (!q || !k || k === "unsure") return null;

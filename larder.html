@@ -1118,7 +1118,7 @@ function renderRecipe() {
         return `<div class="ing"><span class="dot${i.have ? "" : " need"}" aria-hidden="true"></span><span style="flex:1">${esc(i.line)}</span>
           ${soon ? `<span class="flag">use soon</span>` : ""}${i.have ? "" : `<button type="button" data-addone="${n}" aria-label="Add ${esc(shortName(i.raw))} to the list">+</button>`}</div>`;
       }).join("")}</div>
-      ${need.length ? `<button class="btn primary big" type="button" id="r-addall">Add ${need.length === 1 ? esc(shortName(need[0].raw)) : need.length + " missing items"} to the list</button>` : `<span class="small muted">Everything's in the house.</span>`}
+      ${!ings.length ? `<span class="small muted">No ingredients saved yet. ${r.url ? "Open the original page." : ""}</span>` : need.length ? `<button class="btn primary big" type="button" id="r-addall">Add ${need.length === 1 ? esc(shortName(need[0].raw)) : need.length + " missing items"} to the list</button>` : `<span class="small muted">Everything's in the house.</span>`}
     </div>
     <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Method</span>
