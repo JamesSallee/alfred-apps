@@ -2190,6 +2190,7 @@ function renderBuy() {
   const nowTotal = open.filter((x) => x.when === "Now").reduce((s, x) => s + (Number(x.budget) || 0), 0);
   const nowOpen = open.filter((x) => x.when === "Now" && !x.found && !x.link);
   box.innerHTML = `<div class="row"><h2>The buying list</h2><button class="linkbtn" type="button" id="buy-add">+ Add</button></div>
+    <span class="small muted">Find it looks first at ${myShops().length ? esc(myShops().map(shopName).join(", ")) : "nowhere in particular"}. <button class="linkbtn" type="button" id="shops-edit">My shops</button></span>
     ${gapErr ? errBox(gapErr) : ""}
     ${gapAsking ? spinner("Alfred is looking for gaps…") : gap?.note ? `<p class="quote">“${esc(gap.note)}” · Alfred</p>` : ""}
     ${open.length ? `<div class="card rows">${all.map((x) => `<div class="rowi${x.done ? " isdone" : ""}">
@@ -2202,6 +2203,7 @@ function renderBuy() {
       ${nowOpen.length > 1 ? `<button class="btn primary stack" type="button" id="find-all"${finding.size ? " disabled" : ""}>Find all ${nowOpen.length} “now” items <span class="cost">about ${Math.round(nowOpen.length * FIND_COST * 100)}¢, real listings in your sizes</span></button>` : ""}`
       : `<div class="card empty">Nothing to buy. Alfred approves.</div>`}
     <button class="btn stack" type="button" id="gap-go">${open.length ? "Look for gaps again" : "Find the gaps"} <span class="cost">about 2¢</span></button>`;
+  $("shops-edit").onclick = shopsSheet;
   box.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { const x = buys().find((y) => y.id === b.dataset.bt); store.set("buy/" + x.id, { ...strip(x), done: !x.done }); }));
   box.querySelectorAll("[data-be]").forEach((b) => (b.onclick = () => buySheet(b.dataset.be)));
   box.querySelectorAll("[data-bf]").forEach((b) => (b.onclick = () => findIt(b.dataset.bf)));
@@ -2304,7 +2306,24 @@ const hydrateLinkPics = (root) => root.querySelectorAll("img[data-lpic]").forEac
 // ---------- Find it ----------
 // Alfred searches the web for real listings of one buying-list item, in his label sizes and near its budget,
 // second-hand first while he's still losing weight. Results stay on the item (buy/<id>.found) until cleared.
-const FIND_COST = 0.08;
+const FIND_COST = 0.16; // up to 8 web searches (1¢ each) plus reading the pages
+// "My shops": Find it searches these first, then the open web. "Name (site)" per line; edited in the buying list.
+const DEFAULT_SHOPS = ["J.Crew (jcrew.com)", "Huckberry (huckberry.com)", "Spier & Mackay (spierandmackay.com)", "Depop (depop.com)",
+  "Taylor Stitch (taylorstitch.com)", "Buck Mason (buckmason.com)", "Relwen (relwen.com)"];
+const myShops = () => (Array.isArray(settings().shops) ? settings().shops : DEFAULT_SHOPS);
+const shopName = (s) => s.replace(/\s*\(.*\)\s*$/, "");
+function shopsSheet() {
+  openSheet(`<h2>My shops</h2>
+    <p class="small muted">Find it looks at these first, then the rest of the web. One per line, with the website in brackets if you know it.</p>
+    <label class="field">Shops<textarea id="shops-text" rows="9">${esc(myShops().join("\n"))}</textarea></label>
+    <div class="two"><button class="btn" type="button" id="shops-cancel">Cancel</button><button class="btn primary" type="button" id="shops-save">Save</button></div>`, (p) => {
+    p.querySelector("#shops-cancel").onclick = closeSheet;
+    p.querySelector("#shops-save").onclick = () => {
+      const list = p.querySelector("#shops-text").value.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 20);
+      setSettings({ shops: list }); closeSheet(); toast(list.length ? `Find it starts with your ${list.length} shops.` : "No shops: Find it searches the whole web.");
+    };
+  });
+}
 const finding = new Set(), findErr = {};
 function foundHtml(x) {
   const f = x.found;
@@ -2315,7 +2334,7 @@ function foundHtml(x) {
     ${f.note ? `<span class="small quote">“${esc(f.note)}”</span>` : ""}
     ${(f.results || []).length ? f.results.map((r, i) => `<div class="hit">
       <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.shop || "Listing")} ↗</a>
-      <span class="small muted">${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition].filter(Boolean).join(" · "))}</span>
+      <span class="small muted">${r.mine ? '<span class="badge">Your shop</span> ' : ""}${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition].filter(Boolean).join(" · "))}</span>
       ${r.why ? `<span class="small">${esc(r.why)}</span>` : ""}
       <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bshould="${esc(x.id)}:${i}">Should I?</button>${r.url ? `<button class="linkbtn" type="button" data-bkeep="${esc(x.id)}:${i}">Keep this one</button>` : ""}</div></div>`).join("")
       : `<span class="small muted">Nothing worth your money just now.</span>`}
@@ -2326,7 +2345,7 @@ async function findIt(id) {
   const x = store.get("buy/" + id); if (!x || finding.has(id)) return;
   finding.add(id); delete findErr[id]; renderBuy();
   try {
-    const res = await ai("w_find", { ...aboutMe(), item: x.item, why: x.why || "", budget: x.budget || 0, where: x.where || "", when: x.when || "Now" });
+    const res = await ai("w_find", { ...aboutMe(), item: x.item, why: x.why || "", budget: x.budget || 0, where: x.where || "", when: x.when || "Now", shops: myShops() });
     const cur = store.get("buy/" + id);
     if (cur) store.set("buy/" + id, { ...cur, found: { note: res.note || "", results: res.results || [], at: Date.now() } });
   } catch (e) { findErr[id] = e.message; }
