@@ -7,35 +7,55 @@
 //                          { "<raw name>": { whatsapp, sms, instagram, group, calls, callSecs, missed, last: "HH:MM" } }
 //   instagram/<YYYY-MM>    from the Instagram import, replaced whole on every import (so re-importing never double counts):
 //                          { "<raw name>": { "<YYYY-MM-DD>": { dm, group } } }
+//   import/texts/<YYYY-MM>, import/whatsapp/<chat>
+//                          from Import texts (SMS Backup & Restore) and Import WhatsApp chat, replaced whole each time:
+//                          { "<raw name>": { "<YYYY-MM-DD>": { sms | whatsapp | group: n } } }
 //   mailcal/<YYYY-MM-DD>   from Alfred's weekly Gmail and calendar count, replaced whole: { "<raw name>": { email, calendar } }
 //   persons/<id>           { name, status: "person" | "business" | "ignore", aliases: [raw names], notes: [{ id, text, at, done }], added }
-//   settings               { exclude: ["Maggie"] }   never logged at all
+//   settings               { exclude: ["Maggie"] }   never logged at all (set by Alfred; the page only reads it)
+//   importinfo             { instagramAt, textsAt, whatsappAt, whatsappMe }  when each import last ran
 import { addDays, daysBetween } from "./dates.js";
 
 export const ROUTE_LABEL = {
   whatsapp: "WhatsApp", sms: "Text", group: "Group chat", calls: "Call", missed: "Missed call",
-  email: "Email", calendar: "Met", instagram: "Instagram", dm: "Instagram (import)", igroup: "Instagram group",
+  email: "Email", calendar: "Met", instagram: "Instagram", messenger: "Messenger", dm: "Instagram (import)", igroup: "Instagram group",
 };
 const COUNTED = Object.keys(ROUTE_LABEL);
 export const STATUS_LABEL = { person: "Person", business: "Business", ignore: "Ignored" };
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();
 
-/** Every touch in the store, as [{ raw, day, route, n }]. */
+/**
+ * Every touch in the store, as [{ raw, day, route, n }].
+ * Imports (Instagram, texts, WhatsApp chats) fill in the past: a day the phone already logged for that name
+ * is left to the phone, so the two never double count.
+ */
 export function touches(store) {
   const out = [];
+  const live = new Set();
   const push = (raw, day, route, n) => { if (n > 0 && COUNTED.includes(route)) out.push({ raw, day, route, n }); };
   for (const { key, value } of store.list("days/")) {
     const day = key.slice(5);
-    for (const [raw, r] of Object.entries(value || {})) for (const route of COUNTED) push(raw, day, route, Number(r?.[route]) || 0);
+    for (const [raw, r] of Object.entries(value || {})) {
+      live.add(norm(raw) + "|" + day);
+      for (const route of COUNTED) push(raw, day, route, Number(r?.[route]) || 0);
+    }
   }
   for (const { key, value } of store.list("mailcal/")) {
     const day = key.slice(8);
     for (const [raw, r] of Object.entries(value || {})) { push(raw, day, "email", Number(r?.email) || 0); push(raw, day, "calendar", Number(r?.calendar) || 0); }
   }
+  const imported = (raw, day) => !live.has(norm(raw) + "|" + day);
   for (const { value } of store.list("instagram/")) {
     for (const [raw, days] of Object.entries(value || {})) for (const [day, r] of Object.entries(days || {})) {
+      if (!imported(raw, day)) continue;
       push(raw, day, "dm", Number(r?.dm) || 0); push(raw, day, "igroup", Number(r?.group) || 0);
+    }
+  }
+  for (const { value } of store.list("import/")) {
+    for (const [raw, days] of Object.entries(value || {})) for (const [day, r] of Object.entries(days || {})) {
+      if (!imported(raw, day)) continue;
+      for (const [route, n] of Object.entries(r || {})) push(raw, day, route, Number(n) || 0);
     }
   }
   return out;
@@ -115,7 +135,7 @@ export const routesText = (routes) => Object.entries(routes || {}).filter(([, n]
 export function wipeName(store, names) {
   const drop = new Set(names.map(norm));
   const out = [];
-  for (const prefix of ["days/", "mailcal/", "instagram/"]) {
+  for (const prefix of ["days/", "mailcal/", "instagram/", "import/"]) {
     for (const { key, value } of store.list(prefix)) {
       const keep = Object.fromEntries(Object.entries(value || {}).filter(([raw]) => !drop.has(norm(raw))));
       if (Object.keys(keep).length !== Object.keys(value || {}).length) out.push([key, Object.keys(keep).length ? keep : null]);

@@ -21,7 +21,7 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const TZ = "America/New_York";
-const ROUTES = new Set(["whatsapp", "sms", "instagram", "call_in", "call_out", "call_missed"]);
+const ROUTES = new Set(["whatsapp", "sms", "instagram", "messenger", "call_in", "call_out", "call_missed"]);
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -52,7 +52,7 @@ export function parseTitle(raw: string, route = ""): { name: string; group: bool
   let t = String(raw ?? "").replace(/[‎‏‪-‮]/g, "").replace(/\s+/g, " ").trim();
   if (!t || t.length > 120) return null;
   t = t.replace(/\s*\(\d+ (new )?messages?\)$/i, "").trim();
-  if (/^(whatsapp|messages|whatsapp web|instagram)$/i.test(t)) return null; // app-named titles are summaries or likes/follows
+  if (/^(whatsapp|messages|whatsapp web|instagram|messenger|facebook|chats)$/i.test(t)) return null; // app-named titles are summaries or likes/follows
   if (/\d+ (new )?messages?\b/i.test(t) || /\bchats?\b.*\d|\d.*\bchats?\b/i.test(t)) return null;
   let group = false;
   let m = /^(.+?) @ (.+)$/.exec(t);                    // "Sender @ Group"
@@ -61,7 +61,7 @@ export function parseTitle(raw: string, route = ""): { name: string; group: bool
   t = t.replace(/^~\s*/, "").trim();
   if (!t || t.length > 40 || t.split(" ").length > 5) return null; // a name, not a sentence
   if (!/\p{L}/u.test(t)) return null;           // short codes and bare numbers: dropped, nothing stored
-  if (looksLikeBusiness(t, route === "instagram")) return null;
+  if (looksLikeBusiness(t, route === "instagram" || route === "messenger")) return null;
   return { name: t, group };
 }
 
@@ -99,6 +99,7 @@ Deno.serve(async (req) => {
     let route = String(p.r || "").trim().toLowerCase();
     if (route.includes("whatsapp")) route = "whatsapp";
     else if (route.includes("instagram")) route = "instagram";
+    else if (route.includes("messenger") || route.includes("facebook")) route = "messenger";
     else if (/messag|sms|text/.test(route)) route = "sms";
     if (!ROUTES.has(route)) throw new HttpError(400, "Unknown route.");
     const parsed = parseTitle(String(p.n ?? ""), route);

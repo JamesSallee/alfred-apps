@@ -296,6 +296,44 @@ details.got .dl{opacity:.75}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips span{border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:var(--t-xs);display:inline-flex;align-items:center;gap:2px}
 .chips button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:var(--t-sm)}
+/* The address book, as a book: an oxblood leather cover, a cream ruled leaf, ribbon bookmarks along the top,
+   thumb-index letters down the edge, loose index cards for new names and a back pocket for the set-aside. */
+.abook{--leather:#7a2e2e;--on-leather:#fbf3ef;background:var(--leather);border-radius:14px;padding:10px 10px 12px 18px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.12)}
+.abook::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;border-left:2px dashed color-mix(in srgb,var(--on-leather) 45%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .abook{--leather:#4e1f1d;--on-leather:#f2dcd6}}
+:root[data-theme="dark"] .abook{--leather:#4e1f1d;--on-leather:#f2dcd6}
+.abook .ribbons{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px 4px}
+.abook .ribbons button{border:0;background:color-mix(in srgb,var(--on-leather) 18%,transparent);color:var(--on-leather);font-weight:600;font-size:var(--t-sm);padding:4px 12px 6px;border-radius:6px 6px 2px 2px;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.abook .ribbons button[aria-pressed="true"]{background:var(--brass);color:#1d1606}
+.leaf{background:var(--drawer);color:var(--drawer-ink);border-radius:6px 10px 10px 6px;padding:12px 14px 14px;box-shadow:inset 6px 0 10px -8px rgba(0,0,0,.35)}
+.leaf .hint2{margin:0 0 8px;font-size:var(--t-xs);color:var(--drawer-soft)}
+.pagewrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.pagewrap .dl{max-height:560px;overflow:auto;scroll-behavior:smooth;min-width:0}
+.book .dl li{border-top:0}
+.thumbs{display:flex;flex-direction:column;gap:1px;position:sticky;top:0}
+.thumbs a{display:block;width:22px;text-align:center;font:600 11px/17px var(--body);color:var(--drawer-soft);text-decoration:none;border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--drawer-line) 45%,transparent)}
+.thumbs a.on{color:var(--on-ox);background:var(--ox)}
+/* A-Z pages: a big letter, then ruled entries with a dotted leader to when you last spoke. */
+.book .letter{list-style:none;font:400 26px/1 var(--display);color:var(--ox);padding:10px 0 2px;border-bottom:1.5px solid var(--ox)}
+.book li.entry{display:block;padding:0;border-bottom:1px solid var(--drawer-line)}
+.book li.entry .who{display:flex;align-items:baseline;gap:6px;width:100%;min-height:34px;padding:6px 0 0}
+.book li.entry .nm{font-family:var(--display);font-size:var(--t-lg);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.book li.entry .lead{flex:1;border-bottom:1.5px dotted var(--drawer-line);transform:translateY(-4px);min-width:12px}
+.book li.entry .when{font-size:var(--t-xs);color:var(--drawer-soft);white-space:nowrap;flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.book .warm{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;background:var(--drawer-line)}
+.book .warm.w1{background:#4f8a5b}.book .warm.w2{background:#c9962b}.book .warm.w3{background:#b5583f}
+.book .pencil{display:block;font-size:var(--t-sm);font-style:italic;color:var(--drawer-soft);padding:0 0 8px 14px;margin-top:-2px}
+/* Loose cards: new names on index cards, tucked in the front. */
+.book li.idx{display:block;background:#fffdf7;color:#2b2418;border-radius:4px;margin:0 0 10px;padding:8px 12px 10px;box-shadow:0 1px 3px rgba(0,0,0,.18);
+  background-image:linear-gradient(#d8574e,#d8574e),repeating-linear-gradient(transparent 0 23px,#bcd3e6 23px 24px);background-size:100% 1.5px,100% 100%;background-position:0 30px,0 30px;background-repeat:no-repeat,repeat}
+.book li.idx:nth-child(even){transform:rotate(-.6deg)}.book li.idx:nth-child(odd){transform:rotate(.5deg)}
+.book li.idx .nm{font-family:var(--display);font-size:var(--t-lg);display:block;line-height:28px}
+.book li.idx .s{color:#6b5f4b;line-height:24px}
+.book li.idx .acts{justify-content:flex-start;margin-top:6px}
+.book li.idx .btn{background:#fffdf7;color:#2b2418;border-color:#cfc4ad}.book li.idx .btn.ox{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.book li.pocket{display:grid}
+.book .empty{list-style:none;color:var(--drawer-soft);font-style:italic;padding:12px 0}
+@media (max-width:520px){.book li.entry .nm{font-size:var(--t-md)}.book li.entry .who{flex-wrap:wrap;row-gap:0}.book li.entry .lead{display:none}.book li.entry .when{flex-basis:100%;padding-left:14px;margin-top:-2px}.book li.idx .btn{padding:4px 9px}.abook{padding:8px 6px 10px 14px}.abook::before{left:6px}.leaf{padding:10px}.thumbs a{width:18px;font-size:10px;line-height:15px}}
 </style>
 
 <div class="wrap">
@@ -344,16 +382,23 @@ details.got .dl{opacity:.75}
   <section class="card book" id="book" aria-labelledby="bookH">
     <div class="head"><div class="eyebrow">People</div><h2 id="bookH">The address book</h2>
       <div class="sub">Who you've heard from, and how. Names and dates only; never the messages.</div></div>
-    <div class="tabs" role="group" aria-label="Show">
-      <button type="button" data-btab="fresh" aria-pressed="true">New names <span id="bkFreshN"></span></button>
-      <button type="button" data-btab="people" aria-pressed="false">Everyone <span id="bkPeopleN"></span></button>
-      <button type="button" data-btab="aside" aria-pressed="false">Set aside <span id="bkAsideN"></span></button>
+    <div class="abook">
+      <div class="ribbons" role="group" aria-label="Show">
+        <button type="button" data-btab="people" aria-pressed="false">A–Z <span id="bkPeopleN"></span></button>
+        <button type="button" data-btab="fresh" aria-pressed="true">Loose cards <span id="bkFreshN"></span></button>
+        <button type="button" data-btab="aside" aria-pressed="false">Back pocket <span id="bkAsideN"></span></button>
+      </div>
+      <div class="leaf">
+        <p class="hint2" id="bkHint"></p>
+        <div class="pagewrap"><ul class="dl" id="bkList"></ul><nav class="thumbs" id="bkThumbs" aria-label="Jump to letter" hidden></nav></div>
+      </div>
     </div>
-    <p class="muted" id="bkHint"></p>
-    <ul class="dl" id="bkList"></ul>
     <div class="foot2">
-      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><span class="muted" id="bkIgNote"></span></span>
+      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><button class="btn" type="button" id="bkTx">Import texts</button><button class="btn" type="button" id="bkWa">Import WhatsApp chats</button></span>
+      <span class="muted" id="bkIgNote"></span>
       <input type="file" id="bkIgIn" accept=".zip,.json,application/zip,application/json" hidden>
+      <input type="file" id="bkTxIn" accept=".xml,.zip,text/xml,application/xml,application/zip" hidden>
+      <input type="file" id="bkWaIn" accept=".txt,.zip,text/plain,application/zip" multiple hidden>
     </div>
   </section>
 
@@ -1302,9 +1347,9 @@ takeShare();
   const putPerson = (p) => { const { id, ...v } = p; book.set("persons/" + id, v); };
   const dayTxt = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
   const HINT = {
-    fresh: "Names the log has caught. Person keeps them; Same as… joins them to someone; Business and Ignore stop them being logged.",
-    people: "Most recent first. Tap a name for notes to follow up on next time.",
-    aside: "Never logged again. Undo puts a name back in New names from now on.",
+    fresh: "New names the log has caught. Person files them under A–Z; Same as… joins them to someone; Business and Ignore stop them being logged.",
+    people: "The dot shows how recently: green within 2 weeks, amber within 6, red longer. Tap a name for notes.",
+    aside: "Never logged again. Undo puts a name back among the loose cards.",
   };
 
   function renderBook() {
@@ -1315,26 +1360,36 @@ takeShare();
     document.querySelectorAll("[data-btab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.btab === tab)));
     $("bkHint").textContent = HINT[tab];
     let rows = "";
+    $("bkThumbs").hidden = tab !== "people";
     if (tab === "fresh") {
-      rows = v.fresh.map((f) => `<li><div><span class="nm">${esc(f.raw)}</span>
-        <span class="s">First seen ${esc(dayTxt(f.first))}${f.last !== f.first ? ` · last ${esc(dayTxt(f.last))}` : ""} · ${esc(routesText(f.routes))}</span></div>
+      rows = v.fresh.map((f) => `<li class="idx"><span class="nm">${esc(f.raw)}</span>
+        <span class="s">First seen ${esc(dayTxt(f.first))}${f.last !== f.first ? ` · last ${esc(dayTxt(f.last))}` : ""} · ${esc(routesText(f.routes))}</span>
         <div class="acts"><button class="btn ox" type="button" data-bkperson="${esc(f.raw)}">Person</button><button class="btn" type="button" data-bksame="${esc(f.raw)}">Same as…</button>
         <button class="btn quiet" type="button" data-bkbiz="${esc(f.raw)}">Business</button><button class="btn quiet" type="button" data-bkignore="${esc(f.raw)}">Ignore</button></div></li>`).join("")
-        || '<li class="muted">Nothing new. Names appear here as the phone sends them.</li>';
+        || '<li class="empty">No loose cards. New names land here as the phone sends them.</li>';
     } else if (tab === "people") {
-      rows = v.people.map((p) => `<li><button class="who" type="button" data-bkopen="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>${p.open ? `<span class="badge">${p.open} to follow up</span>` : ""}
-        <span class="s">${p.last ? `Last: ${esc(agoText(p.ago))}${p.lastRoute ? ` (${esc(ROUTE_LABEL[p.lastRoute])})` : ""}` : "Nothing logged yet"}${p.n30 ? ` · ${p.n30} in 30 days` : ""}</span></button>
-        <div class="acts"><button class="btn quiet" type="button" data-bkopen="${esc(p.id)}">Open</button></div></li>`).join("")
-        || '<li class="muted">No one yet. Tick Person on a new name to start.</li>';
+      const letterOf = (n) => (n.normalize("NFKD").replace(/[^A-Za-z]/g, "")[0] || "#").toUpperCase();
+      const sorted = [...v.people].sort((a, z) => a.name.localeCompare(z.name));
+      const have = new Set(sorted.map((p) => letterOf(p.name)));
+      let cur = "";
+      for (const p of sorted) {
+        const L = letterOf(p.name);
+        if (L !== cur) { cur = L; rows += `<li class="letter" id="bk-L-${L}">${L}</li>`; }
+        const warm = p.ago == null ? "" : p.ago <= 14 ? "w1" : p.ago <= 45 ? "w2" : "w3";
+        const when = p.last ? `${agoText(p.ago)}${p.lastRoute ? " · " + ROUTE_LABEL[p.lastRoute] : ""}` : "not yet";
+        const note = (p.notes || []).find((n) => !n.done);
+        rows += `<li class="entry"><button class="who" type="button" data-bkopen="${esc(p.id)}"><span class="warm ${warm}" aria-hidden="true"></span><span class="nm">${esc(p.name)}</span><span class="lead"></span><span class="when">${esc(when)}</span></button>${note ? `<span class="pencil">✎ ${esc(note.text)}${p.open > 1 ? ` (+${p.open - 1})` : ""}</span>` : ""}</li>`;
+      }
+      rows ||= '<li class="empty">No one yet. Tick Person on a loose card to start.</li>';
+      $("bkThumbs").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((L) => `<a href="#bk-L-${L}" class="${have.has(L) ? "on" : ""}" data-bkletter="${L}">${L}</a>`).join("");
     } else {
-      rows = v.aside.map((p) => `<li><div><span class="nm">${esc(p.name)}</span><span class="s">${esc(STATUS_LABEL[p.status])}</span></div>
+      rows = v.aside.map((p) => `<li class="pocket"><div><span class="nm">${esc(p.name)}</span><span class="s">${esc(STATUS_LABEL[p.status])}</span></div>
         <div class="acts"><button class="btn quiet" type="button" data-bkundo="${esc(p.id)}">Undo</button></div></li>`).join("")
-        || '<li class="muted">Nothing set aside.</li>';
+        || '<li class="empty">The back pocket is empty.</li>';
     }
     $("bkList").innerHTML = rows;
     $("bkPeopleList").innerHTML = v.people.map((p) => `<option value="${esc(p.name)}">`).join("");
-    const ig = book.get("settings")?.instagramAt;
-    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = ig ? `Last imported ${dayTxt(ig.slice(0, 10))}. Your file stays on this device.` : "Your file stays on this device; only names and dates are saved.";
+    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = "Files are read on this device. Only names and dates are saved, never the messages.";
   }
 
   function mark(raw, status) {
@@ -1403,6 +1458,14 @@ takeShare();
     if (d.bkopen) return openPerson(d.bkopen);
     if (d.bkundo) { const p = ppl().list.find((x) => x.id === d.bkundo); if (p) { book.remove("persons/" + p.id); toast(`${p.name} will be logged again.`, () => putPerson(p)); } return; }
     if (b.id === "bkIg") { $("bkIgIn").click(); return; }
+    if (b.id === "bkTx") { $("bkTxIn").click(); return; }
+    if (b.id === "bkWa") { $("bkWaIn").click(); return; }
+  });
+  $("bkThumbs").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-bkletter]"); if (!a) return;
+    e.preventDefault();
+    const target = document.getElementById("bk-L-" + a.dataset.bkletter);
+    if (target) $("bkList").scrollTop = target.offsetTop - $("bkList").offsetTop;
   });
   $("bkDlg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -1418,12 +1481,51 @@ takeShare();
       const r = await readInstagram(file, (i, n) => { note.textContent = `Reading conversations… ${i} of ${n}`; });
       const months = Object.keys(r.months);
       for (const m of months) book.set("instagram/" + m, r.months[m]);
-      book.set("settings", { ...(book.get("settings") || {}), instagramAt: nowIso(), instagramMe: r.me });
+      book.set("importinfo", { ...(book.get("importinfo") || {}), instagramAt: nowIso(), instagramMe: r.me });
       delete note.dataset.busy;
       toast(`Instagram: ${r.conversations} conversations, ${months.length} months of names and dates.`);
     } catch (err) {
-      delete note.dataset.busy; note.textContent = String(err?.message || err);
+      delete note.dataset.busy; toast(String(err?.message || err));
     }
+    renderBook();
+  });
+
+  // Texts and WhatsApp chats: read here like Instagram; only names and dates are saved (import/*, replaced whole each time).
+  const busy = (msg) => { $("bkIgNote").dataset.busy = "1"; $("bkIgNote").textContent = msg; };
+  const idle = (msg) => { delete $("bkIgNote").dataset.busy; if (msg) $("bkIgNote").textContent = msg; };
+  const slug = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || newId();
+  $("bkTxIn").addEventListener("change", async () => {
+    const file = $("bkTxIn").files[0]; $("bkTxIn").value = ""; if (!file) return;
+    busy("Reading the texts backup…");
+    try {
+      const { readTexts } = await import("./js/people-import.js");
+      const r = await readTexts(file, (n, pct) => busy(`Reading texts… ${n.toLocaleString()} (${pct}%)`));
+      const months = Object.keys(r.months);
+      for (const m of months) book.set("import/texts/" + m, r.months[m]);
+      book.set("importinfo", { ...(book.get("importinfo") || {}), textsAt: nowIso() });
+      idle(""); toast(`Texts: ${r.texts.toLocaleString()} messages, ${months.length} months of names and dates. Nothing else kept.`);
+    } catch (err) { idle(); toast(String(err?.message || err)); }
+    renderBook();
+  });
+  $("bkWaIn").addEventListener("change", async () => {
+    const files = [...$("bkWaIn").files]; $("bkWaIn").value = ""; if (!files.length) return;
+    const { readWhatsApp } = await import("./js/people-import.js");
+    // One-to-one chats first, so the page learns which name is you before any group.
+    files.sort((a, z) => /group/i.test(a.name) - /group/i.test(z.name));
+    const done = [], failed = [];
+    let me = book.get("importinfo")?.whatsappMe || "";
+    for (const [i, f] of files.entries()) {
+      busy(`Reading chats… ${i + 1} of ${files.length}`);
+      try {
+        const r = await readWhatsApp(f, me);
+        if (r.me && !me) { me = r.me; book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappMe: me }); }
+        book.set("import/whatsapp/" + slug(r.chat), r.people);
+        done.push(r.chat);
+      } catch (err) { failed.push(`${f.name}: ${err?.message || err}`); }
+    }
+    book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappAt: nowIso() });
+    idle();
+    toast([done.length ? `WhatsApp: ${done.length} chat${done.length === 1 ? "" : "s"} read (${done.join(", ")}). Names and dates only.` : "", ...failed].filter(Boolean).join(" · "));
     renderBook();
   });
 

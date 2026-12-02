@@ -119,3 +119,126 @@ export async function readInstagram(file, onProgress = () => {}) {
   }
   return summarise(threads);
 }
+
+// ---------- Texts: an SMS Backup & Restore file (.xml, or the .zip it can make) ----------
+// Each message is a tag like <sms date="…" type="1" contact_name="Ana Montano" body="…"/>. Only date, contact_name
+// and whether it was a group message are looked at; the body is passed over as the file streams by and never kept.
+
+/** One tag's attributes, read with the XML's own escaping (a quote inside a message is always &quot;). */
+const attrsOf = (tag) => Object.fromEntries([...tag.matchAll(/([\w:]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+const unescapeXml = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/** Adds one text to months: { "YYYY-MM": { name: { day: { sms | group: n } } } }. Unknown numbers are skipped. */
+export function countText(months, attrs) {
+  const ms = Number(attrs.date);
+  const names = unescapeXml(attrs.contact_name || "").split(",").map((n) => n.trim()).filter((n) => n && n !== "(Unknown)");
+  if (!Number.isFinite(ms) || !names.length) return;
+  const field = names.length > 1 ? "group" : "sms";
+  const day = ymd(new Date(ms)), m = day.slice(0, 7);
+  for (const name of names) {
+    const rec = ((months[m] ||= {})[name] ||= {})[day] ||= {};
+    rec[field] = (rec[field] || 0) + 1;
+  }
+}
+
+/** Finds the end of a tag that starts at i, skipping any ">" inside quotes. -1 if the tag isn't all here yet. */
+function tagEnd(s, i) {
+  let q = false;
+  for (let j = i; j < s.length; j++) {
+    const c = s.charCodeAt(j);
+    if (c === 34) q = !q;
+    else if (c === 62 && !q) return j;
+  }
+  return -1;
+}
+
+/** Reads the texts backup as a stream (they can be hundreds of MB) and returns { months, texts }. */
+export async function readTexts(file, onProgress = () => {}) {
+  let src = file;
+  if (/\.zip$/i.test(file.name)) {
+    const xml = (await entries(file)).find((e) => /\.xml$/i.test(e.name));
+    if (!xml) throw new Error("No backup .xml in that zip.");
+    src = new Blob([await readEntry(file, xml)]);
+  }
+  const months = {};
+  let buf = "", read = 0, texts = 0;
+  const reader = src.stream().pipeThrough(new TextDecoderStream()).getReader();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) { buf += value; read += value.length; }
+    let from = 0;
+    for (;;) {
+      const a = buf.indexOf("<sms ", from), b = buf.indexOf("<mms ", from);
+      const i = a < 0 ? b : b < 0 ? a : Math.min(a, b);
+      if (i < 0) { from = Math.max(from, buf.length - 4); break; }
+      const end = tagEnd(buf, i);
+      if (end < 0) { from = i; break; }
+      const attrs = attrsOf(buf.slice(i, end));
+      countText(months, { date: attrs.date, contact_name: attrs.contact_name });
+      texts++;
+      from = end + 1;
+    }
+    buf = buf.slice(from);
+    onProgress(texts, Math.min(99, Math.round((read / (src.size || 1)) * 100)));
+    if (done) break;
+  }
+  if (!texts) throw new Error("No texts in that file. Make the backup with SMS Backup & Restore, then pick the .xml.");
+  return { months, texts };
+}
+
+// ---------- WhatsApp: one chat's export ("Export chat" → Without media), a .txt or a .zip ----------
+// Lines look like "12/31/25, 9:41 PM - Ana Montano: …" (Android) or "[31/12/2025, 21:41:05] Ana Montano: …" (iPhone).
+// Only the date and the name before the first colon are read; the rest of the line is skipped.
+
+const WA_LINE = /^‎?\[?(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4}),? (\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s?([AaPp]\.?[Mm]\.?)?\]?(?: -|:)? ([^:]{1,60}): /;
+
+/** The chat's name from WhatsApp's file name: "WhatsApp Chat with Ana Montano.txt" -> "Ana Montano". */
+export const chatNameOf = (fileName) => String(fileName || "").replace(/\.(txt|zip)$/i, "").replace(/^WhatsApp Chat (with|-)\s*/i, "").trim();
+
+/**
+ * From a chat's text: { chat, kind: "one" | "group", me, people: { name: { day: { whatsapp | group: n } } } }.
+ * me: James's own name in WhatsApp, learnt from his first one-to-one chat (pass it back for groups).
+ */
+export function summariseChat(text, fileName, knownMe = "") {
+  const chat = chatNameOf(fileName);
+  const rows = [];
+  let dayFirst = false, sure = false;
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = WA_LINE.exec(line.replace(/^[‎‏]+/, ""));
+    if (!m) continue;
+    const a = Number(m[1]), b = Number(m[2]);
+    if (!sure && a > 12) { dayFirst = true; sure = true; }
+    if (!sure && b > 12) { dayFirst = false; sure = true; }
+    rows.push({ a, b, y: Number(m[3]), who: m[7].replace(/^[~ \s]+/, "").trim() });
+  }
+  if (!rows.length) throw new Error("That doesn't look like a WhatsApp chat export.");
+  const senders = [...new Set(rows.map((r) => r.who))];
+  const one = senders.length <= 2 && (senders.includes(chat) || (knownMe && senders.includes(knownMe)));
+  let me = knownMe;
+  if (one && !me) me = senders.find((s) => s !== chat) || "";
+  if (!one && !me) throw new Error("Import a one-to-one chat first, so the page knows which name is you; then this group.");
+  const people = {};
+  for (const r of rows) {
+    const y = r.y < 100 ? 2000 + r.y : r.y;
+    const [mo, d] = dayFirst ? [r.b, r.a] : [r.a, r.b];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    const day = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const name = one ? (senders.includes(chat) ? chat : senders.find((s) => s !== me)) : r.who;
+    if (!name || (!one && name === me)) continue;
+    const rec = (people[name] ||= {})[day] ||= {};
+    const f = one ? "whatsapp" : "group";
+    rec[f] = (rec[f] || 0) + 1;
+  }
+  return { chat, kind: one ? "one" : "group", me, people };
+}
+
+/** Reads a WhatsApp chat export (.txt, or the .zip WhatsApp makes) and returns summariseChat()'s result. */
+export async function readWhatsApp(file, knownMe = "") {
+  let text;
+  if (/\.zip$/i.test(file.name)) {
+    const txt = (await entries(file)).find((e) => /\.txt$/i.test(e.name));
+    if (!txt) throw new Error("No chat .txt in that zip.");
+    text = await readEntry(file, txt);
+  } else text = await file.text();
+  return summariseChat(text, file.name, knownMe);
+}
