@@ -279,6 +279,23 @@ details.got .dl{opacity:.75}
 .recs .found{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
 .recs .found b{font-family:var(--display);font-weight:400;font-size:var(--t-lg);display:block}
 .recs .found .muted{font-size:var(--t-xs)}
+/* The Address Book: who you've been in touch with (names, routes and dates only; never messages). js/people.js */
+.book .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.book .tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;font-size:var(--t-sm);font-weight:600;color:var(--ink)}
+.book .tabs button[aria-pressed="true"]{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.book .nm{font-family:var(--display);font-size:var(--t-lg)}
+.book .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.book .badge{display:inline-block;background:var(--brass-soft);color:var(--brass-ink);border-radius:8px;padding:1px 7px;font-size:var(--t-xs);font-weight:600;margin-left:6px;vertical-align:2px}
+.book .foot2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px}
+.book .who{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;min-width:0}
+@media (max-width:520px){.book .dl li{grid-template-columns:minmax(0,1fr)}.book .acts{justify-content:flex-start;gap:5px}.book .acts .btn{padding:5px 9px}}
+.notes{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.notes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;font-size:var(--t-sm)}
+.notes li.done span{text-decoration:line-through;color:var(--muted)}
+.notes .s{display:block;font-size:var(--t-xs);color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:var(--t-xs);display:inline-flex;align-items:center;gap:2px}
+.chips button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:var(--t-sm)}
 </style>
 
 <div class="wrap">
@@ -323,6 +340,22 @@ details.got .dl{opacity:.75}
       <div class="row"><button class="btn quiet" type="button" id="newDrawer">+ New drawer</button></div>
     </section>
   </div>
+
+  <section class="card book" id="book" aria-labelledby="bookH">
+    <div class="head"><div class="eyebrow">People</div><h2 id="bookH">The address book</h2>
+      <div class="sub">Who you've heard from, and how. Names and dates only; never the messages.</div></div>
+    <div class="tabs" role="group" aria-label="Show">
+      <button type="button" data-btab="fresh" aria-pressed="true">New names <span id="bkFreshN"></span></button>
+      <button type="button" data-btab="people" aria-pressed="false">Everyone <span id="bkPeopleN"></span></button>
+      <button type="button" data-btab="aside" aria-pressed="false">Set aside <span id="bkAsideN"></span></button>
+    </div>
+    <p class="muted" id="bkHint"></p>
+    <ul class="dl" id="bkList"></ul>
+    <div class="foot2">
+      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><span class="muted" id="bkIgNote"></span></span>
+      <input type="file" id="bkIgIn" accept=".zip,.json,application/zip,application/json" hidden>
+    </div>
+  </section>
 
   <details class="shelfbox attic" id="attic" hidden>
     <svg class="web" width="70" height="70" viewBox="0 0 70 70" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M70 0 L20 0 M70 0 L70 50 M70 0 L30 40 M70 0 L50 60 M70 0 L45 10 M70 0 L60 30"/><path d="M58 0 Q60 8 70 12 M45 0 Q50 18 70 26 M32 0 Q40 28 70 40"/></svg>
@@ -420,6 +453,27 @@ details.got .dl{opacity:.75}
   <div class="routes" id="routeBtns"></div>
 </div></dialog>
 
+<dialog id="bkDlg"><form class="sheet" id="bkForm" method="dialog">
+  <h2 id="bkH"></h2>
+  <label class="f">Name<input id="bkName" required autocomplete="off"></label>
+  <div class="f" id="bkAkaF">Also known as<div class="chips" id="bkAka"></div></div>
+  <div class="f">Follow up next time<ul class="notes" id="bkNotes"></ul></div>
+  <div class="r" style="display:flex;gap:8px"><label for="bkNote" hidden>A new note</label>
+    <input id="bkNote" autocomplete="off" placeholder="Ask how the new job is going…" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:var(--r-control);background:var(--bg);padding:8px 10px">
+    <button class="btn" type="button" id="bkAddNote">+ Note</button></div>
+  <p class="muted" id="bkSeen"></p>
+  <div class="foot"><span class="row" style="margin:0"><button class="btn quiet" type="button" id="bkBackNew">Back to new names</button><button class="btn quiet" type="button" id="bkBiz">Business</button></span>
+    <span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button><button class="btn ox" type="submit">Save</button></span></div>
+</form></dialog>
+
+<dialog id="bkSameDlg"><form class="sheet" id="bkSameForm" method="dialog">
+  <h2>Same as…</h2>
+  <p class="muted" id="bkSameFrom"></p>
+  <label class="f">Who is it?<input id="bkSameTo" list="bkPeopleList" required autocomplete="off" placeholder="Start typing a name"></label>
+  <datalist id="bkPeopleList"></datalist>
+  <div class="foot"><span></span><span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button><button class="btn ox" type="submit">Merge</button></span></div>
+</form></dialog>
+
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
@@ -428,6 +482,8 @@ import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
   FEED, isFeed, isFeedLink, platformOf, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
+import { ymd } from "./js/dates.js";
 mountShell("reading");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -1236,6 +1292,143 @@ async function takeShare() {
   ], null, () => shelve({ kind: "read", url, title, minutes }));
 }
 takeShare();
+
+// ---------- The address book (store "people"; shapes in js/people.js) ----------
+{
+  const book = openStore("people");
+  let tab = pref("booktab", "fresh"), current = null, sameFor = null, notesDraft = [];
+  const today = () => ymd(new Date());
+  const ppl = () => personsOf(book);
+  const putPerson = (p) => { const { id, ...v } = p; book.set("persons/" + id, v); };
+  const dayTxt = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
+  const HINT = {
+    fresh: "Names the log has caught. Person keeps them; Same as… joins them to someone; Business and Ignore stop them being logged.",
+    people: "Most recent first. Tap a name for notes to follow up on next time.",
+    aside: "Never logged again. Undo puts a name back in New names from now on.",
+  };
+
+  function renderBook() {
+    const v = bookView(book, today());
+    $("bkFreshN").textContent = v.fresh.length ? `(${v.fresh.length})` : "";
+    $("bkPeopleN").textContent = v.people.length ? `(${v.people.length})` : "";
+    $("bkAsideN").textContent = v.aside.length ? `(${v.aside.length})` : "";
+    document.querySelectorAll("[data-btab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.btab === tab)));
+    $("bkHint").textContent = HINT[tab];
+    let rows = "";
+    if (tab === "fresh") {
+      rows = v.fresh.map((f) => `<li><div><span class="nm">${esc(f.raw)}</span>
+        <span class="s">First seen ${esc(dayTxt(f.first))}${f.last !== f.first ? ` · last ${esc(dayTxt(f.last))}` : ""} · ${esc(routesText(f.routes))}</span></div>
+        <div class="acts"><button class="btn ox" type="button" data-bkperson="${esc(f.raw)}">Person</button><button class="btn" type="button" data-bksame="${esc(f.raw)}">Same as…</button>
+        <button class="btn quiet" type="button" data-bkbiz="${esc(f.raw)}">Business</button><button class="btn quiet" type="button" data-bkignore="${esc(f.raw)}">Ignore</button></div></li>`).join("")
+        || '<li class="muted">Nothing new. Names appear here as the phone sends them.</li>';
+    } else if (tab === "people") {
+      rows = v.people.map((p) => `<li><button class="who" type="button" data-bkopen="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>${p.open ? `<span class="badge">${p.open} to follow up</span>` : ""}
+        <span class="s">${p.last ? `Last: ${esc(agoText(p.ago))}${p.lastRoute ? ` (${esc(ROUTE_LABEL[p.lastRoute])})` : ""}` : "Nothing logged yet"}${p.n30 ? ` · ${p.n30} in 30 days` : ""}</span></button>
+        <div class="acts"><button class="btn quiet" type="button" data-bkopen="${esc(p.id)}">Open</button></div></li>`).join("")
+        || '<li class="muted">No one yet. Tick Person on a new name to start.</li>';
+    } else {
+      rows = v.aside.map((p) => `<li><div><span class="nm">${esc(p.name)}</span><span class="s">${esc(STATUS_LABEL[p.status])}</span></div>
+        <div class="acts"><button class="btn quiet" type="button" data-bkundo="${esc(p.id)}">Undo</button></div></li>`).join("")
+        || '<li class="muted">Nothing set aside.</li>';
+    }
+    $("bkList").innerHTML = rows;
+    $("bkPeopleList").innerHTML = v.people.map((p) => `<option value="${esc(p.name)}">`).join("");
+    const ig = book.get("settings")?.instagramAt;
+    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = ig ? `Last imported ${dayTxt(ig.slice(0, 10))}. Your file stays on this device.` : "Your file stays on this device; only names and dates are saved.";
+  }
+
+  function mark(raw, status) {
+    const existing = ppl().byRaw.get(raw.trim().toLowerCase());
+    if (existing) putPerson({ ...existing, status });
+    else putPerson({ id: newId(), name: raw, status, aliases: [], notes: [], added: nowIso() });
+    if (status === "business") {
+      const before = wipeName(book, [raw]);
+      const undo = before.map(([k]) => [k, book.get(k)]);
+      for (const [k, val] of before) val ? book.set(k, val) : book.remove(k);
+      toast(`${raw}: a business. Its past entries are wiped.`, () => { for (const [k, val] of undo) book.set(k, val); const p = ppl().byRaw.get(raw.toLowerCase()); if (p) book.remove("persons/" + p.id); });
+    } else toast(status === "person" ? `${raw} is in Everyone.` : `${raw}: ignored.`, () => { const p = ppl().byRaw.get(raw.toLowerCase()); if (p) existing ? putPerson(existing) : book.remove("persons/" + p.id); });
+  }
+
+  function openPerson(id) {
+    const p = ppl().list.find((x) => x.id === id); if (!p) return;
+    current = { ...p, aliases: [...(p.aliases || [])] };
+    notesDraft = (p.notes || []).map((n) => ({ ...n }));
+    $("bkH").textContent = p.name; $("bkName").value = p.name; $("bkNote").value = "";
+    const v = bookView(book, today()).people.find((x) => x.id === id);
+    $("bkSeen").textContent = v?.last ? `Last in touch ${agoText(v.ago)}. Last 30 days: ${routesText(v.routes30) || "nothing"}.` : "Nothing logged yet.";
+    drawPerson(); $("bkDlg").showModal();
+  }
+  function drawPerson() {
+    $("bkAkaF").hidden = !current.aliases.length;
+    $("bkAka").innerHTML = current.aliases.map((a, i) => `<span>${esc(a)}<button type="button" data-bkunalias="${i}" aria-label="Remove ${esc(a)}">×</button></span>`).join("");
+    $("bkNotes").innerHTML = notesDraft.map((n, i) => `<li class="${n.done ? "done" : ""}"><input type="checkbox" data-bknote="${i}" ${n.done ? "checked" : ""} aria-label="Done">
+      <span>${esc(n.text)}<span class="s">${esc(dayTxt(n.at?.slice(0, 10)))}</span></span><button class="btn quiet" type="button" data-bkdelnote="${i}">×</button></li>`).join("")
+      || '<li class="muted">Nothing yet. Add something to ask about next time.</li>';
+  }
+  function addNote() {
+    const t = $("bkNote").value.trim(); if (!t) return;
+    notesDraft.push({ id: newId(), text: t, at: nowIso(), done: false }); $("bkNote").value = ""; drawPerson();
+  }
+  $("bkAddNote").onclick = addNote;
+  $("bkNote").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addNote(); } });
+  $("bkNotes").addEventListener("change", (e) => { const i = e.target.dataset.bknote; if (i != null) { notesDraft[i].done = e.target.checked; drawPerson(); } });
+  $("bkForm").addEventListener("submit", () => {
+    if (!current) return;
+    addNote();
+    const name = $("bkName").value.trim() || current.name;
+    const aliases = name !== current.name && !current.aliases.includes(current.name) ? [...current.aliases, current.name] : current.aliases;
+    const { id, ...rest } = current;
+    putPerson({ id, ...rest, name, aliases: aliases.filter((a) => a.toLowerCase() !== name.toLowerCase()), notes: notesDraft });
+    current = null;
+  });
+  $("bkBackNew").onclick = () => { if (!current) return; const p = current; book.remove("persons/" + p.id); $("bkDlg").close(); toast(`${p.name} is back in New names.`, () => putPerson(p)); current = null; };
+  $("bkBiz").onclick = () => { if (!current) return; const p = current; $("bkDlg").close(); current = null; mark(p.name, "business"); };
+
+  $("bkSameForm").addEventListener("submit", () => {
+    const to = ppl().byRaw.get($("bkSameTo").value.trim().toLowerCase());
+    if (!to || !sameFor) { toast("Pick someone from Everyone first."); return; }
+    putPerson({ ...to, aliases: [...new Set([...(to.aliases || []), sameFor])] });
+    toast(`${sameFor} is now ${to.name}.`, () => putPerson(to));
+    sameFor = null;
+  });
+
+  $("book").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.btab) { tab = d.btab; setPref("booktab", tab); renderBook(); return; }
+    if (d.bkperson) return mark(d.bkperson, "person");
+    if (d.bkbiz) return mark(d.bkbiz, "business");
+    if (d.bkignore) return mark(d.bkignore, "ignore");
+    if (d.bksame) { sameFor = d.bksame; $("bkSameFrom").textContent = `“${sameFor}” is someone already in Everyone.`; $("bkSameTo").value = ""; $("bkSameDlg").showModal(); return; }
+    if (d.bkopen) return openPerson(d.bkopen);
+    if (d.bkundo) { const p = ppl().list.find((x) => x.id === d.bkundo); if (p) { book.remove("persons/" + p.id); toast(`${p.name} will be logged again.`, () => putPerson(p)); } return; }
+    if (b.id === "bkIg") { $("bkIgIn").click(); return; }
+  });
+  $("bkDlg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.bkunalias != null) { current.aliases.splice(Number(b.dataset.bkunalias), 1); drawPerson(); }
+    if (b.dataset.bkdelnote != null) { notesDraft.splice(Number(b.dataset.bkdelnote), 1); drawPerson(); }
+  });
+
+  $("bkIgIn").addEventListener("change", async () => {
+    const file = $("bkIgIn").files[0]; $("bkIgIn").value = ""; if (!file) return;
+    const note = $("bkIgNote"); note.dataset.busy = "1"; note.textContent = "Reading the export…";
+    try {
+      const { readInstagram } = await import("./js/people-import.js");
+      const r = await readInstagram(file, (i, n) => { note.textContent = `Reading conversations… ${i} of ${n}`; });
+      const months = Object.keys(r.months);
+      for (const m of months) book.set("instagram/" + m, r.months[m]);
+      book.set("settings", { ...(book.get("settings") || {}), instagramAt: nowIso(), instagramMe: r.me });
+      delete note.dataset.busy;
+      toast(`Instagram: ${r.conversations} conversations, ${months.length} months of names and dates.`);
+    } catch (err) {
+      delete note.dataset.busy; note.textContent = String(err?.message || err);
+    }
+    renderBook();
+  });
+
+  book.subscribe(renderBook);
+}
 
 store.subscribe(render);
 todo.subscribe(() => { if (openId) render(); });
