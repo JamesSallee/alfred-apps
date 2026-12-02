@@ -15,6 +15,8 @@
 //   w_selfie     { image, rail, judge, level, weather }               -> which rail pieces he's wearing in a selfie (+ optional verdict)
 //   w_find       { item, why, budget, where, when, shops }            -> real listings on the web for a buying-list item
 //                 shops: his own shops ("Name (site)"), searched first; results from them say mine=true and come first
+//                 Every listing's page is then opened here (free: no Claude): gone, redirected away, sold out or ended
+//                 ones are dropped; checked=false when the shop wouldn't let us look.
 
 type Usage = { input: number; output: number; searches: number };
 type Result = { result: Record<string, unknown>; usage?: Usage };
@@ -93,6 +95,34 @@ async function shopPicture(raw: unknown): Promise<{ data: string; media: PicType
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return { data: btoa(bin), media };
   } catch { return null; }
+}
+// Is a listing still for sale? "live" (the page opened and nothing says it's gone), "gone" (404, redirected to a front
+// or search page, or marked sold out / ended / unavailable), or "unknown" (the shop blocked us or timed out).
+// Structured data (schema.org availability) wins over page text, because a page can say "sold out" for one size.
+const GONE_TEXT = /this (listing|item) (has ended|was ended|is sold|is no longer available)|\bno longer available\b|\bitem (is )?sold out\b|product (is )?(no longer|not) available|page (you('re| are) looking for )?(can('|no)t be found|not found|doesn't exist)/i;
+async function checkListing(raw: string): Promise<"live" | "gone" | "unknown"> {
+  let u: URL;
+  try { u = new URL(raw); } catch { return "gone"; }
+  if (u.protocol !== "https:" || privateHost(u.hostname.toLowerCase())) return "gone";
+  try {
+    const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(7000), headers: {
+      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+      "Accept": "text/html", "Accept-Language": "en-US,en;q=0.9" } });
+    if (res.status === 404 || res.status === 410) return "gone";
+    if (!res.ok) return "unknown";
+    const end = new URL(res.url);
+    // Sent back to the shop's front page, or to a search or category listing: the product has gone.
+    if (u.pathname.length > 1 && (end.pathname === "/" || /^\/(search|shop|collections?|category|c)\/?$/i.test(end.pathname))) return "gone";
+    const html = (await res.text()).slice(0, 1_500_000);
+    const avail = [...html.matchAll(/"availability"\s*:\s*"(?:https?:\/\/schema\.org\/)?(\w+)"/gi)].map((m) => m[1].toLowerCase());
+    if (avail.some((a) => a === "instock" || a === "limitedavailability" || a === "presale" || a === "preorder" || a === "backorder")) return "live";
+    if (avail.length && avail.every((a) => /outofstock|soldout|discontinued/.test(a))) return "gone";
+    const metaAvail = /<meta[^>]+(?:property|name)=["'](?:product:|og:)availability["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "";
+    if (/out of stock|oos|sold/i.test(metaAvail)) return "gone";
+    if (/in stock|instock/i.test(metaAvail)) return "live";
+    const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").slice(0, 400_000);
+    return GONE_TEXT.test(text) ? "gone" : "live";
+  } catch { return "unknown"; }
 }
 const RAIL_HELP = "Rail (one piece per line: id | name | category | colour | formality | labelled size | fit verdict | wears | last worn | styles | condition, when he has noted any (his own dated notes, MM-DD, newest last)):";
 
@@ -181,7 +211,7 @@ ${shops.length ? `His own shops, which he likes and trusts: ${shops.join("; ")}.
 Look at his shops first: spend about half your searches on them (e.g. "site:jcrew.com oxford shirt"), picking the
 ones that plausibly sell this item, then search the wider web for the rest.` : ""}
 
-Find 3 to 5 real menswear listings he could buy now, shipping to the USA. Search for the item by its key words and
+Find up to 8 real menswear listings (they are checked for stock afterwards, so a few spares help) he could buy now, shipping to the USA. Search for the item by its key words and
 his label size where it applies (use "Current sizes" above, and treat sizes marked as his own as fact). While he is
 still losing weight, put good second-hand or discounted listings first (eBay, Poshmark, Grailed, thredUP, brand
 outlets), then sensible new ones. Stay near the budget; one stretch pick is fine if it is clearly better. Respect his
@@ -196,12 +226,17 @@ Only give a url for a product page you actually found in a search result. Never 
       const out = parseJson(text);
       out.results = (Array.isArray(out.results) ? out.results : [])
         .filter((r: { url?: string }) => /^https:\/\//.test(String(r?.url || "")))
-        .slice(0, 5)
+        .slice(0, 8)
         .map((r: Record<string, unknown>) => ({
           title: clip(r.title, 160), url: clip(r.url, 600), shop: clip(r.shop, 60), price_usd: Number(r.price_usd) || 0,
           size: clip(r.size, 40), condition: clip(r.condition, 20), why: clip(r.why, 240), mine: shops.length > 0 && r.mine === true,
         }))
         .sort((a: { mine: boolean }, z: { mine: boolean }) => Number(z.mine) - Number(a.mine)); // his shops first
+      // Open each page: search results are often stale (a sold listing, a dead product, a redirect to the shop's front page).
+      const checks = await Promise.all(out.results.map((r: { url: string }) => checkListing(r.url)));
+      out.results = out.results.map((r: Record<string, unknown>, i: number) => ({ ...r, checked: checks[i] === "live" }))
+        .filter((_: unknown, i: number) => checks[i] === "live" || checks[i] === "unknown").slice(0, 5);
+      out.dropped = checks.filter((c) => c === "gone").length;
       out.note = clip(out.note, 300);
       return { result: out, usage };
     },
