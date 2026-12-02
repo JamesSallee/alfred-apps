@@ -6,7 +6,7 @@
 //
 // POST (query string, form or JSON, whichever the phone finds easiest):
 //   t   the phone's token (checked against the SHA-256 at app "people", key "token")
-//   r   route: whatsapp | sms | call_in | call_out | call_missed (or the app's name: WhatsApp, Messages)
+//   r   route: whatsapp | sms | instagram | call_in | call_out | call_missed (or the app's name: WhatsApp, Messages, Instagram)
 //   n   the notification title or the caller's contact name
 //   s   call length in seconds (calls only, optional)
 //
@@ -21,7 +21,7 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const TZ = "America/New_York";
-const ROUTES = new Set(["whatsapp", "sms", "call_in", "call_out", "call_missed"]);
+const ROUTES = new Set(["whatsapp", "sms", "instagram", "call_in", "call_out", "call_missed"]);
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -48,11 +48,11 @@ async function row(c: Ctx, key: string) {
 
 // What a notification title tells us: one person, and whether it was a group chat.
 // Returns null for summaries ("WhatsApp", "5 messages from 3 chats"), numbers and anything not name-shaped.
-export function parseTitle(raw: string): { name: string; group: boolean } | null {
+export function parseTitle(raw: string, route = ""): { name: string; group: boolean } | null {
   let t = String(raw ?? "").replace(/[‎‏‪-‮]/g, "").replace(/\s+/g, " ").trim();
   if (!t || t.length > 120) return null;
   t = t.replace(/\s*\(\d+ (new )?messages?\)$/i, "").trim();
-  if (/^(whatsapp|messages|whatsapp web)$/i.test(t)) return null;
+  if (/^(whatsapp|messages|whatsapp web|instagram)$/i.test(t)) return null; // app-named titles are summaries or likes/follows
   if (/\d+ (new )?messages?\b/i.test(t) || /\bchats?\b.*\d|\d.*\bchats?\b/i.test(t)) return null;
   let group = false;
   let m = /^(.+?) @ (.+)$/.exec(t);                    // "Sender @ Group"
@@ -61,15 +61,15 @@ export function parseTitle(raw: string): { name: string; group: boolean } | null
   t = t.replace(/^~\s*/, "").trim();
   if (!t || t.length > 40 || t.split(" ").length > 5) return null; // a name, not a sentence
   if (!/\p{L}/u.test(t)) return null;           // short codes and bare numbers: dropped, nothing stored
-  if (looksLikeBusiness(t)) return null;
+  if (looksLikeBusiness(t, route === "instagram")) return null;
   return { name: t, group };
 }
 
 // Companies that text: never logged, so they can never become acquaintances.
 const BUSINESS = /\b(pharmacy|bank|alerts?|llc|inc|ltd|corp|co\.|no-?reply|noreply|verify|verification|support|service|services|delivery|order|orders|rewards|store|shop|clinic|dental|medical|insurance|credit|card|account|team|notifications?|info|offers|deals|bot)\b/i;
-export function looksLikeBusiness(t: string) {
+export function looksLikeBusiness(t: string, handle = false) {
   if (BUSINESS.test(t)) return true;
-  if (/\d/.test(t)) return true;                                  // "CVS 24", "Code 1234"
+  if (!handle && /\d/.test(t)) return true;                       // "CVS 24", "Code 1234" (Instagram handles often have digits)
   const letters = t.replace(/[^\p{L}]/gu, "");
   return letters.length >= 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase(); // "CHASE"
 }
@@ -98,9 +98,10 @@ Deno.serve(async (req) => {
     // MacroDroid sends the app's name ([app_name]) for notifications: "WhatsApp" or "Messages".
     let route = String(p.r || "").trim().toLowerCase();
     if (route.includes("whatsapp")) route = "whatsapp";
+    else if (route.includes("instagram")) route = "instagram";
     else if (/messag|sms|text/.test(route)) route = "sms";
     if (!ROUTES.has(route)) throw new HttpError(400, "Unknown route.");
-    const parsed = parseTitle(String(p.n ?? ""));
+    const parsed = parseTitle(String(p.n ?? ""), route);
     if (!parsed) return json({ ok: true, skipped: "not a name" });
 
     // The Address Book's people: a name or any alias maps to the person; "business" and "ignore" are never logged.
