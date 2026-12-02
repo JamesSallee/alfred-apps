@@ -2334,11 +2334,11 @@ function foundHtml(x) {
     ${f.note ? `<span class="small quote">“${esc(f.note)}”</span>` : ""}
     ${(f.results || []).length ? f.results.map((r, i) => `<div class="hit">
       <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.shop || "Listing")} ↗</a>
-      <span class="small muted">${r.mine ? '<span class="badge">Your shop</span> ' : ""}${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition].filter(Boolean).join(" · "))}</span>
+      <span class="small muted">${r.mine ? '<span class="badge">Your shop</span> ' : ""}${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition, r.checked === false ? "couldn't check stock" : ""].filter(Boolean).join(" · "))}</span>
       ${r.why ? `<span class="small">${esc(r.why)}</span>` : ""}
       <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bshould="${esc(x.id)}:${i}">Should I?</button>${r.url ? `<button class="linkbtn" type="button" data-bkeep="${esc(x.id)}:${i}">Keep this one</button>` : ""}</div></div>`).join("")
       : `<span class="small muted">Nothing worth your money just now.</span>`}
-    <span class="small muted">Found ${esc(fmtDate(ymd(new Date(f.at))))}. Check the size and price on the page before buying.</span>
+    <span class="small muted">Found ${esc(fmtDate(ymd(new Date(f.at))))}.${f.dropped ? ` Left out ${f.dropped} that had sold out or gone.` : ""} Check the size and price on the page before buying.</span>
     <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bf="${esc(x.id)}">Search again</button><button class="linkbtn" type="button" data-bfx="${esc(x.id)}">Clear</button></div></div>`;
 }
 async function findIt(id) {
@@ -2347,7 +2347,7 @@ async function findIt(id) {
   try {
     const res = await ai("w_find", { ...aboutMe(), item: x.item, why: x.why || "", budget: x.budget || 0, where: x.where || "", when: x.when || "Now", shops: myShops() });
     const cur = store.get("buy/" + id);
-    if (cur) store.set("buy/" + id, { ...cur, found: { note: res.note || "", results: res.results || [], at: Date.now() } });
+    if (cur) store.set("buy/" + id, { ...cur, found: { note: res.note || "", results: res.results || [], dropped: res.dropped || 0, at: Date.now() } });
   } catch (e) { findErr[id] = e.message; }
   finding.delete(id); renderBuy();
 }
