@@ -1,12 +1,15 @@
 // The Reading Room's "From the feed" drawer: what a Reel, Short, TikTok or screenshot is recommending.
 // Private to the owner, like the Wardrobe (index.ts refuses r_* calls from household members). Nothing is stored here.
 //
-//   r_feed { url?, text?, image?, media_type? } -> { found, why, from, items: [{ kind, title, creator, year, quote }] }
+//   r_feed { url?, text?, image?, media_type? } -> { found, why, from, items: [{ kind, title, creator, year, quote }], recipe }
 //     url: the shared link. This server gathers what the link gives away for free: YouTube's title, description and
 //          captions; TikTok's caption; Instagram's caption when Instagram shows it (often it doesn't).
 //     text: whatever the phone's share sheet sent alongside the link (sometimes the caption itself).
 //     image: a screenshot, base64, when he shares one (the title is often on screen).
 //   found=false (with "why") when nothing names a real title: the drawer says so rather than guess.
+//   recipe: when the share is a recipe (items[0].kind "recipe"), what the caption, description or screenshot spells out:
+//     { written, servings, minutes, ingredients, steps }. written=false when the recipe isn't there to read (a "comment
+//     RECIPE" Reel, or one that points to a blog); the drawer then keeps the link and asks for a screenshot.
 
 type Usage = { input: number; output: number; searches: number };
 type Result = { result: Record<string, unknown>; usage?: Usage };
@@ -21,8 +24,9 @@ type Tools = {
   fail: (status: number, msg: string) => Error;
 };
 
-const KINDS = ["book", "album", "song", "artist", "podcast", "film", "tv", "other"];
+const KINDS = ["book", "album", "song", "artist", "podcast", "film", "tv", "recipe", "other"];
 const str = { type: "string" };
+const int = { type: "integer" };
 const obj = (properties: Record<string, unknown>) =>
   ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const SCHEMA = obj({
@@ -30,6 +34,7 @@ const SCHEMA = obj({
   why: str,
   from: str,
   items: { type: "array", items: obj({ kind: { type: "string", enum: KINDS }, title: str, creator: str, year: str, quote: str }) },
+  recipe: obj({ written: { type: "boolean" }, servings: int, minutes: int, ingredients: { type: "array", items: str }, steps: { type: "array", items: str } }),
 });
 
 const SYSTEM = `You are Alfred, a calm, dry butler, reading what a short video or a screenshot of one is recommending, so
@@ -40,6 +45,12 @@ doesn't name anything, set found=false and say in "why", in one short sentence, 
 (e.g. "Instagram didn't show the caption, and the title isn't in the link."). Otherwise found=true and "why" is "".
 "items": each distinct book, album, song, artist, podcast, film or TV show being recommended (at most 5, the main one
 first). "creator" is the author, band, artist, or director/network ("" if not given). "year" only if stated.
+A cooking video or post is a recipe: give one item of kind "recipe" whose title is the dish ("Crispy gochujang
+chicken thighs"), creator the cook or account, and fill "recipe": ingredients as written (with quantities), short plain
+steps, servings and minutes (0 if not stated). Set recipe.written=true only when the ingredients are actually there
+to read; if the caption says "comment RECIPE", points to a blog or link in bio, or only shows the finished dish, set
+written=false with empty lists, and still name the dish if you can (found=true). For anything that isn't a recipe,
+recipe is {written:false, servings:0, minutes:0, ingredients:[], steps:[]}.
 "quote": the recommender's own pitch in at most 15 words, as said or written, or "" if there isn't one.
 "from": the account or channel recommending it, e.g. "@shelfaware" ("" if unknown).
 Ignore ads, sponsors and "follow for more".`;
@@ -129,10 +140,17 @@ export function feedHandlers({ ask, parseJson, photoOf, fail }: Tools): Record<s
         b.image ? "The picture is a screenshot he took of the video or post." : "",
         "What is being recommended?",
       ].filter(Boolean).join("\n\n") });
-      const { text, usage } = await ask({ content, schema: SCHEMA, effort: "low", system: SYSTEM, maxTokens: 2000 });
+      const { text, usage } = await ask({ content, schema: SCHEMA, effort: "low", system: SYSTEM, maxTokens: 4000 });
       const r = parseJson(text);
       r.items = (Array.isArray(r.items) ? r.items : []).filter((x: { title?: string }) => clip(x?.title, 1)).slice(0, 5);
       if (!r.items.length) r.found = false;
+      const rc = r.recipe || {};
+      const list = (x: unknown, n: number) => (Array.isArray(x) ? x : []).map((l) => clip(l, 300)).filter(Boolean).slice(0, n);
+      r.recipe = r.items[0]?.kind === "recipe"
+        ? { written: rc.written === true, servings: Number(rc.servings) || 0, minutes: Number(rc.minutes) || 0,
+          ingredients: list(rc.ingredients, 60), steps: list(rc.steps, 40) }
+        : null;
+      if (r.recipe && !r.recipe.ingredients.length) r.recipe.written = false;
       return { result: r, usage };
     },
   };

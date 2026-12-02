@@ -536,6 +536,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const store = openStore("reading");
 const todo = openStore("todo");
 const desk = openStore("desk"); // the Writing Desk: pieces/<id> { title, track, stage, notes, created }
+// The Larder (shared with Maggie): opened only when he sends a recipe there, so the room doesn't sync the whole kitchen.
+let larderStore = null;
+const larder = () => (larderStore ||= openStore("larder"));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const nowIso = () => new Date().toISOString();
 const S = () => store.get("settings") || {};
@@ -810,6 +813,7 @@ document.addEventListener("click", (e) => {
   if (d.bingot) { const it = get(d.bingot); if (it) { store.remove("items/" + it.id); toast("Binned.", () => save(it)); } return; }
   if (d.feedg) { feedGroup = d.feedg; fillFeed(); return; }
   if (d.sendon) { const it = get(d.sendon); if (it) save({ ...it, openedAt: nowIso() }); return; } // the search opens in a new tab
+  if (d.larder) { recipeToLarder(d.larder); return; }
   if (d.sent) { const it = get(d.sent); if (it) { save({ ...it, sentAt: nowIso(), sentTo: sendOn(it)?.to || "" }); toast("Sent on. Kept below, so you remember where you heard of it.", () => save(it)); } return; }
   if (d.unsent) { const it = get(d.unsent); if (it) { const { sentAt, sentTo, ...rest } = it; save({ ...rest, openedAt: nowIso() }); toast("Back in the drawer."); } return; }
   if (d.binrec) { const it = get(d.binrec); if (it) { store.remove("items/" + it.id); toast("Binned.", () => save(it)); } return; }
@@ -935,9 +939,12 @@ store.onStatus((st) => {
   const ds = drawers();
   store.set("settings", { ...S(), drawers: ds.some(isFeed) ? ds : [...ds, FEED], feedAdded: true });
 });
-const SHOT_BG = { books: "#2c3e5a", music: "#a87a1f", watch: "#a4472f", other: "#5d6b63" };
+const SHOT_BG = { books: "#2c3e5a", music: "#a87a1f", watch: "#a4472f", cook: "#6f7d3a", other: "#5d6b63" };
+// What a saved recipe holds, in a line: "12 ingredients · 25 min", or why it's missing.
+const recipeLine = (rc) => rc?.written ? [`${rc.ingredients.length} ingredients`, rc.minutes ? `${rc.minutes} min` : ""].filter(Boolean).join(" · ")
+  : "The recipe wasn't in the caption.";
 function recRow(it, sent = false) {
-  const r = it.rec || {}, unsure = r.kind === "unsure", go = sendOn(it);
+  const r = it.rec || {}, unsure = r.kind === "unsure", go = sendOn(it), cook = r.kind === "recipe";
   const pic = it.shot ? `<img class="thumb" src="${esc(it.shot)}" alt="">`
     : `<span class="noshot" style="background:${unsure ? "#6b6b6b" : SHOT_BG[recGroup(r.kind)]}" aria-hidden="true">${unsure ? "?" : esc((it.title || "?")[0])}</span>`;
   const meta = [r.creator, r.from || r.platform, r.year, sent && it.sentTo ? `${it.sentTo} ${shortDate(it.sentAt)}` : shortDate(it.savedAt)].filter(Boolean).map(esc).join(" · ");
@@ -945,9 +952,11 @@ function recRow(it, sent = false) {
     ? `<button class="btn quiet" type="button" data-unsent="${it.id}">Back in</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
     : unsure
       ? `<button class="btn" type="button" data-shotfor="${it.id}">+ Screenshot</button>${it.url ? `<button class="btn" type="button" data-retry="${it.id}">Try again</button>` : ""}<button class="btn" type="button" data-edit="${it.id}">Name it</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
+      : cook
+        ? `<button class="btn ox" type="button" data-larder="${it.id}">To the Larder cookbook</button>${r.recipe?.written ? "" : `<button class="btn" type="button" data-shotfor="${it.id}">+ Screenshot of the recipe</button>`}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
       : `${go ? `<a class="btn ox" href="${esc(go.url)}" target="_blank" rel="noopener" data-sendon="${it.id}">${esc(go.to)} ↗</a>` : ""}<button class="btn" type="button" data-sent="${it.id}">Sent ✓</button><button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
   return `<li class="rec"><span class="thumbrow">${pic}<span><span class="rk">${esc(REC_LABEL[r.kind] || "")}</span>${titleLink(it)}<span class="s">${meta}</span>
-    ${r.quote ? `<span class="said">“${esc(r.quote)}”</span>` : ""}${unsure ? `<span class="unsure">${esc(r.why || "Couldn't tell what this one is.")} Add a screenshot, or name it.</span>` : ""}</span></span>
+    ${r.quote ? `<span class="said">“${esc(r.quote)}”</span>` : ""}${cook && !sent ? `<span class="${r.recipe?.written ? "s" : "unsure"}">${esc(recipeLine(r.recipe))}${r.recipe?.written ? "" : " A screenshot of it will do, or send the link as it is."}</span>` : ""}${unsure ? `<span class="unsure">${esc(r.why || "Couldn't tell what this one is.")} Add a screenshot, or name it.</span>` : ""}</span></span>
     <span class="acts">${acts}</span></li>`;
 }
 function fillFeed() {
@@ -1010,14 +1019,36 @@ function saveRecs(res, { url = "", shot = "", source = "share", onto = null }) {
   const saved = res.items.map((x, i) => {
     const id = i === 0 && onto ? onto.id : newId();
     const it = { ...base, id, title: x.title, ...((i === 0 && (shot || onto?.shot)) ? { shot: shot || onto.shot } : {}),
-      rec: { kind: x.kind, creator: x.creator || "", year: x.year || "", quote: x.quote || "", from: res.from || "", platform } };
+      rec: { kind: x.kind, creator: x.creator || "", year: x.year || "", quote: x.quote || "", from: res.from || "", platform,
+        ...(i === 0 && x.kind === "recipe" && res.recipe ? { recipe: res.recipe } : {}) } };
     save(it);
     return it;
   });
   return { saved, unsure: false };
 }
 const recLine = (it) => `<div class="found"><span class="rk">${esc(REC_LABEL[it.rec.kind] || "")}</span><b>${esc(it.title)}</b>
-  <span class="muted">${[it.rec.creator, it.rec.year, it.rec.from].filter(Boolean).map(esc).join(" · ")}</span></div>`;
+  <span class="muted">${[it.rec.creator, it.rec.year, it.rec.from, it.rec.kind === "recipe" ? recipeLine(it.rec.recipe) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>`;
+// Sends a recipe from the feed to the Larder cookbook, in the Larder's own shape (larder.html saveRecipe), with the
+// Reel as its link. Only ever on his tap: the Larder is shared with Maggie. Once there it folds into "Sent on".
+async function recipeToLarder(id) {
+  const it = get(id); if (!it) return;
+  const rc = it.rec?.recipe || {}, lk = larder();
+  const already = it.url && lk.list("recipes/").find(({ value }) => value?.url === it.url);
+  let rid = already?.key.slice(8);
+  if (!rid) {
+    rid = crypto.randomUUID ? crypto.randomUUID() : newId();
+    lk.set("recipes/" + rid, {
+      title: it.title || "A recipe from the feed", url: it.url || null, site: it.rec?.platform || siteOf(it.url) || "", image: null,
+      servings: rc.servings || 2, minutes: rc.minutes || 0, protein_g: 0,
+      ingredients: (rc.ingredients || []).map(String), steps: (rc.steps || []).map(String), tags: [], fav: false,
+      notes: [it.rec?.creator || it.rec?.from ? `From ${it.rec.creator || it.rec.from}.` : "", rc.written ? "" : "The recipe wasn't in the caption: open the link for it."].filter(Boolean).join(" "),
+      made: 0, savedBy: "J", created: Date.now(),
+    });
+  }
+  save({ ...it, sentAt: nowIso(), sentTo: "Larder" });
+  toast(already ? "Already in the Larder cookbook." : rc.written ? "In the Larder cookbook." : "In the Larder cookbook, as a link to the Reel.",
+    already ? null : () => { lk.remove("recipes/" + rid); save(it); });
+}
 // From the phone's Share menu (or a link pasted into the drawer): look, save, then show what was found.
 async function feedShare({ url = "", text = "", shotBlob = null, source = "share", fromShare = true }) {
   const dupe = url && itemsOf(store).find((x) => x.url === url && isFeed(x.drawer) && !x.sentAt);
@@ -1036,6 +1067,14 @@ async function feedShare({ url = "", text = "", shotBlob = null, source = "share
       ["Name it", "", () => openItem(first.id)],
       [`Leave it in ${feedDrawer()}`, "ox wide", done],
     ], null, done);
+    return;
+  }
+  if (first.rec.kind === "recipe") {
+    route(`A recipe: ${first.title}.`, [url ? platformOf(url) : "Screenshot", res.from].filter(Boolean).join(" · "), [
+      ["Not right? Fix it", "", () => openItem(first.id)],
+      [`Leave it in ${feedDrawer()}`, "", done],
+      ["To the Larder cookbook", "ox wide", async () => { await recipeToLarder(first.id); done(); }],
+    ], null, done, saved.map(recLine).join(""));
     return;
   }
   const kinds = [...new Set(saved.map((it) => REC_LABEL[it.rec.kind].toLowerCase()))];

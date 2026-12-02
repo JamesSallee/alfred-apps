@@ -155,6 +155,8 @@ test("From the feed: found by name, links from the video apps, send-on searches,
   assert.equal(sendOn({ title: "Perfect Days", rec: { kind: "film", creator: "Wim Wenders" } }).url, "https://www.justwatch.com/us/search?q=Perfect%20Days");
   assert.equal(sendOn({ title: "Instagram link", rec: { kind: "unsure" } }), null);
   assert.equal(sendOn({ title: "A café", rec: { kind: "other" } }), null);
+  assert.equal(recGroup("recipe"), "cook");
+  assert.equal(sendOn({ title: "Gochujang chicken", rec: { kind: "recipe" } }), null); // recipes go to the Larder instead
   const feed = { kind: "curio", drawer: "From the feed" };
   assert.equal(placeOf({ ...feed, savedAt: ago(80) }, NOW), "cabinet");
   assert.equal(placeOf({ ...feed, savedAt: ago(91) }, NOW), "attic");
