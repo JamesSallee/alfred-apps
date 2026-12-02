@@ -4,7 +4,7 @@
 //
 // Store "people" (owner only; never shared with the household):
 //   days/<YYYY-MM-DD>      live, from the phone via supabase/functions/people-log:
-//                          { "<raw name>": { whatsapp, sms, group, calls, callSecs, missed, last: "HH:MM" } }
+//                          { "<raw name>": { whatsapp, sms, instagram, group, calls, callSecs, missed, last: "HH:MM" } }
 //   instagram/<YYYY-MM>    from the Instagram import, replaced whole on every import (so re-importing never double counts):
 //                          { "<raw name>": { "<YYYY-MM-DD>": { dm, group } } }
 //   mailcal/<YYYY-MM-DD>   from Alfred's weekly Gmail and calendar count, replaced whole: { "<raw name>": { email, calendar } }
@@ -14,7 +14,7 @@ import { addDays, daysBetween } from "./dates.js";
 
 export const ROUTE_LABEL = {
   whatsapp: "WhatsApp", sms: "Text", group: "Group chat", calls: "Call", missed: "Missed call",
-  email: "Email", calendar: "Met", dm: "Instagram", igroup: "Instagram group",
+  email: "Email", calendar: "Met", instagram: "Instagram", dm: "Instagram (import)", igroup: "Instagram group",
 };
 const COUNTED = Object.keys(ROUTE_LABEL);
 export const STATUS_LABEL = { person: "Person", business: "Business", ignore: "Ignored" };
