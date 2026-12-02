@@ -352,8 +352,11 @@ details.got .dl{opacity:.75}
     <p class="muted" id="bkHint"></p>
     <ul class="dl" id="bkList"></ul>
     <div class="foot2">
-      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><span class="muted" id="bkIgNote"></span></span>
+      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><button class="btn" type="button" id="bkTx">Import texts</button><button class="btn" type="button" id="bkWa">Import WhatsApp chats</button></span>
+      <span class="muted" id="bkIgNote"></span>
       <input type="file" id="bkIgIn" accept=".zip,.json,application/zip,application/json" hidden>
+      <input type="file" id="bkTxIn" accept=".xml,.zip,text/xml,application/xml,application/zip" hidden>
+      <input type="file" id="bkWaIn" accept=".txt,.zip,text/plain,application/zip" multiple hidden>
     </div>
   </section>
 
@@ -1333,8 +1336,7 @@ takeShare();
     }
     $("bkList").innerHTML = rows;
     $("bkPeopleList").innerHTML = v.people.map((p) => `<option value="${esc(p.name)}">`).join("");
-    const ig = book.get("settings")?.instagramAt;
-    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = ig ? `Last imported ${dayTxt(ig.slice(0, 10))}. Your file stays on this device.` : "Your file stays on this device; only names and dates are saved.";
+    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = "Files are read on this device. Only names and dates are saved, never the messages.";
   }
 
   function mark(raw, status) {
@@ -1403,6 +1405,8 @@ takeShare();
     if (d.bkopen) return openPerson(d.bkopen);
     if (d.bkundo) { const p = ppl().list.find((x) => x.id === d.bkundo); if (p) { book.remove("persons/" + p.id); toast(`${p.name} will be logged again.`, () => putPerson(p)); } return; }
     if (b.id === "bkIg") { $("bkIgIn").click(); return; }
+    if (b.id === "bkTx") { $("bkTxIn").click(); return; }
+    if (b.id === "bkWa") { $("bkWaIn").click(); return; }
   });
   $("bkDlg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -1418,12 +1422,51 @@ takeShare();
       const r = await readInstagram(file, (i, n) => { note.textContent = `Reading conversations… ${i} of ${n}`; });
       const months = Object.keys(r.months);
       for (const m of months) book.set("instagram/" + m, r.months[m]);
-      book.set("settings", { ...(book.get("settings") || {}), instagramAt: nowIso(), instagramMe: r.me });
+      book.set("importinfo", { ...(book.get("importinfo") || {}), instagramAt: nowIso(), instagramMe: r.me });
       delete note.dataset.busy;
       toast(`Instagram: ${r.conversations} conversations, ${months.length} months of names and dates.`);
     } catch (err) {
-      delete note.dataset.busy; note.textContent = String(err?.message || err);
+      delete note.dataset.busy; toast(String(err?.message || err));
     }
+    renderBook();
+  });
+
+  // Texts and WhatsApp chats: read here like Instagram; only names and dates are saved (import/*, replaced whole each time).
+  const busy = (msg) => { $("bkIgNote").dataset.busy = "1"; $("bkIgNote").textContent = msg; };
+  const idle = (msg) => { delete $("bkIgNote").dataset.busy; if (msg) $("bkIgNote").textContent = msg; };
+  const slug = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || newId();
+  $("bkTxIn").addEventListener("change", async () => {
+    const file = $("bkTxIn").files[0]; $("bkTxIn").value = ""; if (!file) return;
+    busy("Reading the texts backup…");
+    try {
+      const { readTexts } = await import("./js/people-import.js");
+      const r = await readTexts(file, (n, pct) => busy(`Reading texts… ${n.toLocaleString()} (${pct}%)`));
+      const months = Object.keys(r.months);
+      for (const m of months) book.set("import/texts/" + m, r.months[m]);
+      book.set("importinfo", { ...(book.get("importinfo") || {}), textsAt: nowIso() });
+      idle(""); toast(`Texts: ${r.texts.toLocaleString()} messages, ${months.length} months of names and dates. Nothing else kept.`);
+    } catch (err) { idle(); toast(String(err?.message || err)); }
+    renderBook();
+  });
+  $("bkWaIn").addEventListener("change", async () => {
+    const files = [...$("bkWaIn").files]; $("bkWaIn").value = ""; if (!files.length) return;
+    const { readWhatsApp } = await import("./js/people-import.js");
+    // One-to-one chats first, so the page learns which name is you before any group.
+    files.sort((a, z) => /group/i.test(a.name) - /group/i.test(z.name));
+    const done = [], failed = [];
+    let me = book.get("importinfo")?.whatsappMe || "";
+    for (const [i, f] of files.entries()) {
+      busy(`Reading chats… ${i + 1} of ${files.length}`);
+      try {
+        const r = await readWhatsApp(f, me);
+        if (r.me && !me) { me = r.me; book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappMe: me }); }
+        book.set("import/whatsapp/" + slug(r.chat), r.people);
+        done.push(r.chat);
+      } catch (err) { failed.push(`${f.name}: ${err?.message || err}`); }
+    }
+    book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappAt: nowIso() });
+    idle();
+    toast([done.length ? `WhatsApp: ${done.length} chat${done.length === 1 ? "" : "s"} read (${done.join(", ")}). Names and dates only.` : "", ...failed].filter(Boolean).join(" · "));
     renderBook();
   });
 
