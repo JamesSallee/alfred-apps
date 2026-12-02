@@ -18,7 +18,7 @@ import { addDays, daysBetween } from "./dates.js";
 
 export const ROUTE_LABEL = {
   whatsapp: "WhatsApp", sms: "Text", group: "Group chat", calls: "Call", missed: "Missed call",
-  email: "Email", calendar: "Met", instagram: "Instagram", dm: "Instagram (import)", igroup: "Instagram group",
+  email: "Email", calendar: "Met", instagram: "Instagram", messenger: "Messenger", dm: "Instagram (import)", igroup: "Instagram group",
 };
 const COUNTED = Object.keys(ROUTE_LABEL);
 export const STATUS_LABEL = { person: "Person", business: "Business", ignore: "Ignored" };

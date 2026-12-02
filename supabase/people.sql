@@ -7,7 +7,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   k text := 'days/' || day;
 begin
-  if field not in ('whatsapp', 'sms', 'group', 'calls', 'missed', 'email', 'calendar', 'instagram') then
+  if field not in ('whatsapp', 'sms', 'group', 'calls', 'missed', 'email', 'calendar', 'instagram', 'messenger') then
     raise exception 'unknown field %', field;
   end if;
   insert into public.app_data (user_id, app, key, value)
