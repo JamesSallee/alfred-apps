@@ -11,6 +11,7 @@
 //
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
 // w_gap, w_before_buy, w_style, w_occasion, w_fit_photo, w_look, w_selfie, w_find. They share the same budget and usage log.
+// The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending.
 //
 // Every paid call is logged in public.ai_usage and refused once the household's monthly cap is reached.
 // Secrets: ANTHROPIC_API_KEY (required), LARDER_MODEL (default claude-sonnet-5-5), LARDER_MONTHLY_CAP_USD (default 10).
@@ -18,6 +19,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { wardrobeHandlers } from "./wardrobe.ts";
+import { feedHandlers } from "./feed.ts";
 
 const MODEL = Deno.env.get("LARDER_MODEL") || "claude-sonnet-5-5";
 const CAP_USD = Number(Deno.env.get("LARDER_MONTHLY_CAP_USD") || "10");
@@ -69,8 +71,8 @@ Deno.serve(async (req) => {
 
     const handler = HANDLERS[body.action as string];
     if (!handler) throw new HttpError(400, "Unknown action.");
-    // The Wardrobe is private: only someone spending their own budget (not a Larder household member) may use it.
-    if (String(body.action).startsWith("w_") && ownerId !== user.id) throw new HttpError(403, "The Wardrobe is private to its owner.");
+    // The Wardrobe and the Reading Room are private: only someone spending their own budget (not a Larder household member) may use them.
+    if (/^[wr]_/.test(String(body.action)) && ownerId !== user.id) throw new HttpError(403, "That room is private to its owner.");
     const guard = () => {
       if (spent >= CAP_USD) {
         throw new HttpError(402, `This month's Claude budget ($${CAP_USD.toFixed(2)}) is spent. It resets on the 1st.`);
@@ -198,6 +200,7 @@ type Result = { result: Record<string, unknown>; usage?: Usage };
 type Handler = (b: Record<string, unknown>, guard: () => void) => Promise<Result>;
 const HANDLERS: Record<string, Handler> = {
   ...wardrobeHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
+  ...feedHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
   async suggest(b, guard) {
     guard();
     const cookbook = Array.isArray(b.cookbook) ? b.cookbook.slice(0, 60) : [];
