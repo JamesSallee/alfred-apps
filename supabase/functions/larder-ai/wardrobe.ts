@@ -168,7 +168,7 @@ his body.` : `Don't judge the outfit: verdict "", comment "" and fixes [].`}` },
       const { text, usage } = await ask({
         system: VALET,
         effort: "medium",
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }],
+        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 8 }],
         content: `${about(b)}
 
 He wants to buy: ${clip(b.item, 200)}
