@@ -13,7 +13,9 @@
 // Writes app "people", key "days/<YYYY-MM-DD>" (New York day):
 //   { "<Name>": { whatsapp: 3, group: 1, sms: 1, calls: 1, callSecs: 420, missed: 0, last: "19:42" }, ... }
 // Raw names are mapped through app "people", key "aliases" ({ "raw name": "Keep in touch name" }).
-// Names in key "settings".exclude (e.g. Maggie) are dropped before anything is written.
+// Dropped before anything is written: short codes and numbers, names that look like companies,
+// names in key "settings".exclude (Maggie), and names James marked "business" or "ignore" in key "marks"
+// ({ "<Name>": "person" | "business" | "ignore" }, set from the Address Book).
 // Deploy with verify_jwt off (it checks the token itself): supabase functions deploy people-log --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -58,9 +60,18 @@ export function parseTitle(raw: string): { name: string; group: boolean } | null
   else if ((m = /^(.+?): (.+)$/.exec(t))) { t = m[2]; group = true; } // "Group: Sender"
   t = t.replace(/^~\s*/, "").trim();
   if (!t || t.length > 40 || t.split(" ").length > 5) return null; // a name, not a sentence
-  if (/^[+()\d\s.-]{5,}$/.test(t)) return { name: "Unknown number", group };
-  if (!/\p{L}/u.test(t)) return null;
+  if (!/\p{L}/u.test(t)) return null;           // short codes and bare numbers: dropped, nothing stored
+  if (looksLikeBusiness(t)) return null;
   return { name: t, group };
+}
+
+// Companies that text: never logged, so they can never become acquaintances.
+const BUSINESS = /\b(pharmacy|bank|alerts?|llc|inc|ltd|corp|co\.|no-?reply|noreply|verify|verification|support|service|services|delivery|order|orders|rewards|store|shop|clinic|dental|medical|insurance|credit|card|account|team|notifications?|info|offers|deals|bot)\b/i;
+export function looksLikeBusiness(t: string) {
+  if (BUSINESS.test(t)) return true;
+  if (/\d/.test(t)) return true;                                  // "CVS 24", "Code 1234"
+  const letters = t.replace(/[^\p{L}]/gu, "");
+  return letters.length >= 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase(); // "CHASE"
 }
 
 const nyDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
@@ -92,8 +103,10 @@ Deno.serve(async (req) => {
     const aliases = (await row(c, "aliases")) || {};
     const settings = (await row(c, "settings")) || {};
     const name = aliases[parsed.name] || parsed.name;
+    const marks = (await row(c, "marks")) || {};
     const exclude = (settings.exclude || []).map((x: string) => x.toLowerCase());
-    if (exclude.includes(name.toLowerCase()) || exclude.includes(parsed.name.toLowerCase())) {
+    const blocked = (n: string) => exclude.includes(n.toLowerCase()) || ["business", "ignore"].includes(marks[n]);
+    if (blocked(name) || blocked(parsed.name)) {
       return json({ ok: true, skipped: "excluded" });
     }
 
