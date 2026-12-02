@@ -6,16 +6,16 @@
 //
 // POST (query string, form or JSON, whichever the phone finds easiest):
 //   t   the phone's token (checked against the SHA-256 at app "people", key "token")
-//   r   route: whatsapp | sms | call_in | call_out | call_missed
+//   r   route: whatsapp | sms | call_in | call_out | call_missed (or the app's name: WhatsApp, Messages)
 //   n   the notification title or the caller's contact name
 //   s   call length in seconds (calls only, optional)
 //
 // Writes app "people", key "days/<YYYY-MM-DD>" (New York day):
 //   { "<Name>": { whatsapp: 3, group: 1, sms: 1, calls: 1, callSecs: 420, missed: 0, last: "19:42" }, ... }
-// Raw names are mapped through app "people", key "aliases" ({ "raw name": "Keep in touch name" }).
+// Names are stored as they arrive; the Address Book (Reading Room, js/people.js) joins aliases up when it reads.
 // Dropped before anything is written: short codes and numbers, names that look like companies,
-// names in key "settings".exclude (Maggie), and names James marked "business" or "ignore" in key "marks"
-// ({ "<Name>": "person" | "business" | "ignore" }, set from the Address Book).
+// names in key "settings".exclude (Maggie), and anyone James marked Business or Ignore
+// (key "persons/<id>": { name, status, aliases }).
 // Deploy with verify_jwt off (it checks the token itself): supabase functions deploy people-log --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -95,20 +95,30 @@ Deno.serve(async (req) => {
     const tok = await row(c, "token");
     if (!p.t || !tok?.hash || (await sha256(String(p.t))) !== tok.hash) throw new HttpError(401, "Wrong token.");
 
-    const route = String(p.r || "").toLowerCase();
+    // MacroDroid sends the app's name ([app_name]) for notifications: "WhatsApp" or "Messages".
+    let route = String(p.r || "").trim().toLowerCase();
+    if (route.includes("whatsapp")) route = "whatsapp";
+    else if (/messag|sms|text/.test(route)) route = "sms";
     if (!ROUTES.has(route)) throw new HttpError(400, "Unknown route.");
     const parsed = parseTitle(String(p.n ?? ""));
     if (!parsed) return json({ ok: true, skipped: "not a name" });
 
-    const aliases = (await row(c, "aliases")) || {};
+    // The Address Book's people: a name or any alias maps to the person; "business" and "ignore" are never logged.
+    const { data: rows, error: pErr } = await db.from("app_data").select("value")
+      .eq("user_id", c.owner).eq("app", "people").like("key", "persons/%").eq("deleted", false);
+    if (pErr) throw pErr;
     const settings = (await row(c, "settings")) || {};
-    const name = aliases[parsed.name] || parsed.name;
-    const marks = (await row(c, "marks")) || {};
-    const exclude = (settings.exclude || []).map((x: string) => x.toLowerCase());
-    const blocked = (n: string) => exclude.includes(n.toLowerCase()) || ["business", "ignore"].includes(marks[n]);
-    if (blocked(name) || blocked(parsed.name)) {
-      return json({ ok: true, skipped: "excluded" });
+    const lc = (s: string) => String(s ?? "").trim().toLowerCase();
+    let person: { name: string; status?: string } | null = null;
+    for (const r of rows || []) {
+      const v = r.value || {};
+      if ([v.name, ...(v.aliases || [])].some((n: string) => lc(n) === lc(parsed.name))) { person = v; break; }
     }
+    const exclude = (settings.exclude || []).map(lc);
+    if (exclude.includes(lc(parsed.name)) || (person && exclude.includes(lc(person.name)))) return json({ ok: true, skipped: "excluded" });
+    if (person && (person.status === "business" || person.status === "ignore")) return json({ ok: true, skipped: person.status });
+    // Logged under the raw name: the Address Book joins aliases up when it reads, so a later merge needs no rewrite.
+    const name = parsed.name;
 
     const now = new Date();
     const field = route.startsWith("call_")
