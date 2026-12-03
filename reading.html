@@ -294,6 +294,11 @@ details.got .dl{opacity:.75}
 .notes li.done span{text-decoration:line-through;color:var(--muted)}
 .notes .s{display:block;font-size:var(--t-xs);color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.samelist{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.samelist li{border-top:1px solid var(--rule)}.samelist li:first-child{border-top:0}
+.samelist button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font-family:var(--display);font-size:var(--t-md);cursor:pointer}
+.samelist button:hover{background:var(--ox-soft)}
+.samelist .muted{padding:10px 12px}
 .chips span{border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:var(--t-xs);display:inline-flex;align-items:center;gap:2px}
 .chips button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:var(--t-sm)}
 /* The address book, as a book: an oxblood leather cover, a cream ruled leaf, ribbon bookmarks along the top,
@@ -514,9 +519,9 @@ details.got .dl{opacity:.75}
 <dialog id="bkSameDlg"><form class="sheet" id="bkSameForm" method="dialog">
   <h2>Same as…</h2>
   <p class="muted" id="bkSameFrom"></p>
-  <label class="f">Who is it?<input id="bkSameTo" list="bkPeopleList" required autocomplete="off" placeholder="Start typing a name"></label>
-  <datalist id="bkPeopleList"></datalist>
-  <div class="foot"><span></span><span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button><button class="btn ox" type="submit">Merge</button></span></div>
+  <label class="f">Who is it?<input id="bkSameTo" type="search" autocomplete="off" placeholder="Filter names…"></label>
+  <ul class="samelist" id="bkSameList"></ul>
+  <div class="foot"><span></span><span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button></span></div>
 </form></dialog>
 
 <script type="module">
@@ -1427,7 +1432,6 @@ takeShare();
         || '<li class="empty">The back pocket is empty.</li>';
     }
     $("bkList").innerHTML = rows;
-    $("bkPeopleList").innerHTML = v.people.map((p) => `<option value="${esc(p.name)}">`).join("");
     if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = "Files are read on this device. Only names and dates are saved, never the messages.";
   }
 
@@ -1478,12 +1482,24 @@ takeShare();
   $("bkBackNew").onclick = () => { if (!current) return; const p = current; book.remove("persons/" + p.id); $("bkDlg").close(); toast(`${p.name} is back in New names.`, () => putPerson(p)); current = null; };
   $("bkBiz").onclick = () => { if (!current) return; const p = current; $("bkDlg").close(); current = null; mark(p.name, "business"); };
 
-  $("bkSameForm").addEventListener("submit", () => {
-    const to = ppl().byRaw.get($("bkSameTo").value.trim().toLowerCase());
-    if (!to || !sameFor) { toast("Pick someone from Everyone first."); return; }
-    putPerson({ ...to, aliases: [...new Set([...(to.aliases || []), sameFor])] });
+  // Same as…: everyone in the book as a tappable list (a <datalist> shows nothing on Android until you type).
+  function drawSame() {
+    const q = $("bkSameTo").value.trim().toLowerCase();
+    const list = ppl().list.filter((p) => (p.status || "person") === "person")
+      .filter((p) => !q || [p.name, ...(p.aliases || [])].some((n) => String(n).toLowerCase().includes(q)))
+      .sort((a, z) => a.name.localeCompare(z.name));
+    $("bkSameList").innerHTML = list.map((p) => `<li><button type="button" data-bksameto="${esc(p.id)}">${esc(p.name)}</button></li>`).join("")
+      || '<li class="muted">No one matches. Tap Person on the card instead.</li>';
+  }
+  $("bkSameTo").addEventListener("input", drawSame);
+  $("bkSameForm").addEventListener("submit", (e) => e.preventDefault());
+  $("bkSameList").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bksameto]"); if (!b || !sameFor) return;
+    const to = ppl().list.find((p) => p.id === b.dataset.bksameto); if (!to) return;
+    const { id, ...rest } = to;
+    putPerson({ id, ...rest, aliases: [...new Set([...(to.aliases || []), sameFor])] });
     toast(`${sameFor} is now ${to.name}.`, () => putPerson(to));
-    sameFor = null;
+    sameFor = null; $("bkSameDlg").close();
   });
 
   $("book").addEventListener("click", (e) => {
@@ -1493,7 +1509,7 @@ takeShare();
     if (d.bkperson) return mark(d.bkperson, "person");
     if (d.bkbiz) return mark(d.bkbiz, "business");
     if (d.bkignore) return mark(d.bkignore, "ignore");
-    if (d.bksame) { sameFor = d.bksame; $("bkSameFrom").textContent = `“${sameFor}” is someone already in Everyone.`; $("bkSameTo").value = ""; $("bkSameDlg").showModal(); return; }
+    if (d.bksame) { sameFor = d.bksame; $("bkSameFrom").textContent = `“${sameFor}” is someone already in Everyone.`; $("bkSameTo").value = ""; drawSame(); $("bkSameDlg").showModal(); return; }
     if (d.bkopen) return openPerson(d.bkopen);
     if (d.bkundo) { const p = ppl().list.find((x) => x.id === d.bkundo); if (p) { book.remove("persons/" + p.id); toast(`${p.name} will be logged again.`, () => putPerson(p)); } return; }
     if (b.id === "bkIg") { $("bkIgIn").click(); return; }
