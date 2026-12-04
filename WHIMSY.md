@@ -43,7 +43,7 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 | `scene` | Study | The window, lamp, cup and month's sprig drawn for the hour (`js/fx-study-scene.js`) |
 | `surprise` | Study | One line a day from `js/whimsy-data.js`; a Dolphins game on the calendar wins |
 | `tank-front` | Study | Today's aquarium under the note; tap it for the Ledger |
-| `doors` | Study → every room | The room opens its doors as you arrive from the Study. Off by default (James found it jarring) |
+| `doors` | Study → every room | Arriving from the Study, a small brass doorway opens on warm light and fades while a paper veil lifts (0.85 s). The full-screen doors were too jarring (4 Dec) |
 | `voice` | Every room | Alfred's lines in Literata italic |
 | `pen` | Ledger | The tick draws itself in ink |
 | `keepsakes` | Ledger, Study | A plant for every seven active days (up to 12); a rare fish after 24 of 30 days |
