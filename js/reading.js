@@ -7,11 +7,21 @@
 //                 Filed away: its 14 days start again from here), errands: [todo task ids],
 //                 desk: [Writing Desk piece ids],
 //                 Wants & gifts only: price (as written, e.g. "$450"), forWho ("me" or a name), gotAt (bought or given:
-//                 out of the drawer, still remembered), image (the product photo the link reader found) }
+//                 out of the drawer, still remembered), image (the product photo the link reader found),
+//                 From the feed only: rec { kind: book|album|song|artist|film|tv|podcast|other|unsure, creator, year,
+//                 quote, from (the account or channel that recommended it), platform (Instagram, YouTube, TikTok,
+//                 Screenshot) }, shot (a small JPEG data address of the screenshot, if one was shared),
+//                 sentAt + sentTo (opened in Goodreads / Spotify / JustWatch and ticked Sent: out of the drawer, kept),
+//                 looksSite (on the shelf: the link reader found a site, not an article; the open card offers Good sites) }
 //   settings    { drawers: [..], archive: "https://archive.ph/newest/", atticDays: 60, clearDays: 14 }
 // Read pieces from the shelf are cleared CLEAR_DAYS after they were read, unless filed away.
 // Curiosities never clear themselves: they leave only when binned.
 // Wants & gifts never drift to the attic (a wish is still a wish in March), and "Got it" moves one out of the drawer.
+// From the feed: recommendations from Reels, Shorts and screenshots. Unsent ones drift to the attic after FEED_DAYS;
+// "Sent" moves one out of the drawer into a folded list, kept so he remembers where he heard of it.
+// Good sites: places to visit and play with, not pieces to finish. A tap opens the site; no reading time, never
+// unread, never cleared, never off to the attic (a good site is still good in June). The drawer decides: whatever
+// James files there is a site. Alfred only suggests it, when a link has no article to it.
 // Nothing here is a to-do: Alfred reads the room for the Sunday picks and the Study door, and never counts it.
 
 export const WPM = 230;
@@ -43,6 +53,26 @@ export function siteOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
+/**
+ * A "title" that is only a link. X (Twitter) shares send the tweet's shortened link as the title, broken over lines:
+ * "https://\nmiamiherald.com/sports/nfl/mia\nmi-dolphins/article318038830.html\n…". Real titles have spaces in them.
+ */
+export function isLinkTitle(t) {
+  const s = String(t || "").trim();
+  if (!s) return false;
+  const joined = s.replace(/\s+/g, "").replace(/(…|\.\.\.)$/, "");
+  if (/^https?:\/\//i.test(joined)) return true;
+  return !/ /.test(s.replace(/\s*\n\s*/g, "")) && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(joined);
+}
+
+/** Link shorteners (X's t.co and friends): the real address is wherever they lead, which the link reader finds. */
+const SHORTENERS = new Set(["t.co", "bit.ly", "buff.ly", "ow.ly", "tinyurl.com", "trib.al", "dlvr.it", "lnkd.in", "flip.it",
+  "fb.me", "goo.gl", "is.gd", "shorturl.at", "wapo.st", "nyti.ms", "bloom.bg", "reut.rs", "apne.ws", "cnn.it", "on.wsj.com", "s.id", "t.ly", "rb.gy"]);
+export const isShortLink = (url) => SHORTENERS.has(siteOf(url));
+
+/** A piece that came in with a link for a title or a shortener for an address, so the link reader should look again. */
+export const needsBetterLook = (it) => !!it?.url && (isLinkTitle(it.title) || isShortLink(it.url));
+
 /** The archived copy's address: the archive's newest snapshot, or its "archive this page" screen if there is none. */
 export const archiveUrl = (url, base = ARCHIVE) => base + url;
 
@@ -52,12 +82,72 @@ const last = (it) => Math.max(Date.parse(it.savedAt || 0) || 0, Date.parse(it.op
 /** The wish-list drawer, whatever James calls it: it takes a price, who it's for and a "Got it" tick. */
 export const isWants = (drawer) => /\b(wants?|wish|gifts?)\b/i.test(drawer || "");
 
+// ---------- From the feed ----------
+export const FEED = "From the feed";
+export const FEED_DAYS = 90;
+/** The recommendations drawer, whatever James renames it to, as long as "feed" stays in the name. */
+export const isFeed = (drawer) => /\bfeed\b/i.test(drawer || "");
+
+// ---------- Good sites ----------
+export const SITES = "Good sites";
+/** The sites drawer, whatever James renames it to, as long as "site" stays in the name. */
+export const isSites = (drawer) => /\b(web)?sites?\b/i.test(drawer || "");
+
+/** A site's front door: no path to speak of (a query string or a #fragment doesn't count). */
+export function isHomepage(url) {
+  try { return new URL(url).pathname.replace(/\/+$/, "") === ""; } catch { return false; }
+}
+/**
+ * Does this link look like a site to visit rather than a piece to read? Only a suggestion, never a move.
+ * Yes when the page doesn't call itself an article or a recipe, and either it's a front door or the link
+ * reader found no article-sized text on it. `look` is what the link reader said, or null if it couldn't look
+ * (then only a front door counts). Short-video links are recommendations, not sites.
+ */
+export function looksLikeSite(url, look) {
+  if (!url || isFeedLink(url) || looksLikeRecipeUrl(url)) return false;
+  if (look?.article || look?.recipe) return false;
+  if (isHomepage(url)) return true;
+  return !!look && !look.minutes && !!look.title;
+}
+
+/** Links from the short-video apps: these are recommendations, not reading. */
+export function isFeedLink(url) {
+  try {
+    const u = new URL(url), h = u.hostname.replace(/^(www|m)\./, "");
+    return (h === "instagram.com" && /^\/(reels?|p|tv)\//.test(u.pathname)) || (h === "youtube.com" && u.pathname.startsWith("/shorts/"))
+      || h === "tiktok.com" || h.endsWith(".tiktok.com");
+  } catch { return false; }
+}
+export function platformOf(url) {
+  const h = siteOf(url);
+  return /instagram/.test(h) ? "Instagram" : /youtube|youtu\.be/.test(h) ? "YouTube" : /tiktok/.test(h) ? "TikTok" : h;
+}
+
+/** The chips across the top of the drawer. */
+export const REC_GROUPS = [["books", "Books"], ["music", "Music"], ["watch", "Watch"], ["cook", "Recipes"], ["other", "Other"]];
+const GROUP = { book: "books", album: "music", song: "music", artist: "music", podcast: "music", film: "watch", tv: "watch", recipe: "cook" };
+export const recGroup = (kind) => GROUP[kind] || "other";
+export const REC_LABEL = { book: "Book", album: "Album", song: "Song", artist: "Artist", podcast: "Podcast", film: "Film", tv: "TV", recipe: "Recipe", other: "Other", unsure: "Not sure yet" };
+
+/** Where a recommendation goes on to: a search in the app where he'll actually read, listen or watch. Null for "other",
+ * and for recipes, which go to the Larder cookbook instead (reading.html, recipeToLarder). */
+export function sendOn(it) {
+  const k = it.rec?.kind, q = [it.title, k === "artist" ? "" : it.rec?.creator].filter(Boolean).join(" ").trim();
+  if (!q || !k || k === "unsure") return null;
+  const g = recGroup(k), e = encodeURIComponent(q);
+  if (g === "books") return { to: "Goodreads", url: "https://www.goodreads.com/search?q=" + e };
+  if (g === "music") return { to: "Spotify", url: "https://open.spotify.com/search/" + e };
+  if (g === "watch") return { to: "JustWatch", url: "https://www.justwatch.com/us/search?q=" + encodeURIComponent(it.title) };
+  return null;
+}
+
 /** Where an item lives now: "shelf" (to read), "cabinet" (curiosities), "attic", "read", "filed" (read and kept) or "got". */
 export function placeOf(it, now = Date.now(), atticDays = ATTIC_DAYS) {
   if (it.readAt) return it.filedAt ? "filed" : "read";
-  if (it.gotAt) return "got";
-  if (it.kind === "curio" && isWants(it.drawer)) return "cabinet";
-  if (now - last(it) > atticDays * DAY) return "attic";
+  if (it.gotAt || it.sentAt) return "got";
+  if (it.kind === "curio" && (isWants(it.drawer) || isSites(it.drawer))) return "cabinet";
+  const days = it.kind === "curio" && isFeed(it.drawer) ? FEED_DAYS : atticDays;
+  if (now - last(it) > days * DAY) return "attic";
   return it.kind === "curio" ? "cabinet" : "shelf";
 }
 
@@ -128,11 +218,12 @@ export function looksLikeRecipeUrl(url) {
 }
 
 /**
- * Where a shared link goes: "larder" (a recipe, to the cookbook), "shelf" (something to read) or "ask".
- * `look` is what the link-reader said ({ recipe, article, minutes }), or null if it couldn't look.
+ * Where a shared link goes: "larder" (a recipe, to the cookbook), "site" (asks, with Good sites first),
+ * "shelf" (something to read) or "ask". `look` is what the link-reader said ({ recipe, article, minutes }), or null if it couldn't look.
  */
 export function routeFor(url, look) {
   if (look?.recipe || looksLikeRecipeUrl(url)) return "larder";
+  if (looksLikeSite(url, look)) return "site";
   if (look?.article || look?.minutes) return "shelf";
   return "ask";
 }

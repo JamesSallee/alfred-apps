@@ -11,15 +11,22 @@
 //
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
 // w_gap, w_before_buy, w_style, w_occasion, w_fit_photo, w_look, w_selfie, w_find. They share the same budget and usage log.
+// The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending.
 //
 // Every paid call is logged in public.ai_usage and refused once the household's monthly cap is reached.
-// Secrets: ANTHROPIC_API_KEY (required), LARDER_MODEL (default claude-sonnet-5-5), LARDER_MONTHLY_CAP_USD (default 10).
+// Secrets: ANTHROPIC_API_KEY (required), LARDER_MODEL (default claude-sonnet-5-5), LARDER_MONTHLY_CAP_USD (default 10),
+//   WARDROBE_SMART_MODEL (default claude-opus-5-5): the model for the Wardrobe's occasional, harder asks (SMART_ACTIONS).
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { wardrobeHandlers } from "./wardrobe.ts";
+import { feedHandlers } from "./feed.ts";
 
 const MODEL = Deno.env.get("LARDER_MODEL") || "claude-sonnet-5-5";
+// Find it, the buying list and the style brief run a few times a month and gain most from a stronger model
+// (compared side by side on 4 Dec 2026); everything else stays on MODEL.
+const SMART_MODEL = Deno.env.get("WARDROBE_SMART_MODEL") || "claude-opus-5-5";
+const SMART_ACTIONS = ["w_find", "w_gap", "w_style"];
 const CAP_USD = Number(Deno.env.get("LARDER_MONTHLY_CAP_USD") || "10");
 
 // $ per million tokens (input, output). Web searches are $10 per 1,000.
@@ -69,8 +76,8 @@ Deno.serve(async (req) => {
 
     const handler = HANDLERS[body.action as string];
     if (!handler) throw new HttpError(400, "Unknown action.");
-    // The Wardrobe is private: only someone spending their own budget (not a Larder household member) may use it.
-    if (String(body.action).startsWith("w_") && ownerId !== user.id) throw new HttpError(403, "The Wardrobe is private to its owner.");
+    // The Wardrobe and the Reading Room are private: only someone spending their own budget (not a Larder household member) may use them.
+    if (/^[wr]_/.test(String(body.action)) && ownerId !== user.id) throw new HttpError(403, "That room is private to its owner.");
     const guard = () => {
       if (spent >= CAP_USD) {
         throw new HttpError(402, `This month's Claude budget ($${CAP_USD.toFixed(2)}) is spent. It resets on the 1st.`);
@@ -81,7 +88,7 @@ Deno.serve(async (req) => {
     if (out.usage) {
       cost = costOf(out.usage);
       await admin.from("ai_usage").insert({
-        owner_id: ownerId, user_id: user.id, action: body.action, model: MODEL,
+        owner_id: ownerId, user_id: user.id, action: body.action, model: out.usage.model || MODEL,
         input_tokens: out.usage.input, output_tokens: out.usage.output, searches: out.usage.searches, cost_usd: cost,
       });
     }
@@ -98,7 +105,7 @@ Deno.serve(async (req) => {
 
 // ---------- money ----------
 
-type Usage = { input: number; output: number; searches: number };
+type Usage = { input: number; output: number; searches: number; model?: string };
 
 async function monthSpend(ownerId: string): Promise<number> {
   const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
@@ -109,16 +116,17 @@ async function monthSpend(ownerId: string): Promise<number> {
 }
 
 function costOf(u: Usage): number {
-  const [pin, pout] = PRICES[MODEL] || PRICES["claude-sonnet-5-5"];
+  const [pin, pout] = PRICES[u.model || MODEL] || PRICES["claude-sonnet-5-5"];
   return (u.input * pin + u.output * pout) / 1e6 + u.searches * SEARCH_USD;
 }
 
-function usageOf(msg: Anthropic.Beta.BetaMessage): Usage {
+function usageOf(msg: Anthropic.Beta.BetaMessage, model: string): Usage {
   const u = msg.usage;
   return {
     input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0),
     output: u.output_tokens || 0,
     searches: u.server_tool_use?.web_search_requests || 0,
+    model,
   };
 }
 
@@ -136,9 +144,11 @@ async function ask(params: {
   effort?: "low" | "medium" | "high";
   maxTokens?: number;
   system?: string;
+  model?: string;
 }): Promise<{ text: string; usage: Usage }> {
+  const model = params.model ?? MODEL;
   const msg = await anthropic.beta.messages.create({
-    model: MODEL,
+    model,
     max_tokens: params.maxTokens ?? 16000,
     system: params.system ?? ALFRED,
     messages: [{ role: "user", content: params.content }],
@@ -153,7 +163,7 @@ async function ask(params: {
   if (msg.stop_reason === "refusal") throw new HttpError(422, "Claude declined that one. Try rewording it.");
   if (msg.stop_reason === "max_tokens") throw new HttpError(502, "Claude ran out of room. Try again.");
   const text = msg.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.Beta.BetaTextBlock).text).join("");
-  return { text, usage: usageOf(msg) };
+  return { text, usage: usageOf(msg, model) };
 }
 
 function parseJson(text: string) {
@@ -196,8 +206,13 @@ function context(b: Record<string, unknown>) {
 type Result = { result: Record<string, unknown>; usage?: Usage };
 // `guard` throws once the month's budget is spent; call it before anything that costs money.
 type Handler = (b: Record<string, unknown>, guard: () => void) => Promise<Result>;
+const fail = (status: number, msg: string) => new HttpError(status, msg);
+const wardrobe = wardrobeHandlers({ ask, parseJson, photoOf, fail });
+const smartWardrobe = wardrobeHandlers({ ask: (p) => ask({ ...p, model: SMART_MODEL }), parseJson, photoOf, fail });
 const HANDLERS: Record<string, Handler> = {
-  ...wardrobeHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
+  ...wardrobe,
+  ...Object.fromEntries(SMART_ACTIONS.map((a) => [a, smartWardrobe[a]])),
+  ...feedHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
   async suggest(b, guard) {
     guard();
     const cookbook = Array.isArray(b.cookbook) ? b.cookbook.slice(0, 60) : [];

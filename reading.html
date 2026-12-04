@@ -265,6 +265,81 @@ details.got .dl{opacity:.75}
 .routes .wide{grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .toast button{background:none;border:0;color:var(--brass-soft);font-weight:700;text-decoration:underline}
+/* From the feed: recommendations from Reels, Shorts and screenshots */
+.feedchips{display:flex;gap:6px;flex-wrap:wrap}
+.feedchips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 11px;font-size:var(--t-sm);color:var(--ink)}
+.feedchips button[aria-pressed="true"]{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.dl li.rec{grid-template-columns:minmax(0,1fr)}
+.dl li.rec .acts{justify-content:flex-start;padding-left:62px}
+.rk{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ox)}
+.said{display:block;font-size:var(--t-xs);font-style:italic;margin-top:2px}
+.unsure{display:inline-block;background:var(--brass-soft);color:var(--brass-ink);border-radius:8px;padding:3px 8px;font-size:var(--t-xs);margin-top:4px}
+.sitehint{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:var(--t-sm);color:var(--muted)}
+.dl .noshot{width:52px;height:52px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;font:400 20px var(--display);border:1px solid var(--drawer-line)}
+.recs{display:flex;flex-direction:column;gap:8px}
+.recs .found{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
+.recs .found b{font-family:var(--display);font-weight:400;font-size:var(--t-lg);display:block}
+.recs .found .muted{font-size:var(--t-xs)}
+/* The Address Book: who you've been in touch with (names, routes and dates only; never messages). js/people.js */
+.book .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.book .tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;font-size:var(--t-sm);font-weight:600;color:var(--ink)}
+.book .tabs button[aria-pressed="true"]{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.book .nm{font-family:var(--display);font-size:var(--t-lg)}
+.book .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.book .badge{display:inline-block;background:var(--brass-soft);color:var(--brass-ink);border-radius:8px;padding:1px 7px;font-size:var(--t-xs);font-weight:600;margin-left:6px;vertical-align:2px}
+.book .foot2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px}
+.book .who{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;min-width:0}
+@media (max-width:520px){.book .dl li{grid-template-columns:minmax(0,1fr)}.book .acts{justify-content:flex-start;gap:5px}.book .acts .btn{padding:5px 9px}}
+.notes{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.notes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;font-size:var(--t-sm)}
+.notes li.done span{text-decoration:line-through;color:var(--muted)}
+.notes .s{display:block;font-size:var(--t-xs);color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.samelist{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.samelist li{border-top:1px solid var(--rule)}.samelist li:first-child{border-top:0}
+.samelist button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font-family:var(--display);font-size:var(--t-md);cursor:pointer}
+.samelist button:hover{background:var(--ox-soft)}
+.samelist .muted{padding:10px 12px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:var(--t-xs);display:inline-flex;align-items:center;gap:2px}
+.chips button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:var(--t-sm)}
+/* The address book, as a book: an oxblood leather cover, a cream ruled leaf, ribbon bookmarks along the top,
+   thumb-index letters down the edge, loose index cards for new names and a back pocket for the set-aside. */
+.abook{--leather:#7a2e2e;--on-leather:#fbf3ef;background:var(--leather);border-radius:14px;padding:10px 10px 12px 18px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.12)}
+.abook::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;border-left:2px dashed color-mix(in srgb,var(--on-leather) 45%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .abook{--leather:#4e1f1d;--on-leather:#f2dcd6}}
+:root[data-theme="dark"] .abook{--leather:#4e1f1d;--on-leather:#f2dcd6}
+.abook .ribbons{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px 4px}
+.abook .ribbons button{border:0;background:color-mix(in srgb,var(--on-leather) 18%,transparent);color:var(--on-leather);font-weight:600;font-size:var(--t-sm);padding:4px 12px 6px;border-radius:6px 6px 2px 2px;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.abook .ribbons button[aria-pressed="true"]{background:var(--brass);color:#1d1606}
+.leaf{background:var(--drawer);color:var(--drawer-ink);border-radius:6px 10px 10px 6px;padding:12px 14px 14px;box-shadow:inset 6px 0 10px -8px rgba(0,0,0,.35)}
+.leaf .hint2{margin:0 0 8px;font-size:var(--t-xs);color:var(--drawer-soft)}
+.pagewrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.pagewrap .dl{max-height:560px;overflow:auto;scroll-behavior:smooth;min-width:0}
+.book .dl li{border-top:0}
+.thumbs{display:flex;flex-direction:column;gap:1px;position:sticky;top:0}
+.thumbs a{display:block;width:22px;text-align:center;font:600 11px/17px var(--body);color:var(--drawer-soft);text-decoration:none;border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--drawer-line) 45%,transparent)}
+.thumbs a.on{color:var(--on-ox);background:var(--ox)}
+/* A-Z pages: a big letter, then ruled entries with a dotted leader to when you last spoke. */
+.book .letter{list-style:none;font:400 26px/1 var(--display);color:var(--ox);padding:10px 0 2px;border-bottom:1.5px solid var(--ox)}
+.book li.entry{display:block;padding:0;border-bottom:1px solid var(--drawer-line)}
+.book li.entry .who{display:flex;align-items:baseline;gap:6px;width:100%;min-height:34px;padding:6px 0 0}
+.book li.entry .nm{font-family:var(--display);font-size:var(--t-lg);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.book li.entry .lead{flex:1;border-bottom:1.5px dotted var(--drawer-line);transform:translateY(-4px);min-width:12px}
+.book li.entry .when{font-size:var(--t-xs);color:var(--drawer-soft);white-space:nowrap;flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.book .warm{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;background:var(--drawer-line)}
+.book .warm.w1{background:#4f8a5b}.book .warm.w2{background:#c9962b}.book .warm.w3{background:#b5583f}
+.book .pencil{display:block;font-size:var(--t-sm);font-style:italic;color:var(--drawer-soft);padding:0 0 8px 14px;margin-top:-2px}
+/* Loose cards: new names on index cards, tucked in the front. */
+.book li.idx{display:block;background:#fffdf7;color:#2b2418;border-radius:4px;margin:0 0 10px;padding:8px 12px 10px;box-shadow:0 1px 3px rgba(0,0,0,.18);
+  background-image:linear-gradient(#d8574e,#d8574e),repeating-linear-gradient(transparent 0 23px,#bcd3e6 23px 24px);background-size:100% 1.5px,100% 100%;background-position:0 30px,0 30px;background-repeat:no-repeat,repeat}
+.book li.idx:nth-child(even){transform:rotate(-.6deg)}.book li.idx:nth-child(odd){transform:rotate(.5deg)}
+.book li.idx .nm{font-family:var(--display);font-size:var(--t-lg);display:block;line-height:28px}
+.book li.idx .s{color:#6b5f4b;line-height:24px}
+.book li.idx .acts{justify-content:flex-start;margin-top:6px}
+.book li.idx .btn{background:#fffdf7;color:#2b2418;border-color:#cfc4ad}.book li.idx .btn.ox{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.book li.pocket{display:grid}
+.book .empty{list-style:none;color:var(--drawer-soft);font-style:italic;padding:12px 0}
+@media (max-width:520px){.book li.entry .nm{font-size:var(--t-md)}.book li.entry .who{flex-wrap:wrap;row-gap:0}.book li.entry .lead{display:none}.book li.entry .when{flex-basis:100%;padding-left:14px;margin-top:-2px}.book li.idx .btn{padding:4px 9px}.abook{padding:8px 6px 10px 14px}.abook::before{left:6px}.leaf{padding:10px}.thumbs a{width:18px;font-size:10px;line-height:15px}}
 </style>
 
 <div class="wrap">
@@ -310,6 +385,29 @@ details.got .dl{opacity:.75}
     </section>
   </div>
 
+  <section class="card book" id="book" aria-labelledby="bookH">
+    <div class="head"><div class="eyebrow">People</div><h2 id="bookH">The address book</h2>
+      <div class="sub">Who you've heard from, and how. Names and dates only; never the messages.</div></div>
+    <div class="abook">
+      <div class="ribbons" role="group" aria-label="Show">
+        <button type="button" data-btab="people" aria-pressed="false">A–Z <span id="bkPeopleN"></span></button>
+        <button type="button" data-btab="fresh" aria-pressed="true">Loose cards <span id="bkFreshN"></span></button>
+        <button type="button" data-btab="aside" aria-pressed="false">Back pocket <span id="bkAsideN"></span></button>
+      </div>
+      <div class="leaf">
+        <p class="hint2" id="bkHint"></p>
+        <div class="pagewrap"><ul class="dl" id="bkList"></ul><nav class="thumbs" id="bkThumbs" aria-label="Jump to letter" hidden></nav></div>
+      </div>
+    </div>
+    <div class="foot2">
+      <span class="row" style="margin:0"><button class="btn" type="button" id="bkIg">Import Instagram</button><button class="btn" type="button" id="bkTx">Import texts</button><button class="btn" type="button" id="bkWa">Import WhatsApp chats</button></span>
+      <span class="muted" id="bkIgNote"></span>
+      <input type="file" id="bkIgIn" accept=".zip,.json,application/zip,application/json" hidden>
+      <input type="file" id="bkTxIn" accept=".xml,.zip,text/xml,application/xml,application/zip" hidden>
+      <input type="file" id="bkWaIn" accept=".txt,.zip,text/plain,application/zip" multiple hidden>
+    </div>
+  </section>
+
   <details class="shelfbox attic" id="attic" hidden>
     <svg class="web" width="70" height="70" viewBox="0 0 70 70" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M70 0 L20 0 M70 0 L70 50 M70 0 L30 40 M70 0 L50 60 M70 0 L45 10 M70 0 L60 30"/><path d="M58 0 Q60 8 70 12 M45 0 Q50 18 70 26 M32 0 Q40 28 70 40"/></svg>
     <summary><b>The attic</b><span id="atticSub"></span></summary>
@@ -344,6 +442,9 @@ details.got .dl{opacity:.75}
       <label for="addFor" hidden>Who it's for</label><input id="addFor" autocomplete="off" list="whoList" placeholder="For: me, or a name"></div>
   </form>
   <datalist id="whoList"></datalist>
+  <div class="row" id="addShotRow" hidden><button class="btn" type="button" id="addShot">+ From a screenshot</button><span class="muted" style="font-size:var(--t-xs)">Paste a Reel or Short link above, or pick a screenshot.</span></div>
+  <input type="file" id="shotIn" accept="image/*" hidden>
+  <div class="feedchips" id="feedChips" hidden></div>
   <ul class="dl" id="drawerList"></ul>
   <details class="got" id="gotBox" hidden><summary id="gotSub"></summary><ul class="dl" id="gotList"></ul></details>
   <div class="foot"><span class="row"><button class="btn quiet" type="button" id="renameDrawer">Rename</button><button class="btn quiet" type="button" id="dropDrawer">Remove drawer</button></span><button class="btn ox" type="button" data-close>Close</button></div>
@@ -362,6 +463,10 @@ details.got .dl{opacity:.75}
   <div class="grid2" id="itWantsF">
     <label class="f">Price<input id="itPrice" autocomplete="off" placeholder="$450"></label>
     <label class="f">For<input id="itFor" autocomplete="off" list="whoList" placeholder="me, or a name"></label>
+  </div>
+  <div class="grid2" id="itRecF" hidden>
+    <label class="f">What it is<select id="itRecKind"></select></label>
+    <label class="f">By<input id="itRecBy" autocomplete="off" placeholder="Author, band or director"></label>
   </div>
   <label class="f" id="itImageF">Photo (a picture's web address)<input id="itImage" type="url" placeholder="https://"></label>
   <label class="f">Tags (comma between)<input id="itTags" placeholder="MoMA"></label>
@@ -395,8 +500,30 @@ details.got .dl{opacity:.75}
 <dialog id="routeDlg"><div class="sheet">
   <h2 id="routeH">Where should this go?</h2>
   <p class="muted" id="routeFrom"></p>
+  <div class="recs" id="routeRecs"></div>
   <div class="routes" id="routeBtns"></div>
 </div></dialog>
+
+<dialog id="bkDlg"><form class="sheet" id="bkForm" method="dialog">
+  <h2 id="bkH"></h2>
+  <label class="f">Name<input id="bkName" required autocomplete="off"></label>
+  <div class="f" id="bkAkaF">Also known as<div class="chips" id="bkAka"></div></div>
+  <div class="f">Follow up next time<ul class="notes" id="bkNotes"></ul></div>
+  <div class="r" style="display:flex;gap:8px"><label for="bkNote" hidden>A new note</label>
+    <input id="bkNote" autocomplete="off" placeholder="Ask how the new job is going…" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:var(--r-control);background:var(--bg);padding:8px 10px">
+    <button class="btn" type="button" id="bkAddNote">+ Note</button></div>
+  <p class="muted" id="bkSeen"></p>
+  <div class="foot"><span class="row" style="margin:0"><button class="btn quiet" type="button" id="bkBackNew">Back to new names</button><button class="btn quiet" type="button" id="bkBiz">Business</button></span>
+    <span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button><button class="btn ox" type="submit">Save</button></span></div>
+</form></dialog>
+
+<dialog id="bkSameDlg"><form class="sheet" id="bkSameForm" method="dialog">
+  <h2>Same as…</h2>
+  <p class="muted" id="bkSameFrom"></p>
+  <label class="f">Who is it?<input id="bkSameTo" type="search" autocomplete="off" placeholder="Filter names…"></label>
+  <ul class="samelist" id="bkSameList"></ul>
+  <div class="foot"><span></span><span class="row" style="margin:0"><button class="btn" type="button" data-close>Cancel</button></span></div>
+</form></dialog>
 
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
@@ -404,7 +531,10 @@ import { mountShell } from "./js/shell.js";
 import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
-import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants } from "./js/reading.js";
+import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
+import { ymd } from "./js/dates.js";
 mountShell("reading");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -412,6 +542,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const store = openStore("reading");
 const todo = openStore("todo");
 const desk = openStore("desk"); // the Writing Desk: pieces/<id> { title, track, stage, notes, created }
+// The Larder (shared with Maggie): opened only when he sends a recipe there, so the room doesn't sync the whole kitchen.
+let larderStore = null;
+const larder = () => (larderStore ||= openStore("larder"));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const nowIso = () => new Date().toISOString();
 const S = () => store.get("settings") || {};
@@ -454,6 +587,7 @@ const S = () => store.get("settings") || {};
   });
 }
 const drawers = () => (Array.isArray(S().drawers) && S().drawers.length ? S().drawers : DRAWERS);
+const sitesDrawer = () => drawers().find(isSites) || SITES;
 const atticDays = () => S().atticDays || ATTIC_DAYS;
 const clearDays = () => S().clearDays || CLEAR_DAYS;
 const archiveBase = () => S().archive || ARCHIVE;
@@ -477,7 +611,7 @@ const spineW = (m) => (m == null ? 22 : Math.max(12, Math.min(48, Math.round(8 +
 const minTxt = (m) => (m == null ? "?" : String(m));
 const shortDate = (s) => (s ? new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
 
-const matches = (it) => !q || [it.title, it.site, it.note, it.forWho, ...(it.tags || [])].join(" ").toLowerCase().includes(q);
+const matches = (it) => !q || [it.title, it.site, it.note, it.forWho, it.rec?.creator, it.rec?.from, ...(it.tags || [])].join(" ").toLowerCase().includes(q);
 const sorters = {
   new: (a, b) => (b.savedAt || "").localeCompare(a.savedAt || ""),
   old: (a, b) => (a.savedAt || "").localeCompare(b.savedAt || ""),
@@ -487,6 +621,7 @@ const sorters = {
 
 // ---------- Adding ----------
 function add({ kind, url = "", title = "", minutes = null, source = "paste", drawer = null, tags = [], note = "", wants = null }) {
+  if (isLinkTitle(title)) title = ""; // a link isn't a title: the link reader finds the real one
   const live = itemsOf(store).find((x) => url && x.url === url && !x.readAt && !x.gotAt);
   if (live) { save({ ...live, openedAt: nowIso() }); return { it: live, dup: true }; }
   const it = { id: newId(), kind, url, title: title || siteOf(url) || "Untitled", site: siteOf(url), minutes, source, tags, note, savedAt: nowIso() };
@@ -512,13 +647,17 @@ async function peek(id, wantTitle) {
     const now = get(id); if (!now || !data) return;
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
-    if (wantTitle && data.title) next.title = data.title;
+    if ((wantTitle || isLinkTitle(now.title)) && data.title) next.title = data.title;
+    // A shortened link (X's t.co and the like) keeps the real address instead, so the site and Archived copy are right.
+    if (isShortLink(now.url) && data.url && !isShortLink(data.url)) { next.url = data.url; next.site = siteOf(data.url); }
+    // On the shelf but no article to it: the open card suggests Good sites. Only a suggestion; nothing moves.
+    if (now.kind === "read") { if (looksLikeSite(now.url, data)) next.looksSite = true; else delete next.looksSite; }
     // A wish gets its photo and, if James didn't give one, the shop's price.
     if (now.kind === "curio" && isWants(now.drawer)) {
       if (!now.image && data.image) next.image = data.image;
       if (!now.price && data.price) next.price = data.price;
     }
-    if (["minutes", "title", "image", "price"].some((k) => next[k] !== now[k])) save(next);
+    if (["minutes", "title", "url", "site", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
   } catch { /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
@@ -611,7 +750,7 @@ function render() {
   if (drawerOpen && $("drawerDlg").open) fillDrawer();
 }
 
-const tileNote = (it) => (isWants(it.drawer) ? (it.forWho && !/^me$/i.test(it.forWho) ? "for " + it.forWho : it.price || "") : (it.tags || [])[0] || "");
+const tileNote = (it) => (it.rec ? REC_LABEL[it.rec.kind] || "" : isWants(it.drawer) ? (it.forWho && !/^me$/i.test(it.forWho) ? "for " + it.forWho : it.price || "") : (it.tags || [])[0] || "");
 const titleLink = (it) => (it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title));
 
 function spine(it) {
@@ -638,6 +777,15 @@ function deskLine(it) {
   return ps.length ? `<p class="errs">${ps.map((p) => `On the Writing Desk: ${esc(p.title)} <span class="muted">(${esc(p.stage || "Idea")})</span>`).join(" · ")}</p>` : "";
 }
 
+// A shelf piece the link reader found no article in (or a site's front door): the open card suggests Good sites.
+const siteHint = (it) => it.kind === "read" && !!it.url && (it.looksSite || looksLikeSite(it.url, null));
+function toSites(id) {
+  const it = get(id); if (!it) return;
+  const d = sitesDrawer(), { looksSite, ...rest } = it;
+  save({ ...rest, kind: "curio", drawer: d });
+  if (openId === id) openId = null;
+  toast(`In ${d}. A tap opens the site.`, () => save(it));
+}
 function openCard(it) {
   const m = it.minutes;
   return `<div class="open">
@@ -646,14 +794,16 @@ function openCard(it) {
       <div class="tag">Open · ${m ? m + " min" : "length unknown"}</div>
       <h3>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">${esc(it.title)}</a>` : esc(it.title)}</h3>
       <div class="muted">${[it.site, "saved " + shortDate(it.savedAt), it.source === "extension" ? "from Chrome" : it.source === "share" ? "from your phone" : it.source === "import" ? "from the Errand Book" : ""].filter(Boolean).map(esc).join(" · ")}</div>
-      ${m == null ? `<div class="mins" style="margin-top:6px">How long? ${[5, 15, 30, 45].map((n) => `<button class="chip" type="button" data-mins="${n}">${n} min</button>`).join("")}</div>` : ""}
+      ${siteHint(it) ? `<p class="sitehint">Looks like a site to visit, not a read. <button class="btn ox" type="button" data-tosite="${it.id}">File in ${esc(sitesDrawer())}</button></p>` : ""}
+      ${m == null && !siteHint(it) ? `<div class="mins" style="margin-top:6px">How long? ${[5, 15, 30, 45].map((n) => `<button class="chip" type="button" data-mins="${n}">${n} min</button>`).join("")}</div>` : ""}
       <div class="row">
         ${isSaved(it) ? `<button class="btn${navigator.onLine ? "" : " ox"}" type="button" data-reader="${it.id}">Read here</button>` : ""}
-        ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Read it</a>
+        ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Open on site</a>
         <a class="btn" href="${esc(archiveUrl(it.url, archiveBase()))}" target="_blank" rel="noopener" data-opened="${it.id}">Archived copy</a>` : ""}
         <button class="btn ox" type="button" id="markRead">Mark read</button>
         <button class="btn" type="button" data-err="${it.id}">Send to Errand Book</button>
         <button class="btn" type="button" data-desk="${it.id}">Send to Writing Desk</button>
+        ${siteHint(it) ? "" : `<button class="btn quiet" type="button" data-tosite="${it.id}" title="Move it to ${esc(sitesDrawer())}: opens on the site, never counts as unread">It's a site</button>`}
         <button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>
         <button class="btn quiet" type="button" data-close-open>Close</button>
       </div>
@@ -675,6 +825,7 @@ document.addEventListener("click", (e) => {
   if (d.mins) { const it = get(openId); if (it) save({ ...it, minutes: Number(d.mins) }); return; }
   if (b.id === "markRead") { $("readForm").hidden = false; $("readNote").focus(); return; }
   if (d.err) { openErrand(d.err); return; }
+  if (d.tosite) { toSites(d.tosite); return; }
   if (d.desk) { openDesk(d.desk); return; }
   if (d.edit) { openItem(d.edit); return; }
   if (d.reader) { openReader(d.reader); return; }
@@ -684,6 +835,14 @@ document.addEventListener("click", (e) => {
   if (d.got) { const it = get(d.got); if (it) { save({ ...it, gotAt: nowIso() }); toast("Got it. Kept below, out of the way.", () => save(it)); } return; }
   if (d.ungot) { const it = get(d.ungot); if (it) { const { gotAt, ...rest } = it; save(rest); toast("Back in the drawer."); } return; }
   if (d.bingot) { const it = get(d.bingot); if (it) { store.remove("items/" + it.id); toast("Binned.", () => save(it)); } return; }
+  if (d.feedg) { feedGroup = d.feedg; fillFeed(); return; }
+  if (d.sendon) { const it = get(d.sendon); if (it) save({ ...it, openedAt: nowIso() }); return; } // the search opens in a new tab
+  if (d.larder) { recipeToLarder(d.larder); return; }
+  if (d.sent) { const it = get(d.sent); if (it) { save({ ...it, sentAt: nowIso(), sentTo: sendOn(it)?.to || "" }); toast("Sent on. Kept below, so you remember where you heard of it.", () => save(it)); } return; }
+  if (d.unsent) { const it = get(d.unsent); if (it) { const { sentAt, sentTo, ...rest } = it; save({ ...rest, openedAt: nowIso() }); toast("Back in the drawer."); } return; }
+  if (d.binrec) { const it = get(d.binrec); if (it) { store.remove("items/" + it.id); toast("Binned.", () => save(it)); } return; }
+  if (d.shotfor) { shotFor = d.shotfor; $("shotIn").click(); return; }
+  if (d.retry) { const it = get(d.retry); if (it) retryRec(it); return; }
   if (d.revive) { const it = get(d.revive); if (it) { save({ ...it, openedAt: nowIso() }); if (it.kind === "read") openId = it.id; toast("Back from the attic."); } return; }
   if (d.unread) { const it = get(d.unread); if (it) { const { readAt, ...rest } = it; save({ ...rest, openedAt: nowIso() }); toast("Back on the shelf."); } return; }
   if (d.file) { const it = get(d.file); if (it) { save({ ...it, filedAt: nowIso() }); toast("Filed away. It stays until you bin it.", () => save(it)); } return; }
@@ -706,6 +865,20 @@ function clearRead() {
 }
 store.onStatus((s) => { if (s === "saved") setTimeout(clearRead, 0); });
 
+// Pieces saved with a link for a title or a shortened address (X shares, before the link reader knew better):
+// look once more for the real title and address. A few at a time, and each piece only once per device.
+let relooked = false;
+store.onStatus((st) => {
+  if (st !== "saved" || relooked || !navigator.onLine) return;
+  relooked = true;
+  const tried = new Set(JSON.parse(localStorage.getItem("alfred:reading:relooked") || "[]"));
+  const due = itemsOf(store).filter((it) => needsBetterLook(it) && !tried.has(it.id)).slice(0, 12);
+  if (!due.length) return;
+  due.forEach((it) => tried.add(it.id));
+  localStorage.setItem("alfred:reading:relooked", JSON.stringify([...tried].slice(-500)));
+  (async () => { for (const it of due) await peek(it.id, false); })();
+});
+
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "readForm") return;
   e.preventDefault();
@@ -725,21 +898,24 @@ $("sort").addEventListener("change", (e) => { sort = e.target.value; setPref("so
 const forLine = (it) => (it.forWho ? `<span class="who">${/^me$/i.test(it.forWho) ? "For me" : "For " + esc(it.forWho)}</span>` : "");
 function drawerRow(it, wants, got = false) {
   const link = it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">${esc(it.title)}</a>` : esc(it.title);
-  const meta = [forLine(it), wants && it.price ? esc(it.price) : "", ...(it.tags || []).map(esc), esc(it.note || ""),
-    got ? "Got " + shortDate(it.gotAt) : ""].filter(Boolean).join(" · ");
+  const sites = isSites(it.drawer);
+  const meta = [sites ? esc(it.site || "") : "", forLine(it), wants && it.price ? esc(it.price) : "", ...(it.tags || []).map(esc), esc(it.note || ""),
+    sites && it.openedAt ? "visited " + shortDate(it.openedAt) : "", got ? "Got " + shortDate(it.gotAt) : ""].filter(Boolean).join(" · ");
   const pic = wants && it.image ? `<img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-pic>` : "";
   const acts = got
     ? `<button class="btn quiet" type="button" data-ungot="${it.id}">Back in</button><button class="btn quiet" type="button" data-bingot="${it.id}">Bin it</button>`
-    : `${wants ? `<button class="btn" type="button" data-got="${it.id}">Got it</button>` : ""}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
+    : `${wants ? `<button class="btn" type="button" data-got="${it.id}">Got it</button>` : ""}${sites && it.url ? `<a class="btn ox" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Visit ↗</a>` : ""}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
   return `<li><span class="thumbrow">${pic}<span>${link}<span class="s">${meta}</span></span></span><span class="acts">${acts}</span></li>`;
 }
 function fillDrawer() {
+  if (isFeed(drawerOpen)) return fillFeed();
+  $("feedChips").hidden = true; $("addShotRow").hidden = true;
   const d = drawerOpen, wants = isWants(d);
   const mine = itemsOf(store).filter((it) => it.kind === "curio" && it.drawer === d && !it.readAt);
   const inside = mine.filter((it) => !it.gotAt), got = mine.filter((it) => it.gotAt).sort((a, b) => b.gotAt.localeCompare(a.gotAt));
   $("drawerH").textContent = d;
   $("addWants").hidden = !wants;
-  $("addText").placeholder = wants ? "Paste a link to the thing, or describe it…" : "Paste a link, or jot a note…";
+  $("addText").placeholder = wants ? "Paste a link to the thing, or describe it…" : isSites(d) ? "Paste a site worth going back to…" : "Paste a link, or jot a note…";
   $("drawerList").innerHTML = inside.length ? inside.map((it) => drawerRow(it, wants)).join("") : '<li class="muted">Nothing in here yet.</li>';
   $("gotBox").hidden = !got.length;
   $("gotSub").textContent = `Got it · ${got.length}, remembered so nobody buys it twice`;
@@ -758,6 +934,12 @@ $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const d = drawerOpen, text = $("addText").value.trim(); if (!d || !text) return;
   const url = findUrl(text), title = url ? text.replace(url, "").trim() : text;
+  if (isFeed(d)) { // a link is read like a share; a typed name goes straight in, kind to be set with Edit
+    $("addText").value = "";
+    if (url) return feedShare({ url, text: title, source: "paste", fromShare: false });
+    save({ id: newId(), kind: "curio", drawer: d, url: "", site: "", title: text, source: "paste", tags: [], note: "", savedAt: nowIso(), rec: { kind: "other", platform: "" } });
+    return toast(`In ${d}. Tap Edit to say what it is.`);
+  }
   const wants = isWants(d) ? Object.fromEntries([["price", $("addPrice").value.trim()], ["forWho", $("addFor").value.trim()]].filter(([, v]) => v)) : null;
   const live = url && itemsOf(store).find((x) => x.url === url && !x.readAt && !x.gotAt);
   if (live) {
@@ -785,6 +967,185 @@ $("renameDrawer").onclick = () => {
 };
 $("dropDrawer").onclick = () => { setDrawers(drawers().filter((d) => d !== drawerOpen)); $("drawerDlg").close(); };
 
+// ---------- From the feed: recommendations from Reels, Shorts and screenshots ----------
+// Alfred reads what each share recommends (larder-ai r_feed); each item then opens a search in the app where James
+// actually reads, listens or watches, and "Sent" folds it away. Unsent ones drift to the attic after 90 days.
+let feedGroup = "all", shotFor = null;
+const feedDrawer = () => drawers().find(isFeed) || FEED;
+// The drawer arrives once, on the first sync after this version; if he removes it, it stays removed.
+store.onStatus((st) => {
+  if (st !== "saved" || S().feedAdded) return;
+  const ds = drawers();
+  store.set("settings", { ...S(), drawers: ds.some(isFeed) ? ds : [...ds, FEED], feedAdded: true });
+});
+// Good sites arrives the same way, once; renamed is fine as long as "site" stays in the name.
+store.onStatus((st) => {
+  if (st !== "saved" || S().sitesAdded) return;
+  const ds = drawers();
+  store.set("settings", { ...S(), drawers: ds.some(isSites) ? ds : [...ds, SITES], sitesAdded: true });
+});
+const SHOT_BG = { books: "#2c3e5a", music: "#a87a1f", watch: "#a4472f", cook: "#6f7d3a", other: "#5d6b63" };
+// What a saved recipe holds, in a line: "12 ingredients · 25 min", or why it's missing.
+const recipeLine = (rc) => rc?.written ? [`${rc.ingredients.length} ingredients`, rc.minutes ? `${rc.minutes} min` : ""].filter(Boolean).join(" · ")
+  : "The recipe wasn't in the caption.";
+function recRow(it, sent = false) {
+  const r = it.rec || {}, unsure = r.kind === "unsure", go = sendOn(it), cook = r.kind === "recipe";
+  const pic = it.shot ? `<img class="thumb" src="${esc(it.shot)}" alt="">`
+    : `<span class="noshot" style="background:${unsure ? "#6b6b6b" : SHOT_BG[recGroup(r.kind)]}" aria-hidden="true">${unsure ? "?" : esc((it.title || "?")[0])}</span>`;
+  const meta = [r.creator, r.from || r.platform, r.year, sent && it.sentTo ? `${it.sentTo} ${shortDate(it.sentAt)}` : shortDate(it.savedAt)].filter(Boolean).map(esc).join(" · ");
+  const acts = sent
+    ? `<button class="btn quiet" type="button" data-unsent="${it.id}">Back in</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
+    : unsure
+      ? `<button class="btn" type="button" data-shotfor="${it.id}">+ Screenshot</button>${it.url ? `<button class="btn" type="button" data-retry="${it.id}">Try again</button>` : ""}<button class="btn" type="button" data-edit="${it.id}">Name it</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
+      : cook
+        ? `<button class="btn ox" type="button" data-larder="${it.id}">To the Larder cookbook</button>${r.recipe?.written ? "" : `<button class="btn" type="button" data-shotfor="${it.id}">+ Screenshot of the recipe</button>`}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button><button class="btn quiet" type="button" data-binrec="${it.id}">Bin it</button>`
+      : `${go ? `<a class="btn ox" href="${esc(go.url)}" target="_blank" rel="noopener" data-sendon="${it.id}">${esc(go.to)} ↗</a>` : ""}<button class="btn" type="button" data-sent="${it.id}">Sent ✓</button><button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
+  return `<li class="rec"><span class="thumbrow">${pic}<span><span class="rk">${esc(REC_LABEL[r.kind] || "")}</span>${titleLink(it)}<span class="s">${meta}</span>
+    ${r.quote ? `<span class="said">“${esc(r.quote)}”</span>` : ""}${cook && !sent ? `<span class="${r.recipe?.written ? "s" : "unsure"}">${esc(recipeLine(r.recipe))}${r.recipe?.written ? "" : " A screenshot of it will do, or send the link as it is."}</span>` : ""}${unsure ? `<span class="unsure">${esc(r.why || "Couldn't tell what this one is.")} Add a screenshot, or name it.</span>` : ""}</span></span>
+    <span class="acts">${acts}</span></li>`;
+}
+function fillFeed() {
+  const d = drawerOpen;
+  const mine = itemsOf(store).filter((it) => it.kind === "curio" && it.drawer === d && !it.readAt);
+  const live = mine.filter((it) => !it.sentAt && placeOf(it, Date.now(), atticDays()) !== "attic");
+  const sent = mine.filter((it) => it.sentAt).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const groups = REC_GROUPS.map(([g, name]) => [g, name, live.filter((it) => it.rec?.kind !== "unsure" && recGroup(it.rec?.kind) === g).length]).filter(([, , n]) => n);
+  if (feedGroup !== "all" && !groups.some(([g]) => g === feedGroup)) feedGroup = "all";
+  $("drawerH").textContent = d;
+  $("addWants").hidden = true; $("addShotRow").hidden = false;
+  $("addText").placeholder = "Paste a Reel or Short link, or type a name…";
+  $("feedChips").hidden = live.length < 3;
+  $("feedChips").innerHTML = [["all", "All", live.length], ...groups].map(([g, name, n]) =>
+    `<button type="button" data-feedg="${g}" aria-pressed="${feedGroup === g}">${esc(name)} ${n}</button>`).join("");
+  const shown = live.filter((it) => feedGroup === "all" || (it.rec?.kind !== "unsure" && recGroup(it.rec?.kind) === feedGroup));
+  $("drawerList").innerHTML = shown.length ? shown.map((it) => recRow(it)).join("")
+    : '<li class="muted">Nothing in here yet. Share a Reel, a Short or a screenshot to Alfred from your phone.</li>';
+  $("gotBox").hidden = !sent.length;
+  $("gotSub").textContent = `Sent on · ${sent.length}, kept so you remember where you heard of them`;
+  $("gotList").innerHTML = sent.map((it) => recRow(it, true)).join("");
+  $("dropDrawer").disabled = !!mine.length;
+  $("dropDrawer").title = mine.length ? "Empty it first" : "";
+}
+
+// A picture made small: one copy for Alfred to read (long side 1568px) and a thumbnail to keep in the room.
+async function shrink(blob, max, q = 0.82) {
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+// Asks Alfred what the share recommends. -> { found, why, from, items } or { error }
+async function readRec({ url = "", text = "", image = "" }) {
+  if (!navigator.onLine) return { error: "You were offline, so Alfred couldn't look." };
+  try {
+    const body = { action: "r_feed", url, text };
+    if (image) Object.assign(body, { image: image.split(",")[1], media_type: "image/jpeg" });
+    const { data, error } = await supabase.functions.invoke("larder-ai", { body });
+    if (error) {
+      let msg = ""; try { msg = (await error.context.json()).error; } catch { /* none */ }
+      return { error: msg || "Alfred couldn't look just now." };
+    }
+    return data || { error: "Alfred couldn't look just now." };
+  } catch { return { error: "Alfred couldn't look just now." }; }
+}
+// Saves what came back: one item per recommendation, or one "not sure yet" item that keeps the link.
+// `onto` is an existing unsure item to fill in (a screenshot added later, or Try again).
+function saveRecs(res, { url = "", shot = "", source = "share", onto = null }) {
+  const base = { kind: "curio", drawer: feedDrawer(), url, site: siteOf(url), source, tags: [], note: "", savedAt: onto?.savedAt || nowIso() };
+  const platform = shot && !url ? "Screenshot" : platformOf(url);
+  if (!res.found || !(res.items || []).length) {
+    const why = res.error || res.why || "Couldn't tell what this one is.";
+    const it = { ...(onto || { id: newId(), ...base, title: url ? `${platform} link` : "A screenshot" }), ...(shot ? { shot } : {}),
+      rec: { ...(onto?.rec || {}), kind: "unsure", platform, from: res.from || onto?.rec?.from || "", why } };
+    save(it);
+    return { saved: [it], unsure: true };
+  }
+  const saved = res.items.map((x, i) => {
+    const id = i === 0 && onto ? onto.id : newId();
+    const it = { ...base, id, title: x.title, ...((i === 0 && (shot || onto?.shot)) ? { shot: shot || onto.shot } : {}),
+      rec: { kind: x.kind, creator: x.creator || "", year: x.year || "", quote: x.quote || "", from: res.from || "", platform,
+        ...(i === 0 && x.kind === "recipe" && res.recipe ? { recipe: res.recipe } : {}) } };
+    save(it);
+    return it;
+  });
+  return { saved, unsure: false };
+}
+const recLine = (it) => `<div class="found"><span class="rk">${esc(REC_LABEL[it.rec.kind] || "")}</span><b>${esc(it.title)}</b>
+  <span class="muted">${[it.rec.creator, it.rec.year, it.rec.from, it.rec.kind === "recipe" ? recipeLine(it.rec.recipe) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>`;
+// Sends a recipe from the feed to the Larder cookbook, in the Larder's own shape (larder.html saveRecipe), with the
+// Reel as its link. Only ever on his tap: the Larder is shared with Maggie. Once there it folds into "Sent on".
+async function recipeToLarder(id) {
+  const it = get(id); if (!it) return;
+  const rc = it.rec?.recipe || {}, lk = larder();
+  const already = it.url && lk.list("recipes/").find(({ value }) => value?.url === it.url);
+  let rid = already?.key.slice(8);
+  if (!rid) {
+    rid = crypto.randomUUID ? crypto.randomUUID() : newId();
+    lk.set("recipes/" + rid, {
+      title: it.title || "A recipe from the feed", url: it.url || null, site: it.rec?.platform || siteOf(it.url) || "", image: null,
+      servings: rc.servings || 2, minutes: rc.minutes || 0, protein_g: 0,
+      ingredients: (rc.ingredients || []).map(String), steps: (rc.steps || []).map(String), tags: [], fav: false,
+      notes: [it.rec?.creator || it.rec?.from ? `From ${it.rec.creator || it.rec.from}.` : "", rc.written ? "" : "The recipe wasn't in the caption: open the link for it."].filter(Boolean).join(" "),
+      made: 0, savedBy: "J", created: Date.now(),
+    });
+  }
+  save({ ...it, sentAt: nowIso(), sentTo: "Larder" });
+  toast(already ? "Already in the Larder cookbook." : rc.written ? "In the Larder cookbook." : "In the Larder cookbook, as a link to the Reel.",
+    already ? null : () => { lk.remove("recipes/" + rid); save(it); });
+}
+// From the phone's Share menu (or a link pasted into the drawer): look, save, then show what was found.
+async function feedShare({ url = "", text = "", shotBlob = null, source = "share", fromShare = true }) {
+  const dupe = url && itemsOf(store).find((x) => x.url === url && isFeed(x.drawer) && !x.sentAt);
+  if (dupe) return fromShare ? finished(`Already in ${feedDrawer()}.`) : toast(`Already in ${feedDrawer()}.`);
+  route(shotBlob ? "Reading your screenshot…" : "Having a look…", url ? platformOf(url) : "", [], null);
+  let image = "", shot = "";
+  if (shotBlob) { try { [image, shot] = [await shrink(shotBlob, 1568), await shrink(shotBlob, 240, 0.7)]; } catch { /* not a picture */ } }
+  const res = await readRec({ url, text, image });
+  const { saved, unsure } = saveRecs(res, { url, shot, source });
+  const first = saved[0];
+  $("routeDlg").close();
+  const done = () => (fromShare ? finished(`In ${feedDrawer()}.`) : null);
+  if (unsure) {
+    route("Couldn't tell what this one is.", first.rec.why, [
+      ["Add a screenshot", "", () => { shotFor = first.id; $("shotIn").click(); }],
+      ["Name it", "", () => openItem(first.id)],
+      [`Leave it in ${feedDrawer()}`, "ox wide", done],
+    ], null, done);
+    return;
+  }
+  if (first.rec.kind === "recipe") {
+    route(`A recipe: ${first.title}.`, [url ? platformOf(url) : "Screenshot", res.from].filter(Boolean).join(" · "), [
+      ["Not right? Fix it", "", () => openItem(first.id)],
+      [`Leave it in ${feedDrawer()}`, "", done],
+      ["To the Larder cookbook", "ox wide", async () => { await recipeToLarder(first.id); done(); }],
+    ], null, done, saved.map(recLine).join(""));
+    return;
+  }
+  const kinds = [...new Set(saved.map((it) => REC_LABEL[it.rec.kind].toLowerCase()))];
+  route(saved.length === 1 ? `A ${kinds[0]} recommendation.` : `${saved.length} recommendations.`,
+    [url ? platformOf(url) : "Screenshot", res.from].filter(Boolean).join(" · ") + (saved.length > 1 ? ". Bin any you don't want from the drawer." : ""), [
+      ["Not right? Fix it", "", () => openItem(first.id)],
+      [`Into ${feedDrawer()}`, "ox wide", done],
+    ], { secs: 4, go: done }, done, saved.map(recLine).join(""));
+}
+async function retryRec(it, shotBlob = null) {
+  route(shotBlob ? "Reading your screenshot…" : "Having another look…", it.title, [], null);
+  let image = "", shot = "";
+  if (shotBlob) { try { [image, shot] = [await shrink(shotBlob, 1568), await shrink(shotBlob, 240, 0.7)]; } catch { /* not a picture */ } }
+  const res = await readRec({ url: it.url, image });
+  $("routeDlg").close();
+  const { saved, unsure } = saveRecs(res, { url: it.url, shot, source: it.source, onto: it });
+  toast(unsure ? "Still couldn't tell. Try a screenshot, or name it." : `Found: ${saved.map((x) => x.title).join(", ")}.`);
+}
+$("shotIn").addEventListener("change", () => {
+  const f = $("shotIn").files[0]; $("shotIn").value = "";
+  if (!f) return;
+  const onto = shotFor && get(shotFor); shotFor = null;
+  if (onto) retryRec(onto, f); else feedShare({ shotBlob: f, source: "paste", fromShare: false });
+});
+$("addShot").onclick = () => { shotFor = null; $("shotIn").click(); };
+
 // ---------- The edit sheet ----------
 function openItem(id) {
   const it = get(id); if (!it) return;
@@ -799,11 +1160,14 @@ function openItem(id) {
   $("itemHint").hidden = !(it.kind === "curio" && !drawers().includes(it.drawer) && guess);
   $("itemHint").textContent = guess ? `Alfred suggests ${guess}.` : "";
   $("itPrice").value = it.price || ""; $("itFor").value = it.forWho || ""; $("itImage").value = it.image || "";
+  $("itRecKind").innerHTML = Object.entries(REC_LABEL).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("itRecKind").value = it.rec?.kind || "unsure"; $("itRecBy").value = it.rec?.creator || "";
   fillWho(); syncKind(); $("itemDlg").showModal();
 }
 const syncKind = () => {
   const c = $("itKind").value === "curio", w = c && isWants($("itDrawer").value);
   $("itDrawerF").hidden = !c; $("itMinsF").hidden = c; $("itWantsF").hidden = !w; $("itImageF").hidden = !w;
+  $("itRecF").hidden = !(c && isFeed($("itDrawer").value));
 };
 $("itKind").addEventListener("change", syncKind);
 $("itDrawer").addEventListener("change", syncKind);
@@ -818,6 +1182,12 @@ $("itemForm").addEventListener("submit", () => {
     for (const [k, el] of [["price", "itPrice"], ["forWho", "itFor"], ["image", "itImage"]]) {
       const v = $(el).value.trim(); if (v) next[k] = v; else delete next[k];
     }
+  }
+  if (kind === "curio" && isFeed(drawer)) {
+    const rk = $("itRecKind").value, by = $("itRecBy").value.trim();
+    // Named by hand: no longer "not sure", and the reason it was unsure goes with it.
+    next.rec = { ...(it.rec || {}), kind: rk === "unsure" && next.title !== it.title ? "other" : rk, creator: by };
+    if (next.rec.kind !== "unsure") delete next.rec.why;
   }
   save(next);
   // Just moved into Wants & gifts, or given a new link: look for its photo.
@@ -992,8 +1362,8 @@ function toErrands(url, title) {
   mirrorSoon("todo");
   finished("In the Errand Book.");
 }
-function route(h, from, btns, auto, onCancel) {
-  $("routeH").textContent = h; $("routeFrom").textContent = from;
+function route(h, from, btns, auto, onCancel, recsHtml = "") {
+  $("routeH").textContent = h; $("routeFrom").textContent = from; $("routeRecs").innerHTML = recsHtml;
   const box = $("routeBtns"); box.innerHTML = "";
   let timer = 0;
   btns.forEach(([label, cls, fn]) => {
@@ -1011,25 +1381,41 @@ function route(h, from, btns, auto, onCancel) {
   $("routeDlg").showModal();
 }
 async function takeShare() {
-  const url = findUrl(params.get("url"), params.get("text"));
+  let url = findUrl(params.get("url"), params.get("text"));
   const words = (params.get("text") || "").replace(url, "").trim();
+  if (params.get("shot")) { // a screenshot, waiting where the service worker left it (sw.js)
+    history.replaceState(null, "", location.pathname);
+    let blob = null;
+    try { const c = await caches.open("alfred-reading-share"); const r = await c.match("__share/shot"); if (r) { blob = await r.blob(); await c.delete("__share/shot"); } } catch { /* gone */ }
+    return feedShare({ url, text: words, shotBlob: blob });
+  }
   if (!url && !words) return;
   history.replaceState(null, "", location.pathname);
   let title = (params.get("title") || "").trim() || (url ? "" : words);
+  if (isLinkTitle(title)) title = ""; // X sends its t.co link as the title; the link reader finds the real one
   let minutes = Number(params.get("min")) || null;
   const to = params.get("to");
   if (!url || to === "curio") return shelve({ kind: "curio", url, title, minutes });
   if (to === "read") return shelve({ kind: "read", url, title, minutes });
   if (to === "larder") return toLarder(url);
+  if (to === "feed" || isFeedLink(url)) return feedShare({ url, text: words });
   if (itemsOf(store).some((x) => x.url === url && !x.readAt)) return shelve({ kind: "read", url, title, minutes });
   route("Having a look…", title || siteOf(url), [], null);
   const look = await lookAt(url);
   $("routeDlg").close();
   title = title || look?.title || "";
   minutes = minutes || look?.minutes || null;
+  if (isShortLink(url) && look?.url && !isShortLink(look.url)) url = look.url; // keep where t.co (or the like) leads
   const shown = title || siteOf(url);
   const where = routeFor(url, look);
   if (where === "shelf") return shelve({ kind: "read", url, title, minutes });
+  const toSitesDrawer = () => shelve({ kind: "curio", url, title, minutes, drawer: sitesDrawer() });
+  if (where === "site") return route("Looks like a site, not a read.", shown, [
+    [`${sitesDrawer()} (opens on the site)`, "ox wide", toSitesDrawer],
+    ["On the shelf, to read", "wide", () => shelve({ kind: "read", url, title, minutes })],
+    ["In the cabinet", "", () => shelve({ kind: "curio", url, title, minutes })],
+    ["Errand Book", "quiet", () => toErrands(url, title)],
+  ], null, () => shelve({ kind: "read", url, title, minutes }));
   if (where === "larder") return route("A recipe. Off to the cookbook.", shown, [
     ["Put it on the shelf instead", "", () => shelve({ kind: "read", url, title, minutes })],
     ["Send to the Larder", "ox", () => toLarder(url)],
@@ -1037,12 +1423,219 @@ async function takeShare() {
   route("Where should this go?", shown, [
     ["On the shelf, to read", "ox wide", () => shelve({ kind: "read", url, title, minutes })],
     ["In the cabinet", "", () => shelve({ kind: "curio", url, title, minutes })],
+    [`${sitesDrawer()} (a site to visit)`, "wide", toSitesDrawer],
     ["Larder's cookbook", "", () => toLarder(url)],
+    [`${feedDrawer()} (a book, record or film)`, "wide", () => feedShare({ url, text: words })],
     ...(wantsDrawer() ? [[wantsDrawer(), "wide", () => shelve({ kind: "curio", url, title, minutes, drawer: wantsDrawer() })]] : []),
     ["Errand Book", "wide quiet", () => toErrands(url, title)],
   ], null, () => shelve({ kind: "read", url, title, minutes }));
 }
 takeShare();
+
+// ---------- The address book (store "people"; shapes in js/people.js) ----------
+{
+  const book = openStore("people");
+  let tab = pref("booktab", "fresh"), current = null, sameFor = null, notesDraft = [];
+  const today = () => ymd(new Date());
+  const ppl = () => personsOf(book);
+  const putPerson = (p) => { const { id, ...v } = p; book.set("persons/" + id, v); };
+  const dayTxt = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
+  const HINT = {
+    fresh: "New names the log has caught. Person files them under A–Z; Same as… joins them to someone; Business and Ignore stop them being logged.",
+    people: "The dot shows how recently: green within 2 weeks, amber within 6, red longer. Tap a name for notes.",
+    aside: "Never logged again. Undo puts a name back among the loose cards.",
+  };
+
+  function renderBook() {
+    const v = bookView(book, today());
+    $("bkFreshN").textContent = v.fresh.length ? `(${v.fresh.length})` : "";
+    $("bkPeopleN").textContent = v.people.length ? `(${v.people.length})` : "";
+    $("bkAsideN").textContent = v.aside.length ? `(${v.aside.length})` : "";
+    document.querySelectorAll("[data-btab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.btab === tab)));
+    $("bkHint").textContent = HINT[tab];
+    let rows = "";
+    $("bkThumbs").hidden = tab !== "people";
+    if (tab === "fresh") {
+      rows = v.fresh.map((f) => `<li class="idx"><span class="nm">${esc(f.raw)}</span>
+        <span class="s">First seen ${esc(dayTxt(f.first))}${f.last !== f.first ? ` · last ${esc(dayTxt(f.last))}` : ""} · ${esc(routesText(f.routes))}</span>
+        <div class="acts"><button class="btn ox" type="button" data-bkperson="${esc(f.raw)}">Person</button><button class="btn" type="button" data-bksame="${esc(f.raw)}">Same as…</button>
+        <button class="btn quiet" type="button" data-bkbiz="${esc(f.raw)}">Business</button><button class="btn quiet" type="button" data-bkignore="${esc(f.raw)}">Ignore</button></div></li>`).join("")
+        || '<li class="empty">No loose cards. New names land here as the phone sends them.</li>';
+    } else if (tab === "people") {
+      const letterOf = (n) => (n.normalize("NFKD").replace(/[^A-Za-z]/g, "")[0] || "#").toUpperCase();
+      const sorted = [...v.people].sort((a, z) => a.name.localeCompare(z.name));
+      const have = new Set(sorted.map((p) => letterOf(p.name)));
+      let cur = "";
+      for (const p of sorted) {
+        const L = letterOf(p.name);
+        if (L !== cur) { cur = L; rows += `<li class="letter" id="bk-L-${L}">${L}</li>`; }
+        const warm = p.ago == null ? "" : p.ago <= 14 ? "w1" : p.ago <= 45 ? "w2" : "w3";
+        const when = p.last ? `${agoText(p.ago)}${p.lastRoute ? " · " + ROUTE_LABEL[p.lastRoute] : ""}` : "not yet";
+        const note = (p.notes || []).find((n) => !n.done);
+        rows += `<li class="entry"><button class="who" type="button" data-bkopen="${esc(p.id)}"><span class="warm ${warm}" aria-hidden="true"></span><span class="nm">${esc(p.name)}</span><span class="lead"></span><span class="when">${esc(when)}</span></button>${note ? `<span class="pencil">✎ ${esc(note.text)}${p.open > 1 ? ` (+${p.open - 1})` : ""}</span>` : ""}</li>`;
+      }
+      rows ||= '<li class="empty">No one yet. Tick Person on a loose card to start.</li>';
+      $("bkThumbs").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((L) => `<a href="#bk-L-${L}" class="${have.has(L) ? "on" : ""}" data-bkletter="${L}">${L}</a>`).join("");
+    } else {
+      rows = v.aside.map((p) => `<li class="pocket"><div><span class="nm">${esc(p.name)}</span><span class="s">${esc(STATUS_LABEL[p.status])}</span></div>
+        <div class="acts"><button class="btn quiet" type="button" data-bkundo="${esc(p.id)}">Undo</button></div></li>`).join("")
+        || '<li class="empty">The back pocket is empty.</li>';
+    }
+    $("bkList").innerHTML = rows;
+    if (!$("bkIgNote").dataset.busy) $("bkIgNote").textContent = "Files are read on this device. Only names and dates are saved, never the messages.";
+  }
+
+  function mark(raw, status) {
+    const existing = ppl().byRaw.get(raw.trim().toLowerCase());
+    if (existing) putPerson({ ...existing, status });
+    else putPerson({ id: newId(), name: raw, status, aliases: [], notes: [], added: nowIso() });
+    if (status === "business") {
+      const before = wipeName(book, [raw]);
+      const undo = before.map(([k]) => [k, book.get(k)]);
+      for (const [k, val] of before) val ? book.set(k, val) : book.remove(k);
+      toast(`${raw}: a business. Its past entries are wiped.`, () => { for (const [k, val] of undo) book.set(k, val); const p = ppl().byRaw.get(raw.toLowerCase()); if (p) book.remove("persons/" + p.id); });
+    } else toast(status === "person" ? `${raw} is in Everyone.` : `${raw}: ignored.`, () => { const p = ppl().byRaw.get(raw.toLowerCase()); if (p) existing ? putPerson(existing) : book.remove("persons/" + p.id); });
+  }
+
+  function openPerson(id) {
+    const p = ppl().list.find((x) => x.id === id); if (!p) return;
+    current = { ...p, aliases: [...(p.aliases || [])] };
+    notesDraft = (p.notes || []).map((n) => ({ ...n }));
+    $("bkH").textContent = p.name; $("bkName").value = p.name; $("bkNote").value = "";
+    const v = bookView(book, today()).people.find((x) => x.id === id);
+    $("bkSeen").textContent = v?.last ? `Last in touch ${agoText(v.ago)}. Last 30 days: ${routesText(v.routes30) || "nothing"}.` : "Nothing logged yet.";
+    drawPerson(); $("bkDlg").showModal();
+  }
+  function drawPerson() {
+    $("bkAkaF").hidden = !current.aliases.length;
+    $("bkAka").innerHTML = current.aliases.map((a, i) => `<span>${esc(a)}<button type="button" data-bkunalias="${i}" aria-label="Remove ${esc(a)}">×</button></span>`).join("");
+    $("bkNotes").innerHTML = notesDraft.map((n, i) => `<li class="${n.done ? "done" : ""}"><input type="checkbox" data-bknote="${i}" ${n.done ? "checked" : ""} aria-label="Done">
+      <span>${esc(n.text)}<span class="s">${esc(dayTxt(n.at?.slice(0, 10)))}</span></span><button class="btn quiet" type="button" data-bkdelnote="${i}">×</button></li>`).join("")
+      || '<li class="muted">Nothing yet. Add something to ask about next time.</li>';
+  }
+  function addNote() {
+    const t = $("bkNote").value.trim(); if (!t) return;
+    notesDraft.push({ id: newId(), text: t, at: nowIso(), done: false }); $("bkNote").value = ""; drawPerson();
+  }
+  $("bkAddNote").onclick = addNote;
+  $("bkNote").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addNote(); } });
+  $("bkNotes").addEventListener("change", (e) => { const i = e.target.dataset.bknote; if (i != null) { notesDraft[i].done = e.target.checked; drawPerson(); } });
+  $("bkForm").addEventListener("submit", () => {
+    if (!current) return;
+    addNote();
+    const name = $("bkName").value.trim() || current.name;
+    const aliases = name !== current.name && !current.aliases.includes(current.name) ? [...current.aliases, current.name] : current.aliases;
+    const { id, ...rest } = current;
+    putPerson({ id, ...rest, name, aliases: aliases.filter((a) => a.toLowerCase() !== name.toLowerCase()), notes: notesDraft });
+    current = null;
+  });
+  $("bkBackNew").onclick = () => { if (!current) return; const p = current; book.remove("persons/" + p.id); $("bkDlg").close(); toast(`${p.name} is back in New names.`, () => putPerson(p)); current = null; };
+  $("bkBiz").onclick = () => { if (!current) return; const p = current; $("bkDlg").close(); current = null; mark(p.name, "business"); };
+
+  // Same as…: everyone in the book as a tappable list (a <datalist> shows nothing on Android until you type).
+  function drawSame() {
+    const q = $("bkSameTo").value.trim().toLowerCase();
+    const list = ppl().list.filter((p) => (p.status || "person") === "person")
+      .filter((p) => !q || [p.name, ...(p.aliases || [])].some((n) => String(n).toLowerCase().includes(q)))
+      .sort((a, z) => a.name.localeCompare(z.name));
+    $("bkSameList").innerHTML = list.map((p) => `<li><button type="button" data-bksameto="${esc(p.id)}">${esc(p.name)}</button></li>`).join("")
+      || '<li class="muted">No one matches. Tap Person on the card instead.</li>';
+  }
+  $("bkSameTo").addEventListener("input", drawSame);
+  $("bkSameForm").addEventListener("submit", (e) => e.preventDefault());
+  $("bkSameList").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bksameto]"); if (!b || !sameFor) return;
+    const to = ppl().list.find((p) => p.id === b.dataset.bksameto); if (!to) return;
+    const { id, ...rest } = to;
+    putPerson({ id, ...rest, aliases: [...new Set([...(to.aliases || []), sameFor])] });
+    toast(`${sameFor} is now ${to.name}.`, () => putPerson(to));
+    sameFor = null; $("bkSameDlg").close();
+  });
+
+  $("book").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.btab) { tab = d.btab; setPref("booktab", tab); renderBook(); return; }
+    if (d.bkperson) return mark(d.bkperson, "person");
+    if (d.bkbiz) return mark(d.bkbiz, "business");
+    if (d.bkignore) return mark(d.bkignore, "ignore");
+    if (d.bksame) { sameFor = d.bksame; $("bkSameFrom").textContent = `“${sameFor}” is someone already in Everyone.`; $("bkSameTo").value = ""; drawSame(); $("bkSameDlg").showModal(); return; }
+    if (d.bkopen) return openPerson(d.bkopen);
+    if (d.bkundo) { const p = ppl().list.find((x) => x.id === d.bkundo); if (p) { book.remove("persons/" + p.id); toast(`${p.name} will be logged again.`, () => putPerson(p)); } return; }
+    if (b.id === "bkIg") { $("bkIgIn").click(); return; }
+    if (b.id === "bkTx") { $("bkTxIn").click(); return; }
+    if (b.id === "bkWa") { $("bkWaIn").click(); return; }
+  });
+  $("bkThumbs").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-bkletter]"); if (!a) return;
+    e.preventDefault();
+    const target = document.getElementById("bk-L-" + a.dataset.bkletter);
+    if (target) $("bkList").scrollTop = target.offsetTop - $("bkList").offsetTop;
+  });
+  $("bkDlg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.bkunalias != null) { current.aliases.splice(Number(b.dataset.bkunalias), 1); drawPerson(); }
+    if (b.dataset.bkdelnote != null) { notesDraft.splice(Number(b.dataset.bkdelnote), 1); drawPerson(); }
+  });
+
+  $("bkIgIn").addEventListener("change", async () => {
+    const file = $("bkIgIn").files[0]; $("bkIgIn").value = ""; if (!file) return;
+    const note = $("bkIgNote"); note.dataset.busy = "1"; note.textContent = "Reading the export…";
+    try {
+      const { readInstagram } = await import("./js/people-import.js");
+      const r = await readInstagram(file, (i, n) => { note.textContent = `Reading conversations… ${i} of ${n}`; });
+      const months = Object.keys(r.months);
+      for (const m of months) book.set("instagram/" + m, r.months[m]);
+      book.set("importinfo", { ...(book.get("importinfo") || {}), instagramAt: nowIso(), instagramMe: r.me });
+      delete note.dataset.busy;
+      toast(`Instagram: ${r.conversations} conversations, ${months.length} months of names and dates.`);
+    } catch (err) {
+      delete note.dataset.busy; toast(String(err?.message || err));
+    }
+    renderBook();
+  });
+
+  // Texts and WhatsApp chats: read here like Instagram; only names and dates are saved (import/*, replaced whole each time).
+  const busy = (msg) => { $("bkIgNote").dataset.busy = "1"; $("bkIgNote").textContent = msg; };
+  const idle = (msg) => { delete $("bkIgNote").dataset.busy; if (msg) $("bkIgNote").textContent = msg; };
+  const slug = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || newId();
+  $("bkTxIn").addEventListener("change", async () => {
+    const file = $("bkTxIn").files[0]; $("bkTxIn").value = ""; if (!file) return;
+    busy("Reading the texts backup…");
+    try {
+      const { readTexts } = await import("./js/people-import.js");
+      const r = await readTexts(file, (n, pct) => busy(`Reading texts… ${n.toLocaleString()} (${pct}%)`));
+      const months = Object.keys(r.months);
+      for (const m of months) book.set("import/texts/" + m, r.months[m]);
+      book.set("importinfo", { ...(book.get("importinfo") || {}), textsAt: nowIso() });
+      idle(""); toast(`Texts: ${r.texts.toLocaleString()} messages, ${months.length} months of names and dates. Nothing else kept.`);
+    } catch (err) { idle(); toast(String(err?.message || err)); }
+    renderBook();
+  });
+  $("bkWaIn").addEventListener("change", async () => {
+    const files = [...$("bkWaIn").files]; $("bkWaIn").value = ""; if (!files.length) return;
+    const { readWhatsApp } = await import("./js/people-import.js");
+    // One-to-one chats first, so the page learns which name is you before any group.
+    files.sort((a, z) => /group/i.test(a.name) - /group/i.test(z.name));
+    const done = [], failed = [];
+    let me = book.get("importinfo")?.whatsappMe || "";
+    for (const [i, f] of files.entries()) {
+      busy(`Reading chats… ${i + 1} of ${files.length}`);
+      try {
+        const r = await readWhatsApp(f, me);
+        if (r.me && !me) { me = r.me; book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappMe: me }); }
+        book.set("import/whatsapp/" + slug(r.chat), r.people);
+        done.push(r.chat);
+      } catch (err) { failed.push(`${f.name}: ${err?.message || err}`); }
+    }
+    book.set("importinfo", { ...(book.get("importinfo") || {}), whatsappAt: nowIso() });
+    idle();
+    toast([done.length ? `WhatsApp: ${done.length} chat${done.length === 1 ? "" : "s"} read (${done.join(", ")}). Names and dates only.` : "", ...failed].filter(Boolean).join(" · "));
+    renderBook();
+  });
+
+  book.subscribe(renderBook);
+}
 
 store.subscribe(render);
 todo.subscribe(() => { if (openId) render(); });

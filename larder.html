@@ -11,7 +11,7 @@
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Larder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Larder: the shared grocery list first, then the pantry, the cookbook and Alfred's suggestions.
@@ -71,6 +71,11 @@ header.top .row{display:flex;justify-content:space-between;align-items:center;ga
 
 /* list rows */
 .group{display:flex;flex-direction:column;gap:6px}
+/* Chalkboard labels (whimsy "chalk"): only the category names go on the slate, in bold chalk and large, so the
+   list itself stays as easy to read as ever. James found all-chalk lists hard to read (3 Dec). */
+html.w-chalk .group>.label{align-self:flex-start;font-family:"Caveat",var(--body);font-weight:700;font-size:23px;line-height:1.15;letter-spacing:.01em;text-transform:none;
+  color:#fbf7ea;background:#2f3b35;padding:2px 14px 3px;border-radius:5px;box-shadow:inset 0 0 0 3px #7a5b3a,inset 0 0 0 4px #5a4029;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:5px 5px}
 .rows{overflow:hidden}
 .item{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-top:1px solid var(--rule);min-height:52px;background:var(--paper);touch-action:pan-y}
 .item:first-child{border-top:0}
@@ -1118,7 +1123,7 @@ function renderRecipe() {
         return `<div class="ing"><span class="dot${i.have ? "" : " need"}" aria-hidden="true"></span><span style="flex:1">${esc(i.line)}</span>
           ${soon ? `<span class="flag">use soon</span>` : ""}${i.have ? "" : `<button type="button" data-addone="${n}" aria-label="Add ${esc(shortName(i.raw))} to the list">+</button>`}</div>`;
       }).join("")}</div>
-      ${need.length ? `<button class="btn primary big" type="button" id="r-addall">Add ${need.length === 1 ? esc(shortName(need[0].raw)) : need.length + " missing items"} to the list</button>` : `<span class="small muted">Everything's in the house.</span>`}
+      ${!ings.length ? `<span class="small muted">No ingredients saved yet. ${r.url ? "Open the original page." : ""}</span>` : need.length ? `<button class="btn primary big" type="button" id="r-addall">Add ${need.length === 1 ? esc(shortName(need[0].raw)) : need.length + " missing items"} to the list</button>` : `<span class="small muted">Everything's in the house.</span>`}
     </div>
     <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Method</span>

@@ -61,6 +61,13 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .tasks .task:first-child{border-top:0}
 .task.dragging{opacity:.55}
 .task.over{box-shadow:0 -2px 0 var(--brass)}
+.task.fresh{animation:fresh 2.4s ease-out}
+@keyframes fresh{0%,40%{background:var(--brass-soft)}100%{background:var(--paper)}}
+@media (prefers-reduced-motion:reduce){.task.fresh{animation:none;background:var(--brass-soft)}}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.quick .chip{font-size:12.5px;padding:3px 10px}
+.quick .chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--paper)}
+.sheet .sub{font-size:13.5px;color:var(--muted);margin-top:-6px}
 .grip{cursor:grab;touch-action:none;color:var(--muted);border:0;background:none;padding:2px 0;line-height:1;font-size:14px;user-select:none}
 .tick{appearance:none;width:20px;height:20px;border:1.6px solid var(--green);border-radius:6px;margin:1px 0 0;display:grid;place-items:center;cursor:pointer;background:transparent}
 .tick:checked{background:var(--green)}
@@ -209,12 +216,14 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 <dialog id="editor" aria-labelledby="edh">
   <form class="sheet" method="dialog" id="edForm">
     <h2 id="edh">The task</h2>
+    <p class="sub" id="edSub" hidden>On the list. Add anything else now, or keep it as it is.</p>
     <div class="f"><label class="label" for="edTitle">What needs doing</label><input id="edTitle" required></div>
     <div class="grid2">
       <div class="f"><label class="label" for="edArea">Area</label><input id="edArea" list="areaList" placeholder="Home"><datalist id="areaList"></datalist></div>
       <div class="f"><label class="label" for="edPri">Priority</label>
         <select id="edPri"><option>High</option><option selected>Normal</option><option>Low</option></select></div>
-      <div class="f"><label class="label" for="edDue">Due</label><input id="edDue" type="date"></div>
+      <div class="f"><label class="label" for="edDue">Due</label><input id="edDue" type="date">
+        <div class="quick" id="edQuick" role="group" aria-label="Quick due dates"><button class="chip" type="button" data-due="0">Today</button><button class="chip" type="button" data-due="1">Tomorrow</button><button class="chip" type="button" data-due="sat">Weekend</button><button class="chip" type="button" data-due="mon">Next week</button></div></div>
       <div class="f"><label class="label" for="edSize">Roughly how long</label>
         <select id="edSize"><option value="">Not sure</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">Half a day</option><option value="480">A whole day</option></select></div>
       <div class="f"><label class="label" for="edStatus">Status</label>
@@ -549,9 +558,13 @@ $("capForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const title = $("capText").value.trim(); if (!title) return;
   const area = areaFilter !== "all" ? areaFilter : "";
-  save({ id: newId(), title, area, priority: "Normal", status: "todo", triage: true, wantsSlot: true, created: new Date().toISOString() });
+  const id = newId();
+  const top = Math.min(0, ...todoTasks(store).map((x) => x.order ?? 0)) - 10; // new errands sit at the top of their list
+  save({ id, title, area, priority: "Normal", status: "todo", triage: true, wantsSlot: true, order: top, created: new Date().toISOString() });
   $("capText").value = "";
+  $("capText").blur();
   $("capSaved").textContent = "On the list. I'll size it and suggest a time when we next speak.";
+  openEditor(id, { fresh: true });
 });
 
 // ---------- Links and notes belong in the Reading Room ----------
@@ -619,9 +632,15 @@ $("dateCancel").onclick = () => $("dateDlg").close();
 let editing = null;
 function syncWaitField() { $("edWaitF").hidden = $("edStatus").value !== "waiting"; }
 $("edStatus").addEventListener("change", syncWaitField);
-function openEditor(id) {
+let freshId = null;
+function openEditor(id, { fresh = false } = {}) {
   const x = find(id); if (!x) return;
   editing = x;
+  freshId = fresh ? id : null;
+  $("edh").textContent = fresh ? "Added: " + x.title : "The task";
+  $("edSub").hidden = !fresh;
+  $("edCancel").textContent = fresh ? "Keep it as is" : "Cancel";
+  $("edDelete").textContent = fresh ? "Remove" : "Delete";
   $("edTitle").value = x.title || "";
   $("edArea").value = x.area || "";
   $("edPri").value = x.priority || "Normal";
@@ -643,9 +662,27 @@ function openEditor(id) {
   $("edNotes").value = x.notes || "";
   $("edBooked").hidden = !x.booked?.start;
   $("edBookedTxt").textContent = x.booked?.start ? "Booked " + bookedTxt(x.booked) : "";
-  syncWaitField();
+  syncWaitField(); syncQuick();
   $("editor").showModal();
+  if (fresh) $("edTitle").blur();
 }
+// Quick due dates: today, tomorrow, the coming Saturday, next Monday. Tap again to clear.
+function quickDue(k) { const t = today(); return k === "0" ? t : k === "1" ? addDays(t, 1) : nextDow(k === "sat" ? 6 : 1); }
+function syncQuick() { document.querySelectorAll("#edQuick [data-due]").forEach((b) => b.setAttribute("aria-pressed", String(!!$("edDue").value && quickDue(b.dataset.due) === $("edDue").value))); }
+$("edQuick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-due]"); if (!b) return;
+  e.stopPropagation();
+  const d = quickDue(b.dataset.due);
+  $("edDue").value = $("edDue").value === d ? "" : d; syncQuick();
+});
+$("edDue").addEventListener("input", syncQuick);
+// After a new errand's sheet closes, bring its row into view and let it glow for a moment.
+$("editor").addEventListener("close", () => {
+  const id = freshId; freshId = null; if (!id) return;
+  requestAnimationFrame(() => { const li = document.querySelector(`.task[data-id="${id}"]`); if (!li) return;
+    li.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    li.classList.remove("fresh"); void li.offsetWidth; li.classList.add("fresh"); });
+});
 // A plain list of months (this one and the next 17), so it works the same in every browser.
 function fillMonths(selected) {
   const t = today(); const ms = [];

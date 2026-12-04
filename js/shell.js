@@ -4,6 +4,7 @@
 import { openStore, STATUS_TEXT, currentUser, sendCode, signInWithPassword, setPassword, signOut, onAuthChange, exportBackup, importBackup } from "./sync.js";
 import { iconSvg } from "./icons.js";
 import { DATA_APPS } from "./registry.js";
+import { startWhimsy, arriveThroughDoors, openTouches } from "./whimsy.js";
 
 
 const CSS = `
@@ -40,6 +41,8 @@ export function mountShell(app) {
   const style = document.createElement("style");
   style.textContent = CSS;
   document.head.appendChild(style);
+  startWhimsy();          // the touches' switches (js/whimsy.js)
+  arriveThroughDoors();   // if we came from the Study through its doors, open them
 
   // The room's icon beside each header title, matching its door in the Study.
   const icon = iconSvg(app);
@@ -103,7 +106,7 @@ export function mountShell(app) {
       card.innerHTML = `<h2>Signed in</h2><p>${escapeHtml(user.email || "")}. Everything saves automatically and syncs to your other devices.</p>
         <div class="al-row"><button class="al-btn" data-a="export">Export backup</button>
         <label class="al-btn">Restore backup<input type="file" accept="application/json" hidden data-a="import"></label></div>
-        <div class="al-row"><button class="al-btn" data-a="password">Set or change password</button></div>
+        <div class="al-row"><button class="al-btn" data-a="password">Set or change password</button><button class="al-btn" data-a="touches">Touches</button></div>
         ${errHtml}<div class="al-row"><button class="al-btn" data-a="signout">Sign out</button><button class="al-btn primary" data-a="close">Done</button></div>`;
     } else if (step === "sent") {
       card.innerHTML = `<h2>Check your email</h2><p>We've sent a sign-in link to ${escapeHtml(email)}. Open it on this device and you'll be signed in. You can close this.</p>
@@ -131,6 +134,7 @@ export function mountShell(app) {
         else { await sendCode(email); renderSheet("sent"); }
       }
       if (a === "password") renderSheet("password");
+      if (a === "touches") { sheet.hidden = true; openTouches(); }
       if (a === "setpw") { await setPassword(card.querySelector('[data-f="newpw"]').value); flash = "Password saved."; await renderSheet(); }
       if (a === "signout") { await signOut(); renderSheet(); }
       if (a === "export") exportBackup(DATA_APPS);

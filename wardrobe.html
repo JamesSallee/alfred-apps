@@ -76,6 +76,10 @@ textarea{height:auto;min-height:90px;padding:10px 12px;resize:vertical}
 
 /* the rail */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+/* A rail that sways (whimsy "hangers"): a brass rail across the top, and pieces that hang from it. */
+html.w-hangers #rail-body .grid{border-top:5px solid #b49a65;border-radius:3px;padding-top:12px;box-shadow:0 -1px 0 #8a6a2c inset}
+html.w-hangers #rail-body .piece{transform-origin:50% -10px;transition:transform .8s cubic-bezier(.3,1.9,.45,1)}
+@media (prefers-reduced-motion: reduce){html.w-hangers #rail-body .piece{transition:none}}
 .piece{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;position:relative}
 .thumb{aspect-ratio:4/5;width:100%;background:var(--rule);display:grid;place-items:center;color:var(--muted);font-size:26px;font-family:var(--display);overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -419,11 +423,28 @@ import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore, supabase, currentUser } from "./js/sync.js";
 import { mirrorSoon } from "./js/rooms.js";
+import { moves } from "./js/whimsy.js";
 import { ymd, today, addDays, daysBetween } from "./js/dates.js";
 
 // Private to its owner: "wardrobe" is not one of sync.js's shared apps.
 const store = openStore("wardrobe");
 mountShell("wardrobe");
+
+// A rail that sways (whimsy "hangers"): scroll the rail and the pieces swing a little from their tops, then settle.
+{
+  let lastY = scrollY, idle = 0, raf = 0;
+  addEventListener("scroll", () => {
+    if (!moves("hangers") || $("v-rail").hidden || raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const v = scrollY - lastY; lastY = scrollY;
+      const a = Math.max(-3.5, Math.min(3.5, -v * 0.12));
+      document.querySelectorAll("#rail-body .piece").forEach((p, i) => { p.style.transform = `rotate(${(a * (0.8 + (i % 3) * 0.15)).toFixed(2)}deg)`; });
+      clearTimeout(idle);
+      idle = setTimeout(() => document.querySelectorAll("#rail-body .piece").forEach((p) => { p.style.transform = ""; }), 110);
+    });
+  }, { passive: true });
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // ---------- small helpers ----------
@@ -2190,6 +2211,7 @@ function renderBuy() {
   const nowTotal = open.filter((x) => x.when === "Now").reduce((s, x) => s + (Number(x.budget) || 0), 0);
   const nowOpen = open.filter((x) => x.when === "Now" && !x.found && !x.link);
   box.innerHTML = `<div class="row"><h2>The buying list</h2><button class="linkbtn" type="button" id="buy-add">+ Add</button></div>
+    <span class="small muted">Find it looks first at ${myShops().length ? esc(myShops().map(shopName).join(", ")) : "nowhere in particular"}. <button class="linkbtn" type="button" id="shops-edit">My shops</button></span>
     ${gapErr ? errBox(gapErr) : ""}
     ${gapAsking ? spinner("Alfred is looking for gaps…") : gap?.note ? `<p class="quote">“${esc(gap.note)}” · Alfred</p>` : ""}
     ${open.length ? `<div class="card rows">${all.map((x) => `<div class="rowi${x.done ? " isdone" : ""}">
@@ -2202,7 +2224,8 @@ function renderBuy() {
       ${nowOpen.length > 1 ? `<button class="btn primary stack" type="button" id="find-all"${finding.size ? " disabled" : ""}>Find all ${nowOpen.length} “now” items <span class="cost">about ${Math.round(nowOpen.length * FIND_COST * 100)}¢, real listings in your sizes</span></button>` : ""}`
       : `<div class="card empty">Nothing to buy. Alfred approves.</div>`}
     <button class="btn stack" type="button" id="gap-go">${open.length ? "Look for gaps again" : "Find the gaps"} <span class="cost">about 2¢</span></button>`;
-  box.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { const x = buys().find((y) => y.id === b.dataset.bt); store.set("buy/" + x.id, { ...strip(x), done: !x.done }); }));
+  $("shops-edit").onclick = shopsSheet;
+  box.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { const x = buys().find((y) => y.id === b.dataset.bt); store.set("buy/" + x.id, { ...strip(x), done: !x.done, boughtAt: x.done ? null : Date.now() }); }));
   box.querySelectorAll("[data-be]").forEach((b) => (b.onclick = () => buySheet(b.dataset.be)));
   box.querySelectorAll("[data-bf]").forEach((b) => (b.onclick = () => findIt(b.dataset.bf)));
   box.querySelectorAll("[data-bfx]").forEach((b) => (b.onclick = () => { const x = store.get("buy/" + b.dataset.bfx); const { found, ...rest } = x; store.set("buy/" + b.dataset.bfx, rest); }));
@@ -2304,7 +2327,24 @@ const hydrateLinkPics = (root) => root.querySelectorAll("img[data-lpic]").forEac
 // ---------- Find it ----------
 // Alfred searches the web for real listings of one buying-list item, in his label sizes and near its budget,
 // second-hand first while he's still losing weight. Results stay on the item (buy/<id>.found) until cleared.
-const FIND_COST = 0.08;
+const FIND_COST = 0.16; // up to 8 web searches (1¢ each) plus reading the pages
+// "My shops": Find it searches these first, then the open web. "Name (site)" per line; edited in the buying list.
+const DEFAULT_SHOPS = ["J.Crew (jcrew.com)", "Huckberry (huckberry.com)", "Spier & Mackay (spierandmackay.com)", "Depop (depop.com)",
+  "Taylor Stitch (taylorstitch.com)", "Buck Mason (buckmason.com)", "Relwen (relwen.com)"];
+const myShops = () => (Array.isArray(settings().shops) ? settings().shops : DEFAULT_SHOPS);
+const shopName = (s) => s.replace(/\s*\(.*\)\s*$/, "");
+function shopsSheet() {
+  openSheet(`<h2>My shops</h2>
+    <p class="small muted">Find it looks at these first, then the rest of the web. One per line, with the website in brackets if you know it.</p>
+    <label class="field">Shops<textarea id="shops-text" rows="9">${esc(myShops().join("\n"))}</textarea></label>
+    <div class="two"><button class="btn" type="button" id="shops-cancel">Cancel</button><button class="btn primary" type="button" id="shops-save">Save</button></div>`, (p) => {
+    p.querySelector("#shops-cancel").onclick = closeSheet;
+    p.querySelector("#shops-save").onclick = () => {
+      const list = p.querySelector("#shops-text").value.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 20);
+      setSettings({ shops: list }); closeSheet(); toast(list.length ? `Find it starts with your ${list.length} shops.` : "No shops: Find it searches the whole web.");
+    };
+  });
+}
 const finding = new Set(), findErr = {};
 function foundHtml(x) {
   const f = x.found;
@@ -2315,20 +2355,20 @@ function foundHtml(x) {
     ${f.note ? `<span class="small quote">“${esc(f.note)}”</span>` : ""}
     ${(f.results || []).length ? f.results.map((r, i) => `<div class="hit">
       <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.shop || "Listing")} ↗</a>
-      <span class="small muted">${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition].filter(Boolean).join(" · "))}</span>
+      <span class="small muted">${r.mine ? '<span class="badge">Your shop</span> ' : ""}${esc([r.shop, r.price_usd ? money(r.price_usd) : "", r.size ? `size ${r.size}` : "", r.condition, r.checked === false ? "couldn't check stock" : ""].filter(Boolean).join(" · "))}</span>
       ${r.why ? `<span class="small">${esc(r.why)}</span>` : ""}
       <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bshould="${esc(x.id)}:${i}">Should I?</button>${r.url ? `<button class="linkbtn" type="button" data-bkeep="${esc(x.id)}:${i}">Keep this one</button>` : ""}</div></div>`).join("")
       : `<span class="small muted">Nothing worth your money just now.</span>`}
-    <span class="small muted">Found ${esc(fmtDate(ymd(new Date(f.at))))}. Check the size and price on the page before buying.</span>
+    <span class="small muted">Found ${esc(fmtDate(ymd(new Date(f.at))))}.${f.dropped ? ` Left out ${f.dropped} that had sold out or gone.` : ""} Check the size and price on the page before buying.</span>
     <div class="chips" style="gap:16px"><button class="linkbtn" type="button" data-bf="${esc(x.id)}">Search again</button><button class="linkbtn" type="button" data-bfx="${esc(x.id)}">Clear</button></div></div>`;
 }
 async function findIt(id) {
   const x = store.get("buy/" + id); if (!x || finding.has(id)) return;
   finding.add(id); delete findErr[id]; renderBuy();
   try {
-    const res = await ai("w_find", { ...aboutMe(), item: x.item, why: x.why || "", budget: x.budget || 0, where: x.where || "", when: x.when || "Now" });
+    const res = await ai("w_find", { ...aboutMe(), item: x.item, why: x.why || "", budget: x.budget || 0, where: x.where || "", when: x.when || "Now", shops: myShops() });
     const cur = store.get("buy/" + id);
-    if (cur) store.set("buy/" + id, { ...cur, found: { note: res.note || "", results: res.results || [], at: Date.now() } });
+    if (cur) store.set("buy/" + id, { ...cur, found: { note: res.note || "", results: res.results || [], dropped: res.dropped || 0, at: Date.now() } });
   } catch (e) { findErr[id] = e.message; }
   finding.delete(id); renderBuy();
 }
@@ -2336,7 +2376,11 @@ async function runGap() {
   gapAsking = true; gapErr = null; renderBuy();
   try {
     const occ = occasions().filter((o) => daysUntil(o.end || o.date) >= 0).map((o) => `${o.date}: ${o.kind === "trip" ? `trip, ${o.levels?.join("/") || o.level}` : o.level}`).join("; ");
-    const res = await ai("w_gap", { ...aboutMe(), rail: railLines(), levels: LEVELS.join(", "), occasions: occ });
+    // What he has already put on the list himself, and what he has bought (which may not be on the rail yet), so Alfred
+    // doesn't suggest them again. Alfred's own open suggestions are left out: they are replaced below.
+    const listed = buys().filter((x) => !x.done && !x.fromAlfred).map((x) => x.item).filter(Boolean);
+    const bought = buys().filter((x) => x.done).sort((a, b) => (b.boughtAt || 0) - (a.boughtAt || 0)).slice(0, 20).map((x) => x.item).filter(Boolean);
+    const res = await ai("w_gap", { ...aboutMe(), rail: railLines(), levels: LEVELS.join(", "), occasions: occ, listed, bought });
     // Replace Alfred's earlier open suggestions; keep his own entries and anything already bought.
     buys().filter((x) => x.fromAlfred && !x.done).forEach((x) => store.remove("buy/" + x.id));
     (res.items || []).forEach((x) => store.set("buy/" + uid(), { item: x.item, why: x.why, priority: x.priority, when: x.when, budget: x.budget_usd, where: x.where, fromAlfred: true, done: false, created: Date.now() }));

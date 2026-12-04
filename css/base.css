@@ -1,3 +1,5 @@
+/* Alfred's lines in serif italics (whimsy "voice"): Literata italic, the one face the rooms share for his voice. */
+@import url("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@1,7..72,400&display=swap");
 /* Alfred's shared stylesheet: the palette, the type and the few rules every room uses.
    Each page loads this first, then its own <style> for its layout and anything it does differently.
    Change a colour here and every room follows. A page that needs its own token sets it in its own
@@ -33,6 +35,10 @@
   --brass:#d9ad55; --brass-soft:#3a3020; --brass-ink:#e6c27a; --on-brass:#2a2110;
   --rust:#e58f75; --rust-soft:#3d2620; --danger:#e08a7b; --danger-soft:#3a2420;
   --done:#2f6b51; --done-ink:#f4f7f2; color-scheme:dark}
+
+/* ---------- Alfred's voice (whimsy "voice"): mark his lines with class="voice" ---------- */
+:root{--voice:"Literata", Georgia, "Times New Roman", serif}
+html.w-voice .voice{font-family:var(--voice);font-style:italic;letter-spacing:0}
 
 /* ---------- Basics ---------- */
 html,body{background:var(--bg)}

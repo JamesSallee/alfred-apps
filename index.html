@@ -27,6 +27,17 @@ header{display:flex;flex-direction:column;gap:4px}
 /* On a phone the sky closes the page instead, below the rooms and the footer. */
 @media (max-width:639px){.hero{display:contents}.sky{order:99;height:120px}}
 @media (min-width:640px){.hero{grid-template-columns:auto minmax(0,1fr);align-items:stretch}.sky{height:auto;min-height:96px}}
+/* With the "scene" touch the sky becomes the Study through the day (js/fx-study-scene.js), taller, and on a phone
+   it sits at the top under the greeting rather than closing the page. */
+html.w-scene .sky{height:150px}
+@media (max-width:639px){html.w-scene .sky{order:0;height:160px}}
+@media (min-width:640px){html.w-scene .sky{min-height:170px}}
+/* The day's surprise (whimsy "surprise"): one line, a small drawing, in Alfred's voice. */
+.surprise{display:flex;gap:12px;align-items:center;padding:4px 2px;color:var(--ink)}
+.surprise svg{flex:none;width:48px;height:40px}
+.surprise[hidden],.tankfront[hidden]{display:none}
+.tankfront{display:flex;flex-direction:column;gap:6px}
+.touches{background:none;border:0;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:var(--tap)}
 .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .greet{color:var(--muted);font-size:15px}
 
@@ -99,15 +110,19 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
     <header>
       <span class="eyebrow" id="date">Monday 2 November</span>
       <h1>Alfred's Study</h1>
-      <span class="greet" id="greet"></span>
+      <span class="greet voice" id="greet"></span>
     </header>
     <div class="sky" id="sky"></div>
   </div>
+
+  <p class="surprise" id="surprise" hidden></p>
 
   <section class="note" aria-labelledby="noteh">
     <h2 id="noteh">Today's note</h2>
     <ul id="notes"></ul>
   </section>
+
+  <section class="tankfront" id="tankfront" hidden aria-label="Today's aquarium"></section>
 
   <section class="week" id="week" aria-labelledby="weekh" hidden>
     <h2 id="weekh">This week</h2>
@@ -125,6 +140,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
   </section>
 
   <footer id="foot">Pin this page or add it to your home screen. Everything else is one tap away.
+    <div><button type="button" class="touches" id="touches">Touches</button></div>
     <div class="cup" id="cup">
       <div class="cup-back" aria-hidden="true"></div>
       <a class="cup-bottle" id="cup-bottle" href="wend.html" aria-label="A ship in a bottle" tabindex="-1" aria-hidden="true">
@@ -146,8 +162,55 @@ import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
 import { mountSky } from "./js/fx-sky.js";
 import { countTo } from "./js/fx-motion.js";
-mountSky(document.getElementById("sky"));
+import { mountScene, ICONS } from "./js/fx-study-scene.js";
+import { mountAquarium, keepsakes } from "./js/fx-aquarium.js";
+import { isOn, onWhimsy, leaveThroughDoors, markDoors, openTouches } from "./js/whimsy.js";
+import { pickSurprise, isGameDay } from "./js/whimsy-data.js";
 mountShell(null);
+
+// ---------- The sky, or the Study through the day (whimsy "scene") ----------
+{
+  let showing = null;
+  const paintSky = () => {
+    const want = isOn("scene") ? "scene" : "sky";
+    if (want === showing) return;
+    const old = document.getElementById("sky"), el = document.createElement("div");
+    el.id = "sky"; el.className = "sky"; old.replaceWith(el);
+    (want === "scene" ? mountScene : mountSky)(el);
+    showing = want;
+  };
+  paintSky(); onWhimsy(paintSky);
+}
+document.getElementById("touches").addEventListener("click", openTouches);
+
+// ---------- The day's surprise (whimsy "surprise") ----------
+{
+  const cal = openStore("alfred"), el = document.getElementById("surprise");
+  const paint = () => {
+    el.hidden = !isOn("surprise");
+    if (el.hidden) return;
+    const s = pickSurprise(new Date(), { gameDay: isGameDay(cal.get("calendar/" + ymd(new Date()))) });
+    el.innerHTML = `<svg viewBox="0 0 48 40" aria-hidden="true">${ICONS[s.icon] || ""}</svg><span class="voice">${esc(s.text)}</span>`;
+  };
+  cal.subscribe(paint); onWhimsy(paint);
+}
+
+// ---------- Today's aquarium on the front page (whimsy "tank-front", with "keepsakes") ----------
+{
+  const ledger = openStore("ledger"), box = document.getElementById("tankfront");
+  let tank = null;
+  const paint = () => {
+    const habits = ledger.list("habits/").map(x => ({ id: x.key.slice(7), ...x.value })).filter(h => h.active !== false && h.kind !== "weekly");
+    box.hidden = !isOn("tank-front") || !habits.length;
+    if (box.hidden) return;
+    if (!tank) { tank = mountAquarium(); box.appendChild(tank.el); tank.el.style.cursor = "pointer"; tank.el.addEventListener("click", () => leaveThroughDoors("ledger.html")); }
+    const t = ymd(new Date()), done = ledger.get("days/" + t)?.done || {};
+    tank.set(habits.filter(h => done[h.id]).length, habits.length);
+    const days = Object.fromEntries(ledger.list("days/").map(x => [x.key.slice(5), x.value]));
+    tank.keep(isOn("keepsakes") ? keepsakes(days, t) : null);
+  };
+  ledger.subscribe(paint); onWhimsy(paint);
+}
 
 // ---------- The doors, one per room (js/registry.js) ----------
 document.getElementById("rooms").innerHTML = ROOMS.map((r) => `
@@ -156,6 +219,11 @@ document.getElementById("rooms").innerHTML = ROOMS.map((r) => `
         <span class="txt"><span class="name">${r.name}</span><span class="desc">${r.desc}</span></span>
         <span class="go" aria-hidden="true">→</span>
       </a>`).join("");
+
+// Through the doors (whimsy "doors"): the tap goes straight through as a normal link; the room opens its doors on arrival.
+document.getElementById("rooms").addEventListener("click", (e) => {
+  if (e.target.closest("a.room") && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) markDoors();
+});
 
 // ---------- One live figure on each door ----------
 {

@@ -25,7 +25,14 @@ const CSS = `
 .fx-path .now .globe{background:radial-gradient(circle at 50% 42%,#ffe9b8,#f0b660 70%,#c98a3a);box-shadow:0 0 10px 2px rgba(var(--lp-glow),.35);
   animation:fx-lp-flicker 3.2s ease-in-out infinite}
 @keyframes fx-lp-flicker{0%,100%{box-shadow:0 0 10px 2px rgba(var(--lp-glow),.3)}50%{box-shadow:0 0 16px 4px rgba(var(--lp-glow),.5)}}
-@media (prefers-reduced-motion: reduce){.fx-path,.fx-path .globe{transition:none}.fx-path .now .globe{animation:none}}
+/* Snuffed (whimsy "lanterns"): at the close the lanterns go out one by one and the night comes in, with a moon. */
+.fx-path .moon{position:absolute;right:9%;top:14%;width:16px;height:16px;border-radius:50%;box-shadow:-5px 3px 0 0 #f1ecd9;opacity:0;transition:opacity 1.2s ease 1.4s}
+.fx-path.out .moon{opacity:1}
+.fx-path.out .lit .globe{background:#2c3a48;box-shadow:none}
+.fx-path.out .lit .globe::after{content:"";position:absolute;left:50%;top:-12px;width:2px;height:10px;margin-left:-1px;border-radius:2px;background:rgba(220,220,220,.5);
+  animation:fx-lp-smoke 1.6s ease-out both;animation-delay:inherit}
+@keyframes fx-lp-smoke{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-12px) scaleX(2)}}
+@media (prefers-reduced-motion: reduce){.fx-path,.fx-path .globe{transition:none}.fx-path .now .globe{animation:none}.fx-path .moon{transition:none}.fx-path.out .lit .globe::after{display:none}}
 `;
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -38,7 +45,7 @@ export function mountLanterns(host, n = 7) {
   }
   host.classList.add("fx-path");
   host.setAttribute("role", "img");
-  host.innerHTML = '<div class="hill"></div><div class="hill far"></div><div class="road"></div>';
+  host.innerHTML = '<div class="moon"></div><div class="hill"></div><div class="hill far"></div><div class="road"></div>';
   const globes = [];
   // One lantern over each step's label below, on a path that runs along the foot of the hills.
   for (let i = 0; i < n; i++) {
@@ -54,6 +61,7 @@ export function mountLanterns(host, n = 7) {
 
   /** `done` steps lit; the next one glows faintly as the one you're on. Below 0: not started. */
   function set(done) {
+    host.classList.remove("out"); globes.forEach((g) => { g.firstElementChild.style.transitionDelay = ""; });
     const k = Math.max(0, Math.min(1, done / n));
     // Evening falls as the week closes: a pale dusk at the start, deep indigo at the end.
     host.style.setProperty("--lp-sky", `linear-gradient(${mix("#bcd0e0", "#16202b", k * 0.92)}, ${mix("#e6dcc8", "#142a47", k * 0.9)})`);
@@ -61,6 +69,13 @@ export function mountLanterns(host, n = 7) {
     globes.forEach((g, i) => { g.classList.toggle("lit", i < done); g.classList.toggle("now", i === done && done >= 0 && done < n); });
     host.setAttribute("aria-label", done <= 0 ? "A road of unlit lanterns at dusk" : done >= n ? "Every lantern on the road is lit" : `${done} of ${n} lanterns lit`);
   }
+  /** Put the lit lanterns out, one by one if `animate` (about a quarter-second apart), and let the night in. */
+  function snuff(animate = true) {
+    globes.forEach((g, i) => { g.firstElementChild.style.transitionDelay = animate && !REDUCED ? (i * 0.24) + "s" : "0s"; });
+    host.style.background = "linear-gradient(#0e1626, #142a47)";
+    host.classList.add("out");
+    host.setAttribute("aria-label", "The lanterns are out and the night has come in");
+  }
   set(-1);
-  return { set };
+  return { set, snuff };
 }

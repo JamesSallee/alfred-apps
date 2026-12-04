@@ -4,7 +4,8 @@
 //   w_tag        { image, media_type }                                -> what the piece is (type, colour, formality…)
 //   w_outfit     { rail, weather, level, note, style, recent }        -> two outfits for today from owned pieces
 //   w_fit        { rail, measures, target, sizes }                    -> current sizes + tailor / replace verdicts
-//   w_gap        { rail, phase, levels, occasions, style, measures }  -> a lean, ranked buying list
+//   w_gap        { rail, phase, levels, occasions, style, measures, listed, bought } -> a lean, ranked buying list
+//                 listed: items he has put on his buying list himself; bought: items he has ticked as bought
 //   w_before_buy { image?, image_url?, text, price, size, link?, rail, phase } -> buy, wait or skip
 //                 link / image_url: a shop page he pasted, already read by reading-peek in the browser; the picture
 //                 is fetched here (public https only, small) so Alfred sees the actual item.
@@ -13,7 +14,10 @@
 //   w_fit_photo  { image, piece, measures }                           -> does this piece fit him, judged from a photo of him in it
 //   w_look       { look, photos, level, weather, rail, liked }        -> does this combination work (judged from photos), and one swap
 //   w_selfie     { image, rail, judge, level, weather }               -> which rail pieces he's wearing in a selfie (+ optional verdict)
-//   w_find       { item, why, budget, where, when }                   -> real listings on the web for a buying-list item
+//   w_find       { item, why, budget, where, when, shops }            -> real listings on the web for a buying-list item
+//                 shops: his own shops ("Name (site)"), searched first; results from them say mine=true and come first
+//                 Every listing's page is then opened here (free: no Claude): gone, redirected away, sold out or ended
+//                 ones are dropped; checked=false when the shop wouldn't let us look.
 
 type Usage = { input: number; output: number; searches: number };
 type Result = { result: Record<string, unknown>; usage?: Usage };
@@ -93,6 +97,34 @@ async function shopPicture(raw: unknown): Promise<{ data: string; media: PicType
     return { data: btoa(bin), media };
   } catch { return null; }
 }
+// Is a listing still for sale? "live" (the page opened and nothing says it's gone), "gone" (404, redirected to a front
+// or search page, or marked sold out / ended / unavailable), or "unknown" (the shop blocked us or timed out).
+// Structured data (schema.org availability) wins over page text, because a page can say "sold out" for one size.
+const GONE_TEXT = /this (listing|item) (has ended|was ended|is sold|is no longer available)|\bno longer available\b|\bitem (is )?sold out\b|product (is )?(no longer|not) available|page (you('re| are) looking for )?(can('|no)t be found|not found|doesn't exist)/i;
+async function checkListing(raw: string): Promise<"live" | "gone" | "unknown"> {
+  let u: URL;
+  try { u = new URL(raw); } catch { return "gone"; }
+  if (u.protocol !== "https:" || privateHost(u.hostname.toLowerCase())) return "gone";
+  try {
+    const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(7000), headers: {
+      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+      "Accept": "text/html", "Accept-Language": "en-US,en;q=0.9" } });
+    if (res.status === 404 || res.status === 410) return "gone";
+    if (!res.ok) return "unknown";
+    const end = new URL(res.url);
+    // Sent back to the shop's front page, or to a search or category listing: the product has gone.
+    if (u.pathname.length > 1 && (end.pathname === "/" || /^\/(search|shop|collections?|category|c)\/?$/i.test(end.pathname))) return "gone";
+    const html = (await res.text()).slice(0, 1_500_000);
+    const avail = [...html.matchAll(/"availability"\s*:\s*"(?:https?:\/\/schema\.org\/)?(\w+)"/gi)].map((m) => m[1].toLowerCase());
+    if (avail.some((a) => a === "instock" || a === "limitedavailability" || a === "presale" || a === "preorder" || a === "backorder")) return "live";
+    if (avail.length && avail.every((a) => /outofstock|soldout|discontinued/.test(a))) return "gone";
+    const metaAvail = /<meta[^>]+(?:property|name)=["'](?:product:|og:)availability["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "";
+    if (/out of stock|oos|sold/i.test(metaAvail)) return "gone";
+    if (/in stock|instock/i.test(metaAvail)) return "live";
+    const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").slice(0, 400_000);
+    return GONE_TEXT.test(text) ? "gone" : "live";
+  } catch { return "unknown"; }
+}
 const RAIL_HELP = "Rail (one piece per line: id | name | category | colour | formality | labelled size | fit verdict | wears | last worn | styles | condition, when he has noted any (his own dated notes, MM-DD, newest last)):";
 
 export function wardrobeHandlers({ ask, parseJson, photoOf, fail }: Tools): Record<string, Handler> {
@@ -165,18 +197,22 @@ his body.` : `Don't judge the outfit: verdict "", comment "" and fixes [].`}` },
       guard();
       // Real listings for one item on his buying list, found with web search. Only pages actually found are kept.
       const budget = Number(b.budget) || 0;
+      const shops = (Array.isArray(b.shops) ? b.shops : []).slice(0, 20).map((s) => clip(s, 80)).filter(Boolean);
       const { text, usage } = await ask({
         system: VALET,
         effort: "medium",
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }],
+        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 8 }],
         content: `${about(b)}
 
 He wants to buy: ${clip(b.item, 200)}
 Why: ${clip(b.why, 300) || "a gap in his wardrobe"}
 Budget: ${budget ? `about $${budget}` : "sensible"}${clip(b.when, 10) === "Wait" ? " (he means to wait, so only a real bargain is worth flagging)" : ""}
 Where Alfred suggested looking: ${clip(b.where, 120) || "anywhere sensible"}
+${shops.length ? `His own shops, which he likes and trusts: ${shops.join("; ")}.
+Look at his shops first: spend about half your searches on them (e.g. "site:jcrew.com oxford shirt"), picking the
+ones that plausibly sell this item, then search the wider web for the rest.` : ""}
 
-Find 3 to 5 real menswear listings he could buy now, shipping to the USA. Search for the item by its key words and
+Find up to 8 real menswear listings (they are checked for stock afterwards, so a few spares help) he could buy now, shipping to the USA. Search for the item by its key words and
 his label size where it applies (use "Current sizes" above, and treat sizes marked as his own as fact). While he is
 still losing weight, put good second-hand or discounted listings first (eBay, Poshmark, Grailed, thredUP, brand
 outlets), then sensible new ones. Stay near the budget; one stretch pick is fine if it is clearly better. Respect his
@@ -186,16 +222,22 @@ Only give a url for a product page you actually found in a search result. Never 
 "" or 0 when a page didn't show them. Answer with only a JSON object, no other prose:
 {"note": "<one sentence from Alfred>", "results": [{"title": "<the listing's name>", "url": "", "shop": "",
 "price_usd": 0, "size": "<the size on the listing, or empty>", "condition": "<New, Used or Sale>",
-"why": "<one line: why this one, for him>"}]}`,
+"why": "<one line: why this one, for him>", "mine": <true if the listing is on one of his own shops, else false>}]}`,
       });
       const out = parseJson(text);
       out.results = (Array.isArray(out.results) ? out.results : [])
         .filter((r: { url?: string }) => /^https:\/\//.test(String(r?.url || "")))
-        .slice(0, 5)
+        .slice(0, 8)
         .map((r: Record<string, unknown>) => ({
           title: clip(r.title, 160), url: clip(r.url, 600), shop: clip(r.shop, 60), price_usd: Number(r.price_usd) || 0,
-          size: clip(r.size, 40), condition: clip(r.condition, 20), why: clip(r.why, 240),
-        }));
+          size: clip(r.size, 40), condition: clip(r.condition, 20), why: clip(r.why, 240), mine: shops.length > 0 && r.mine === true,
+        }))
+        .sort((a: { mine: boolean }, z: { mine: boolean }) => Number(z.mine) - Number(a.mine)); // his shops first
+      // Open each page: search results are often stale (a sold listing, a dead product, a redirect to the shop's front page).
+      const checks = await Promise.all(out.results.map((r: { url: string }) => checkListing(r.url)));
+      out.results = out.results.map((r: Record<string, unknown>, i: number) => ({ ...r, checked: checks[i] === "live" }))
+        .filter((_: unknown, i: number) => checks[i] === "live" || checks[i] === "unknown").slice(0, 5);
+      out.dropped = checks.filter((c) => c === "gone").length;
       out.note = clip(out.note, 300);
       return { result: out, usage };
     },
@@ -311,11 +353,16 @@ Remember he is still losing weight: say when it is wiser to wait than to tailor 
       return run(`${about(b)}
 Dress levels he needs to cover: ${clip(b.levels, 200) || LEVELS.join(", ")}
 Upcoming occasions: ${clip(b.occasions, 800) || "none logged"}
+Already on his buying list (his own entries):
+${lines(b.listed, 30)}
+Already bought (count these as owned, even if they aren't on the rail yet):
+${lines(b.bought, 20)}
 
 ${RAIL_HELP}
 ${lines(b.rail)}
 
-Build a lean buying list: only real gaps, given what fits now. While he is still losing weight, favour cheap,
+Don't suggest anything already on his buying list or already bought; only add a variant of one if it is clearly a
+better choice, and say why in "why". Build a lean buying list: only real gaps, given what fits now. While he is still losing weight, favour cheap,
 second-hand, or easily altered pieces and say "Wait" for anything worth investing in at his target size.
 Make sure he could always dress for a formal occasion. Read his condition notes: a piece he relies on that is worn
 out or damaged is a gap too, so add its replacement and name the old piece (with its No.) in "why". Pilling or light

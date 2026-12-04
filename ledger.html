@@ -63,6 +63,11 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .habit .info{font-size:12.5px;color:var(--muted)}
 .habit .pv{font-weight:700;color:var(--brass-ink);font-size:14px}
 .habit.on{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.tick .pen{width:18px;height:18px;display:block}
+.tick .pen path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tick.fx-pop .pen path{stroke-dasharray:20;stroke-dashoffset:20;animation:w-ink .36s ease-out .06s forwards}
+@keyframes w-ink{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.tick.fx-pop .pen path{animation:none;stroke-dashoffset:0}}
 .habit.on .tick{border-color:var(--done-ink);background:var(--done-ink);color:var(--done)}
 .habit.on .info{color:var(--done-ink);opacity:.8}
 .habit.on .pv{color:var(--done-ink)}
@@ -180,7 +185,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
       <a class="back" href="./">← Alfred's Study</a>
       <span class="eyebrow" data-today></span>
       <h1>The Daily Ledger</h1>
-      <div class="sub" id="greet">Kept by Alfred</div>
+      <div class="sub voice" id="greet">Kept by Alfred</div>
     </div>
     <div class="purse"><div class="amt num" id="balance">$0</div><div class="lbl">fun money to spend</div></div>
   </header>
@@ -208,16 +213,21 @@ import { settingsOf, allWeeks, wallet, hourPrice, gateOpen, ticksOn, fmtUsd, rou
 import { pad, ymd, parse, addDays, today } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
 import { countTo } from "./js/fx-motion.js";
+import { keepsakes } from "./js/fx-aquarium.js";
+import { isOn, onWhimsy, chime } from "./js/whimsy.js";
 import { ticksFor, weekOf, SLOTS } from "./js/clubhouse.js";
 import { openStore } from "./js/sync.js";
 import { todoTasks, nextRepeat, openIlkwim } from "./js/rooms.js";
 import { tickables, habitsOnCalendar, isTicked, unanswered, dayJobPoints, deskSlip } from "./js/calendar.js";
 import { tickJob } from "./js/calendar-ticks.js";
+// The tick: a plain ✓, or with the "pen" touch a stroke of ink that draws itself as it pops (css below).
+const TICK = () => isOn("pen") ? '<svg class="pen" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.8 7.4-8.6"/></svg>' : "✓";
 // The aquarium lives outside the re-rendered HTML so it keeps its fish between renders.
 const tank = mountAquarium();
 // Rough dollar value of some points, at the given week's rate: "38¢" or "$6.15".
 const worth = (pts, cfg, light) => { const v = pts * rateFor(cfg, light); return v < 1 ? Math.round(v*100)+"¢" : "$"+v.toFixed(2); };
 mountShell('ledger');
+onWhimsy(() => { try { render(); } catch { /* not loaded yet */ } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 (() => {
@@ -246,7 +256,7 @@ let toastTimer;
 function say(text){ const t=$("#toast"); t.firstElementChild.innerHTML='<span class="who">Alfred</span>'+esc(text); t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200); }
 
 // State
-const S = { habits:[], days:{}, store:[], spends:[], weekDocs:{}, settings:{streakMode:"grace"}, loaded:{}, view:"today", sel:ymd(new Date()), weekStart:monday(ymd(new Date())), editing:null, confirm:null, addingItem:false, addingHabit:false };
+const S = { habits:[], days:{}, signals:{}, store:[], spends:[], weekDocs:{}, settings:{streakMode:"grace"}, loaded:{}, view:"today", sel:ymd(new Date()), weekStart:monday(ymd(new Date())), editing:null, confirm:null, addingItem:false, addingHabit:false };
 let db = null;
 
 // One write at a time per document
@@ -279,7 +289,7 @@ function compute(){
     res.week[h.id]=weekCount[monday(S.sel)]||0;
   }
   for (const d of dates){ const j = dayJobPoints(S.days[d]); if (j) res.byDate[d] = (res.byDate[d]||0) + j; }
-  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:S.weekDocs, cfg, today:t });
+  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:withPhoneAuto(S.weekDocs), cfg, today:t });
   res.weeks = W.weeks; res.phoneNext = W.phoneNext;
   res.byWeek = Object.fromEntries(W.weeks.map(w=>[w.wk,w]));
   res.wallet = wallet({ weeks:W.weeks, spends:S.spends, bank:S.settings.bank });
@@ -353,10 +363,11 @@ function renderToday(R){
     if (tg) info = `${R.week[hb.id]} of ${tg} this week${R.week[hb.id]>=tg?` · bonus +${Number(hb.bonus)||0} ✓`:` for +${Number(hb.bonus)||0}`}`;
     else if (hb.kind==="weekly") info = `${R.week[hb.id]} of ${hb.weeklyTarget||1} this week`;
     else info = hb.note ? esc(hb.note) : "Any attempt counts";
+    if (hb.id==="bed-by-11" && chargerNote(sel)) info = esc(chargerNote(sel))+" · "+info;
     if (hb.variants && typeof v==="string"){ const vv = hb.variants.find(x=>x.key===v); if (vv) info = vv.label+" · "+info; }
     if (hb.minutes && typeof v==="number") info = v+" min · "+info;
     let out = `<button class="habit${on?" on":""}" data-habit="${esc(hb.id)}" aria-pressed="${on}">
-      <span class="tick${on && S.justTicked===hb.id ? " fx-pop" : ""}">${on?"✓":""}</span>
+      <span class="tick${on && S.justTicked===hb.id ? " fx-pop" : ""}">${on?TICK():""}</span>
       <span class="meta"><span class="name">${esc(hb.name)}</span><span class="info">${info}</span></span>
       <span class="right">${hb.kind!=="weekly" && st>1 ? `<span class="sk num" aria-label="${st}-day streak">${st}<small>day${st===1?"":"s"}</small></span>` : ""}<span class="pv num">+${Number(hb.points)||0}</span>${Number(hb.points)?`<span class="small" style="color:inherit;opacity:.75">about ${worth(Number(hb.points),R.cfg,!!wkMeta.light)}</span>`:""}</span></button>`;
     if (hb.variants && hb.variants.length && S.choosing===hb.id){
@@ -413,6 +424,7 @@ function renderToday(R){
   if (side && S.habits.length){
     side.prepend(tank.el);
     const allDaily = S.habits.filter(x=>x.kind!=="weekly"), jobs = (calItems(S.sel)||[]).filter(i=>i.kind!=="habit"), tm = taskMap();
+    tank.keep(isOn("keepsakes") ? keepsakes(S.days, today()) : null);
     tank.set(allDaily.filter(hb => rec.done && rec.done[hb.id]).length + jobs.filter(i=>isTicked(i, rec, tm)).length, allDaily.length + jobs.length);
   }
   bindToday();
@@ -458,7 +470,7 @@ function calRow(it, day, rec){
   const pts = itemPoints(it), id = esc(it.eventId);
   let h = `<div class="calrow"><button class="habit${on?" on":""}" data-cal="${id}" aria-pressed="${on}">
     <span class="time num">${it.allDay?"All day":esc(fmtTime(it.start))}</span>
-    <span class="tick">${on?"✓":""}</span>
+    <span class="tick">${on?TICK():""}</span>
     <span class="meta"><span class="name">${esc(it.title)}</span><span class="info">${itemInfo(it)}</span></span>
     <span class="right">${pts?`<span class="pv num">+${pts}</span>`:""}</span></button>`;
   const hb = it.kind==="habit" && S.habits.find(x=>x.id===it.habit.id);
@@ -616,12 +628,30 @@ function setDone(id, val, day = S.sel){
   const before = compute();
   const body = dayDoc(day);
   if (val==null || body.done[id]===val) { delete body.done[id]; S.choosing=null; saveDay(day, body); return say(pick(LINES.undo)); }
-  body.done[id] = val; S.choosing=null; saveDay(day, body);
+  body.done[id] = val; S.choosing=null; saveDay(day, body); chime("tick");
   const after = compute(), wk = monday(day);
   const b0 = (before.byWeek[wk]?.bonuses||[]).length, b1 = after.byWeek[wk]?.bonuses||[];
   if (b1.length > b0) { const nb = b1[b1.length-1]; say(`${nb.habit==="Good week"?"A good week":"Target met"}: +${nb.amount} points. The purse is heavier.`); }
   else say(pick([...(LINES[id]||LINES[id.split("-")[0]]||[]), ...LINES.done]));
 }
+// The phone's own count (supabase/functions/phone-log, 2 Dec 2026): screen-on minutes per night at key
+// "signals/<date>". A week's average fills in only where James hasn't typed a figure; his always wins.
+function phoneAuto(wk){
+  const mins = [];
+  for (let i=0;i<7;i++){ const v = (S.signals[addDays(wk,i)]||{}).screenMin; if (typeof v==="number") mins.push(v); }
+  if (!mins.length) return null;
+  return { avg: round2(Math.round(mins.reduce((a,b)=>a+b,0)/mins.length/6)/10), n: mins.length };
+}
+function withPhoneAuto(docs){
+  const out = { ...docs };
+  for (const wk of new Set(Object.keys(S.signals).map(monday))){
+    const a = phoneAuto(wk); if (!a) continue;
+    if (out[wk]?.phone == null) out[wk] = { ...(out[wk]||{}), phone: a.avg, phoneAuto: true };
+  }
+  return out;
+}
+// Evidence only: when the phone went onto the bedside charger that night. Never ticks anything.
+const chargerNote = d => { const b = (S.signals[d]||{}).bed; return b ? `phone on charger ${b}` : ""; };
 // Phone time: always on show, so a figure over target still says where it landed, with the last few weeks beside it.
 function phoneHtml(R, W, wk){
   const v = phoneVerdict(W.phone, W.phoneTarget, R.cfg);
@@ -630,7 +660,9 @@ function phoneHtml(R, W, wk){
     const cls = w.phone==null ? "none" : Number(w.phone)<=w.phoneTarget ? "hit" : "over";
     const h = w.phone==null ? 0 : Math.min(100, Number(w.phone)/12*100);
     return `<div class="${cls}${w.wk===wk?" on":""}" title="Week of ${esc(fmtShort(w.wk))}: ${w.phone==null?"not entered":w.phone+" h a day"}, target ${w.phoneTarget}"><span class="col"><i style="height:${h}%"></i><s style="bottom:${Math.min(100,w.phoneTarget/12*100)}%"></s></span><b class="num">${w.phone==null?"–":w.phone}</b><span class="small">${esc(fmtShort(w.wk))}</span></div>`; }).join("")}</div>` : "";
-  return `<div class="kv"><span>Phone screen time</span><span class="num">${W.phone==null?"not entered":`${W.phone} h a day`} · target ${W.phoneTarget} h</span></div>
+  const typed = (S.weekDocs[wk]||{}).phone, auto = phoneAuto(wk);
+  const src = auto && typed==null ? `<div class="small">Counted by the phone over ${auto.n} night${auto.n===1?"":"s"}. Type a figure below to replace it.</div>` : auto ? `<div class="small">The phone counted ${auto.avg} h a day; yours is the one that counts.</div>` : "";
+  return `<div class="kv"><span>Phone screen time</span><span class="num">${W.phone==null?"not entered":`${W.phone} h a day`} · target ${W.phoneTarget} h</span></div>${src}
     ${v?`<div class="small">${esc(v.text)}</div>`:""}${trend}`;
 }
 
@@ -863,6 +895,7 @@ render();
   db.collection("habits").onSnapshot(s=>{ S.all=s.docs.map(d=>({id:d.id,...d.data()})); splitHabits(); S.loaded.habits=true; settle(s); render(); }, fail);
   db.collection("days").onSnapshot(s=>{ const o={}; s.docs.forEach(d=>o[d.id]=d.data()); S.days=o; S.loaded.days=true; settle(s); render(); }, fail);
   db.collection("weeks").onSnapshot(s=>{ const o={}; s.docs.forEach(d=>o[d.id]=d.data()); S.weekDocs=o; S.loaded.weeks=true; render(); }, fail);
+  db.collection("signals").onSnapshot(s=>{ const o={}; s.docs.forEach(d=>o[d.id]=d.data()); S.signals=o; render(); }, fail);
   db.collection("store").onSnapshot(s=>{ S.store=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, fail);
   db.collection("spends").onSnapshot(s=>{ S.spends=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, fail);
   // A Peloton class ticks the workout on its own: fetch new classes (at most every 30 minutes) and tick their days.
