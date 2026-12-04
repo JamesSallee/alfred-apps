@@ -38,6 +38,24 @@ header .t{display:flex;flex-direction:column;gap:4px}
 
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .card h2{font-size:19px}
+/* Good stationery (whimsy "desk-paper"): cream paper, faint blue rules and a red margin line on every card.
+   The controls stay as they are everywhere else. */
+html.w-desk-paper{--desk-page:#f4efe3;--desk-sheet:#fdfaf2;--desk-rule:rgba(84,120,160,.16);--desk-margin:rgba(196,87,74,.32)}
+@media (prefers-color-scheme: dark){html.w-desk-paper:not([data-theme="light"]){--desk-page:#141b17;--desk-sheet:#1c2520;--desk-rule:rgba(160,190,220,.07);--desk-margin:rgba(229,143,117,.22)}}
+html.w-desk-paper[data-theme="dark"]{--desk-page:#141b17;--desk-sheet:#1c2520;--desk-rule:rgba(160,190,220,.07);--desk-margin:rgba(229,143,117,.22)}
+html.w-desk-paper,html.w-desk-paper body{background:var(--desk-page)}
+html.w-desk-paper .card{background-color:var(--desk-sheet);
+  background-image:linear-gradient(90deg,transparent 7px,var(--desk-margin) 7px 8px,transparent 8px),repeating-linear-gradient(transparent 0 27px,var(--desk-rule) 27px 28px);
+  background-position:0 0,0 46px;background-repeat:repeat-y,repeat;border-color:color-mix(in srgb,var(--line) 70%,#c9b98f)}
+html.w-desk-paper .card h2{font-family:var(--display)}
+/* The wax seal: centred, pressed down, gone. */
+.seal-press{position:fixed;left:50%;top:42%;z-index:9000;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;
+  animation:w-seal-out 1.6s ease forwards}
+.seal-press svg{width:110px;height:110px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));animation:w-press .38s cubic-bezier(.3,1.6,.5,1) both}
+.seal-press span{font-family:var(--voice);font-style:italic;font-size:17px;background:var(--paper);color:var(--ink);padding:4px 12px;border-radius:999px;border:1px solid var(--line)}
+.seal-press.still,.seal-press.still svg{animation:none}
+@keyframes w-press{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes w-seal-out{0%,70%{opacity:1}100%{opacity:0}}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{border:1px solid var(--green);background:transparent;color:var(--green);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
@@ -152,7 +170,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
       <span class="eyebrow" id="date"></span>
       <h1>The Writing Desk</h1>
     </div>
-    <span class="greet" id="greet"></span>
+    <span class="greet voice" id="greet"></span>
   </header>
 
   <div class="desk">
@@ -247,7 +265,21 @@ import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { writingTime, fmtMins, mirrorSoon, onAir } from "./js/rooms.js";
 import { ymd } from "./js/dates.js";
+import { isOn, moves, chime } from "./js/whimsy.js";
 mountShell("desk");
+
+// A wax seal when a draft is done or a piece goes out (whimsy "seal"): pressed onto the page, then gone.
+// It never blocks: pointer events pass straight through, and it removes itself after a second and a half.
+function seal(caption) {
+  if (!isOn("seal")) return;
+  chime("seal");
+  const el = document.createElement("div");
+  el.className = "seal-press" + (moves("seal") ? "" : " still");
+  el.setAttribute("role", "status");
+  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8c8 0 10 6 17 8s14-1 18 6-1 12 2 19 10 9 9 17-8 9-9 17 4 13-2 19-14 2-19 6-6 12-16 12-10-8-17-10-14 3-18-5 2-12-1-19-11-9-11-17 8-10 9-17-4-13 2-19 13-1 18-5 9-11 18-11z" fill="#9b2f24"/><circle cx="60" cy="60" r="34" fill="none" stroke="#c4574a" stroke-width="3"/><circle cx="60" cy="60" r="27" fill="none" stroke="#7a2119" stroke-width="1.5"/><text x="60" y="72" text-anchor="middle" font-family="Young Serif, Georgia, serif" font-size="34" fill="#f3d6c9">A</text></svg><span>${esc(caption)}</span>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // ---------- Data ----------
@@ -524,7 +556,11 @@ document.addEventListener("click", (e) => {
   const get = (id) => pieces().find((p) => p.id === id);
   if (t.dataset.adv) {
     const p = get(t.dataset.adv); const st = stagesOf(p); const i = stageIdx(p);
-    if (i < st.length - 1) { p.stage = st[i + 1]; savePiece(p); }
+    if (i < st.length - 1) {
+      p.stage = st[i + 1]; savePiece(p);
+      if (i + 1 === st.length - 1) seal(p.track === "ilkwim" ? "Out in the world." : "Done. Sealed and filed.");
+      else if (st[i] === "Draft") seal("Draft finished. Sealed.");
+    }
   } else if (t.dataset.back) {
     const p = get(t.dataset.back); const i = stageIdx(p);
     if (i > 0) { p.stage = stagesOf(p)[i - 1]; savePiece(p); }

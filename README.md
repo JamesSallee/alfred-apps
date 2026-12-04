@@ -19,6 +19,12 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `maggie.html` | Maggie's Study: Maggie's own front door, with the two rooms she shares (Larder and Clubhouse) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
 | `training.html` | The Training Room: Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` |
 
+## Touches of whimsy
+
+Small flourishes across the rooms, each with its own switch in **Touches** (the Study's footer, or the account
+sheet in any room). Switches are kept in `study` / `whimsy`. The rules they keep, and the list of them, are in
+[WHIMSY.md](WHIMSY.md).
+
 ## How the data works
 
 - One Supabase table, `app_data` (see `supabase/schema.sql`): a row per item, keyed by app and key

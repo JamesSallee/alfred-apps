@@ -76,6 +76,10 @@ textarea{height:auto;min-height:90px;padding:10px 12px;resize:vertical}
 
 /* the rail */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+/* A rail that sways (whimsy "hangers"): a brass rail across the top, and pieces that hang from it. */
+html.w-hangers #rail-body .grid{border-top:5px solid #b49a65;border-radius:3px;padding-top:12px;box-shadow:0 -1px 0 #8a6a2c inset}
+html.w-hangers #rail-body .piece{transform-origin:50% -10px;transition:transform .8s cubic-bezier(.3,1.9,.45,1)}
+@media (prefers-reduced-motion: reduce){html.w-hangers #rail-body .piece{transition:none}}
 .piece{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;position:relative}
 .thumb{aspect-ratio:4/5;width:100%;background:var(--rule);display:grid;place-items:center;color:var(--muted);font-size:26px;font-family:var(--display);overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -419,11 +423,28 @@ import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore, supabase, currentUser } from "./js/sync.js";
 import { mirrorSoon } from "./js/rooms.js";
+import { moves } from "./js/whimsy.js";
 import { ymd, today, addDays, daysBetween } from "./js/dates.js";
 
 // Private to its owner: "wardrobe" is not one of sync.js's shared apps.
 const store = openStore("wardrobe");
 mountShell("wardrobe");
+
+// A rail that sways (whimsy "hangers"): scroll the rail and the pieces swing a little from their tops, then settle.
+{
+  let lastY = scrollY, idle = 0, raf = 0;
+  addEventListener("scroll", () => {
+    if (!moves("hangers") || $("v-rail").hidden || raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const v = scrollY - lastY; lastY = scrollY;
+      const a = Math.max(-3.5, Math.min(3.5, -v * 0.12));
+      document.querySelectorAll("#rail-body .piece").forEach((p, i) => { p.style.transform = `rotate(${(a * (0.8 + (i % 3) * 0.15)).toFixed(2)}deg)`; });
+      clearTimeout(idle);
+      idle = setTimeout(() => document.querySelectorAll("#rail-body .piece").forEach((p) => { p.style.transform = ""; }), 110);
+    });
+  }, { passive: true });
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // ---------- small helpers ----------

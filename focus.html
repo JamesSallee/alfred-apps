@@ -57,6 +57,18 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .dial[data-k="break"] .phase{color:var(--brass-ink)}
 .dial .time{font-family:var(--display);font-size:56px;line-height:1}
 .dial .round{font-size:13px;color:var(--muted)}
+/* The brass clock face (whimsy "focus-dark"): a thin brass rim and the minute marks, inside the arc. */
+.dial .rim,.dial .hours{display:none}
+html.w-focus-dark .dial .rim{display:block;fill:none;stroke:var(--brass);stroke-width:2;opacity:.85}
+html.w-focus-dark .dial .hours{display:block;stroke:var(--brass)}
+html.w-focus-dark .dial .trk{stroke:color-mix(in srgb,var(--brass) 18%,var(--track))}
+html.w-focus-dark .dial .time{color:#f1e6cc}
+/* The marble jar (whimsy "marbles"): one marble for each focus session today; a new one rolls in. */
+.jar{display:flex;justify-content:center}
+.jar svg{width:150px;height:96px;overflow:visible}
+.jar .new{animation:w-drop .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes w-drop{0%{transform:translate(40px,-90px)}55%{transform:translate(0,4px)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.jar .new{animation:none}}
 .alfred{text-align:center;color:var(--muted);font-size:14px;min-height:1.45em;max-width:40ch;margin:0 auto}
 .alfred b{color:var(--ink);font-weight:600}
 
@@ -156,7 +168,7 @@ input[type=range]{width:auto;accent-color:var(--green)}
       <a class="back" href="./">← Alfred's Study</a>
       <span class="eyebrow" data-today></span>
       <h1>Focus Room</h1>
-      <div class="sub">Kept by Alfred</div>
+      <div class="sub voice">Kept by Alfred</div>
     </div>
     <div class="today-tally"><div class="amt num" id="todayAmt">0 min</div><div class="lbl">focused today</div></div>
   </header>
@@ -171,19 +183,20 @@ input[type=range]{width:auto;accent-color:var(--green)}
   <section id="v-focus" class="stack">
     <div class="panel stack">
       <div class="dial" id="dial" data-k="idle">
-        <svg viewBox="0 0 240 240" aria-hidden="true"><circle class="trk" cx="120" cy="120" r="108"></circle><circle class="arc" id="arc" cx="120" cy="120" r="108"></circle></svg>
+        <svg viewBox="0 0 240 240" aria-hidden="true"><circle class="rim" cx="120" cy="120" r="118"></circle><g class="hours" id="hours"></g><circle class="trk" cx="120" cy="120" r="108"></circle><circle class="arc" id="arc" cx="120" cy="120" r="108"></circle></svg>
         <div class="face">
           <div class="phase" id="phase">Ready</div>
           <div class="time num" id="time">50:00</div>
           <div class="round" id="round">Writing</div>
         </div>
       </div>
-      <p class="alfred" id="alfred">Pick a plan and a label, choose your sounds, and begin when ready.</p>
+      <p class="alfred voice" id="alfred">Pick a plan and a label, choose your sounds, and begin when ready.</p>
       <div class="controls">
         <button class="btn primary" id="startBtn">Begin</button>
         <button class="btn" id="skipBtn" hidden>Skip</button>
         <button class="btn quiet" id="stopBtn" hidden>Stop</button>
       </div>
+      <div class="jar" id="jar" hidden></div>
       <div class="ringbar" id="ringBar" hidden><span>Ringing every 30 seconds until you're back.</span><button class="btn primary" id="ackBtn">I'm here</button></div>
     </div>
 
@@ -265,8 +278,12 @@ import { createAudio, IDEAS } from "./js/focus-core.js";
 import { pad } from "./js/dates.js";
 import { mountAutomaton } from "./js/fx-automaton.js";
 import { countTo } from "./js/fx-motion.js";
+import { isOn, moves, onWhimsy, chime } from "./js/whimsy.js";
 const focusStore = openStore("focus");
 mountShell('focus');
+// The Focus Room in the dark (whimsy "focus-dark"): dark whatever the hour, with a brass clock face round the dial.
+const darkRoom = () => { if (isOn("focus-dark")) document.documentElement.dataset.theme = "dark"; else if (document.documentElement.dataset.theme === "dark") delete document.documentElement.dataset.theme; };
+darkRoom(); onWhimsy(darkRoom);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 (function(){
@@ -568,7 +585,22 @@ $("#alRepeat").onchange=e=>{ S.alertRepeat=e.target.checked; save(); rescheduleC
 $("#ackBtn").onclick=ack;
 
 /* ---------- log ---------- */
-function renderTally(){ const k=dayKey(Date.now()); countTo($("#todayAmt"),fmtM(LOG.filter(x=>x.k==="focus"&&dayKey(x.t)===k).reduce((a,x)=>a+x.m,0))); }
+function renderTally(){ const k=dayKey(Date.now()); countTo($("#todayAmt"),fmtM(LOG.filter(x=>x.k==="focus"&&dayKey(x.t)===k).reduce((a,x)=>a+x.m,0))); renderJar(LOG.filter(x=>x.k==="focus"&&dayKey(x.t)===k).length); }
+// Minute marks for the brass clock face, drawn once (shown only with the "focus-dark" touch).
+$("#hours").innerHTML=Array.from({length:60},(_,i)=>{const a=i*Math.PI/30,r1=i%5?94:89,r2=98;return `<line x1="${(120+Math.cos(a)*r1).toFixed(1)}" y1="${(120+Math.sin(a)*r1).toFixed(1)}" x2="${(120+Math.cos(a)*r2).toFixed(1)}" y2="${(120+Math.sin(a)*r2).toFixed(1)}" stroke-width="${i%5?1:2.4}"/>`;}).join("");
+// The marble jar: today's sessions as marbles, filling from the bottom, nine to a row.
+var jarShown; // var, not let: renderTally runs (via the store) before this line is reached; unset = first paint, no animation
+function renderJar(n){
+  const MARBLE=["#3f7f9a","#a4472f","#d9ad55","#2f6b51","#7a5ea8","#e07b3a"];
+  const jar=$("#jar"); jar.hidden=!isOn("marbles")||!n; if(jar.hidden){ jarShown=n; return; }
+  const fresh=jarShown!=null&&n>jarShown&&moves("marbles"); if(fresh) chime("marble");
+  const shown=Math.min(n,27); let m="";
+  for(let i=0;i<shown;i++){ const row=Math.floor(i/9),col=i%9,x=33+col*10.5+(row%2?5:0),y=84-row*10;
+    m+=`<g class="${fresh&&i===shown-1?"new":""}"><circle cx="${x}" cy="${y}" r="5.2" fill="${MARBLE[i%MARBLE.length]}"/><circle cx="${x-1.6}" cy="${y-1.8}" r="1.5" fill="#fff" opacity=".55"/></g>`; }
+  jar.innerHTML=`<svg viewBox="0 0 150 96" role="img" aria-label="${n} marble${n===1?"":"s"} in the jar: ${n} focus session${n===1?"":"s"} today"><path d="M30 22 h90 v6 q-4 2 -4 8 v48 q0 8 -8 8 h-66 q-8 0 -8 -8 v-48 q0 -6 -4 -8z" fill="color-mix(in srgb,var(--paper) 60%,transparent)" stroke="var(--muted)" stroke-width="1.4"/><rect x="28" y="16" width="94" height="7" rx="2" fill="var(--brass)"/>${m}<path d="M40 34 v42" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg>`;
+  jarShown=n;
+}
+onWhimsy(renderTally);
 let confirmClear=false;
 function renderLog(){
   const ws=weekStart(), wsT=ws.getTime(), todayK=dayKey(Date.now()), week=LOG.filter(x=>x.t>=wsT);
