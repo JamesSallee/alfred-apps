@@ -20,7 +20,7 @@ export const TOUCHES = [
   ["scene", "The Study through the day", "Front page: the window, lamp and tea follow the clock", true],
   ["surprise", "A small surprise each day", "Front page: one new line each morning", true],
   ["tank-front", "The aquarium on the front page", "Front page: today's tank under the note", true],
-  ["doors", "Doors that open into each room", "Every room, when you arrive from the Study", true],
+  ["doors", "Doors that open into each room", "Every room, when you arrive from the Study", false],   // off by default: James found it jarring (4 Dec)
   ["voice", "Alfred's lines in italics", "Every room", true],
   ["pen", "Ticks drawn in ink", "Daily Ledger", true],
   ["keepsakes", "The tank keeps what you've earned", "Daily Ledger and front page", true],
@@ -107,7 +107,7 @@ export function chime(kind = "tick") {
   } catch { /* no audio here: carry on silently */ }
 }
 
-// ---------- Doors: they close as you leave the Study and open on the room ----------
+// ---------- Doors: they open on the room as you arrive from the Study ----------
 const DOOR_CSS = `
 .w-doorway{position:fixed;inset:0;z-index:20000;pointer-events:none;perspective:1400px}
 .w-doorway .lf{position:absolute;top:0;bottom:0;width:50.5%;background:var(--green);transition:transform .55s cubic-bezier(.6,.05,.25,1)}
@@ -116,7 +116,6 @@ const DOOR_CSS = `
 .w-doorway .l{left:0;transform-origin:left center}.w-doorway .l::after{right:16px}
 .w-doorway .r{right:0;transform-origin:right center}.w-doorway .r::after{left:16px}
 .w-doorway.ajar .l{transform:rotateY(-96deg)}.w-doorway.ajar .r{transform:rotateY(96deg)}
-.w-doorway.quick .lf{transition-duration:.26s;transition-timing-function:ease-in}
 `;
 const FLAG = "alfred:doors";
 function doorway(ajar) {
@@ -130,14 +129,17 @@ function doorway(ajar) {
   document.body.appendChild(d);
   return d;
 }
-/** Leave for `href` through the doors: they swing shut (a quarter of a second), then the room opens. */
-export function leaveThroughDoors(href) {
-  if (!moves("doors")) { location.href = href; return; }
+/**
+ * Leave for `href` through the doors. The link is never held up: the tap navigates at once (a delayed
+ * navigation stopped rooms opening on James's phone, 4 Dec), and the doors open on the room when it arrives.
+ * Call markDoors() from a link's click handler and let the click carry on; leaveThroughDoors(href) is for taps
+ * that aren't links (the front-page tank).
+ */
+export function markDoors() {
+  if (!moves("doors")) return;
   try { sessionStorage.setItem(FLAG, "1"); } catch { /* no session storage: the doors just won't open */ }
-  const d = doorway(true); d.classList.add("quick");
-  requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove("ajar")));
-  setTimeout(() => { location.href = href; }, 260);
 }
+export function leaveThroughDoors(href) { markDoors(); location.href = href; }
 /** On arrival: if we came through the doors, open them. Called by js/shell.js. */
 export function arriveThroughDoors() {
   let came = false;

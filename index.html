@@ -164,7 +164,7 @@ import { mountSky } from "./js/fx-sky.js";
 import { countTo } from "./js/fx-motion.js";
 import { mountScene, ICONS } from "./js/fx-study-scene.js";
 import { mountAquarium, keepsakes } from "./js/fx-aquarium.js";
-import { isOn, onWhimsy, leaveThroughDoors, openTouches } from "./js/whimsy.js";
+import { isOn, onWhimsy, leaveThroughDoors, markDoors, openTouches } from "./js/whimsy.js";
 import { pickSurprise, isGameDay } from "./js/whimsy-data.js";
 mountShell(null);
 
@@ -220,11 +220,9 @@ document.getElementById("rooms").innerHTML = ROOMS.map((r) => `
         <span class="go" aria-hidden="true">→</span>
       </a>`).join("");
 
-// Through the doors (whimsy "doors"): a plain tap only, so a long-press or a new-tab click behaves as usual.
+// Through the doors (whimsy "doors"): the tap goes straight through as a normal link; the room opens its doors on arrival.
 document.getElementById("rooms").addEventListener("click", (e) => {
-  const a = e.target.closest("a.room");
-  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !isOn("doors")) return;
-  e.preventDefault(); leaveThroughDoors(a.getAttribute("href"));
+  if (e.target.closest("a.room") && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) markDoors();
 });
 
 // ---------- One live figure on each door ----------

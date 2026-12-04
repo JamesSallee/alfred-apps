@@ -9,7 +9,8 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 1. **Every flourish has a trigger.** It marks arriving, finishing something, or the passing of time. Nothing
    moves just to look busy.
 2. **Never in the way.** Under a second, never blocks a tap (`pointer-events: none` on anything that overlays),
-   and the page is usable straight away. The doors cost a quarter of a second on leaving, no more.
+   and the page is usable straight away. Never hold up a link: a tap must navigate at once (delaying it broke the
+   rooms on 4 Dec). The doors play on arrival, not on leaving.
 3. **Rarity keeps it special.** One surprise a day. Weekly and monthly moments stay weekly and monthly. Small
    rewards can repeat; big ones can't.
 4. **Nothing is ever taken away.** Misses are neutral. Nothing wilts, dies, empties or turns red. The tank's
@@ -42,7 +43,7 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 | `scene` | Study | The window, lamp, cup and month's sprig drawn for the hour (`js/fx-study-scene.js`) |
 | `surprise` | Study | One line a day from `js/whimsy-data.js`; a Dolphins game on the calendar wins |
 | `tank-front` | Study | Today's aquarium under the note; tap it for the Ledger |
-| `doors` | Study → every room | Doors close as you leave the Study and open on the room |
+| `doors` | Study → every room | The room opens its doors as you arrive from the Study. Off by default (James found it jarring) |
 | `voice` | Every room | Alfred's lines in Literata italic |
 | `pen` | Ledger | The tick draws itself in ink |
 | `keepsakes` | Ledger, Study | A plant for every seven active days (up to 12); a rare fish after 24 of 30 days |
