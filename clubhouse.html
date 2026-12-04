@@ -53,9 +53,35 @@ header h1 .al-mark{color:var(--warm)}
 
 /* Games */
 details.game{border:1px solid var(--line);border-radius:var(--r-control);padding:8px 12px;background:var(--bg)}
-details.game summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center}
+details.game summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+details.game summary b{font-weight:600}
+details.game .what{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+details.game .more{flex:none;color:var(--warm);font-weight:600;padding-top:2px}
+details.game[open] .more::after{content:" ▲"}
+details.game:not([open]) .more::after{content:" ▼"}
+details.game p{font-size:14px;margin-top:6px}
+details.game .good b{color:var(--green)}
+details.game .slip b{color:var(--rust)}
+h3.sub{font-family:var(--body);font-weight:600;font-size:var(--t-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+details.lib > summary{cursor:pointer}
+details.lib{display:flex;flex-direction:column;gap:10px}
+details.lib[open] > *:not(summary){margin-top:10px}
+.principles{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:520px){.principles{grid-template-columns:1fr}}
+.principles div{background:var(--warm-soft);border-radius:var(--r-control);padding:8px 10px}
+.principles dt{font-weight:600;font-size:14px}
+.principles dd{margin:2px 0 0;font-size:13px;color:var(--muted)}
 details.game summary::-webkit-details-marker{display:none}
 details.game ol{margin:8px 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.trainer{margin-top:8px;border-left:3px solid var(--warm);background:var(--warm-soft);border-radius:0 8px 8px 0;padding:6px 10px;font-size:13.5px}
+.trainer b{color:var(--warm)}
+.trainer p{margin:2px 0 0;font-size:13.5px}
+.water{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.water li{display:grid;grid-template-columns:118px 1fr;gap:2px 10px;padding:7px 10px;border-radius:8px;font-size:13.5px;
+  background:color-mix(in srgb,#3b7bbf calc(8% + var(--d) * 9%),var(--paper))}
+.water li b{grid-row:span 2;font-weight:600}
+.water .act{font-weight:600}
+@media (max-width:520px){.water li{grid-template-columns:1fr}.water li b{grid-row:auto}}
 .timer{display:flex;align-items:center;gap:10px}
 .timer .clock{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums;min-width:70px}
 
@@ -108,6 +134,7 @@ select{padding:6px 8px;border-radius:var(--r-control);border:1px solid var(--lin
 
   <section class="card week" id="week"></section>
   <section class="card" id="today"></section>
+  <section class="card" id="library"></section>
   <section class="card" id="counter"></section>
   <section class="card" id="walks"></section>
   <section class="card" id="progress"></section>
@@ -122,7 +149,7 @@ import { mountShell } from "./js/shell.js";
 import { openStore, currentUser } from "./js/sync.js";
 import { homeFor } from "./js/registry.js";
 import { ymd, addDays, mondayOf } from "./js/dates.js";
-import { GAMES, game, SLOTS, SYLLABUS, weekOf, slotPlan, ticksFor, weekTicks, rate, readiness, postWindow, whoFrom } from "./js/clubhouse.js";
+import { GAMES, PRINCIPLES, game, SLOTS, SYLLABUS, weekOf, slotPlan, ticksFor, weekTicks, rate, readiness, VERDICT, BOTTLE, WATER, STACKING, postWindow, whoFrom } from "./js/clubhouse.js";
 import { TRIGGERS, QUIET, SCALE, PHASES, makeEntry, weekSummary, trend, recentBigReaction } from "./js/mara.js";
 
 const store = openStore("clubhouse");
@@ -130,7 +157,7 @@ mountShell("clubhouse");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const UI = { trig: null, repGame: null, repWhere: "home", reps: [], timer: null, timerEnd: 0 };
+const UI = { open: new Set(), trig: null, repGame: null, repWhere: "home", reps: [], timer: null, timerEnd: 0 };
 let userId = null;
 currentUser().then((u) => { userId = u?.id || null; render(); }).catch(() => {});
 const savedWho = () => { try { return localStorage.getItem("clubhouse:who"); } catch { return null; } };
@@ -152,7 +179,7 @@ function renderWeek() {
   $("week").innerHTML = `
     <div class="head"><span class="eyebrow">${esc(label)} · this week's skills</span><span class="small">${W.days} day${W.days === 1 ? "" : "s"} trained this week</span></div>
     <h2>${esc(wk.title)}</h2>
-    <div class="focus">${wk.focus.map((g) => { const r = readiness(sets.filter((s) => s.game === g), "home"); return `<span class="pill${r?.ready ? " ready" : ""}">${esc(game(g).name)}${r ? ` · ${r.pct}%` : ""}${r?.ready ? " ✓" : ""}</span>`; }).join("")}</div>
+    <div class="focus">${wk.focus.map((g) => { const r = readiness(sets.filter((s) => s.game === g), "home"); return `<span class="pill${r?.ready ? " ready" : ""}">${esc(game(g).name)}${r ? ` · ${r.last.hits}/${r.last.tries}` : ""}${r?.ready ? " ✓" : ""}</span>`; }).join("")}</div>
     <p class="small">Done when: ${esc(wk.done)}</p>`;
 }
 
@@ -169,10 +196,17 @@ function renderToday() {
     <div class="timer"><span class="clock num" id="clock">${UI.timer ? `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}` : "3:00"}</span>
       <button class="btn${UI.timer ? "" : " solid"}" type="button" id="timerBtn">${UI.timer ? "Stop" : "Start a 3-minute session"}</button></div>
     <p class="small">Stop while she's still keen. Three short goes beat one long one.</p>
+    <h3 class="sub">This week's games</h3>
     ${wk.focus.map((g) => gameCard(game(g))).join("")}`;
 }
-const gameCard = (g) => `<details class="game"><summary>${esc(g.name)} <span class="small">How</span></summary>
-  <p class="small">${esc(g.why)}</p><ol>${g.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`;
+// A game as a card: the name and what it is always showing; open it for why, the steps, what good looks like and the usual slip.
+const gameCard = (g, where = "today") => `<details class="game" data-g="${where}:${g.id}"${UI.open.has(`${where}:${g.id}`) ? " open" : ""}><summary><span><b>${esc(g.name)}</b><span class="what">${esc(g.what)}</span></span><span class="small more">How</span></summary>
+  <p class="why"><b>Why:</b> ${esc(g.why)}</p>
+  <p class="small">You'll need: ${esc(g.need)}</p>
+  <ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+  <p class="good"><b>Good looks like:</b> ${esc(g.good)}</p>
+  <p class="slip"><b>Watch for:</b> ${esc(g.slip)}</p>
+  ${g.trainer ? `<div class="trainer"><b>From our trainer</b>${g.trainer.page ? ` <span class="small">· notebook: ${esc(g.trainer.page)}</span>` : ""}<p>${esc(g.trainer.note)}</p></div>` : ""}</details>`;
 
 function toggleTick(slot) {
   const key = `ticks/${t()}/${slot}`;
@@ -205,6 +239,30 @@ function toggleTimer() {
   render();
 }
 
+// ---------- How it works, and every game ----------
+$("library").innerHTML = `
+  <details class="lib"><summary><h2 style="display:inline">How the training works</h2> <span class="small">the ideas behind it, and every game</span></summary>
+  <p class="small">Mara reacts to strangers out of fear, to dogs out of frustration, and to the post as an alarm. The plan doesn't stop her noticing them. It teaches her that they predict good things, and that she can look, then turn back to you.</p>
+  <p class="small">It's the same method as our trainer's notebook: every game below that's in it says so, with the page to look up.</p>
+  <dl class="principles">${PRINCIPLES.map(([h, d]) => `<div><dt>${esc(h)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>
+  <h3 class="sub">Reading her: the rising water</h3>
+  <p class="small">From the trainer's notebook (Grisha Stewart's chart). The deeper she's in, the more help she needs to get back to shore.</p>
+  <ol class="water">${WATER.map((w, i) => `<li style="--d:${i}"><b>${esc(w.zone)}</b><span>${esc(w.see)}</span><span class="act">${esc(w.act)}</span></li>`).join("")}</ol>
+  <p class="small">${esc(STACKING)}</p>
+  <h3 class="sub">Phase 1: foundation games at home</h3>
+  ${GAMES.filter((g) => g.phase === 1 && !g.extra).map((g) => gameCard(g, "lib")).join("")}
+  <h3 class="sub">Phase 2: at a distance, from about 28 December</h3>
+  ${GAMES.filter((g) => g.phase === 2).map((g) => gameCard(g, "lib")).join("")}
+  <details class="game bottle" data-g="lib:bottle"><summary><span><b>The squeeze bottle</b><span class="what">Our trainer's favourite tool for open bar: a steady trickle of the best food Mara ever gets.</span></span><span class="small more">Recipe</span></summary>
+    <p><b>Base:</b> ${esc(BOTTLE.base)}</p>
+    <ol>${BOTTLE.method.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+    <h3 class="sub">Three rules outside</h3>
+    <dl class="principles">${BOTTLE.rules.map(([h, d]) => `<div><dt>${esc(h)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>
+    <p class="small">${esc(BOTTLE.buy)} Notebook: ${esc(BOTTLE.page)}.</p></details>
+  <h3 class="sub">From our trainer: for walks and handling, any time</h3>
+  ${GAMES.filter((g) => g.extra).map((g) => gameCard(g, "lib")).join("")}
+  </details>`;
+
 // ---------- Rep counter ----------
 function renderCounter() {
   const wk = weekOf(t(), settings());
@@ -213,20 +271,20 @@ function renderCounter() {
   const sets = store.list("reps/").map((x) => x.value);
   const r = rate(UI.reps);
   $("counter").innerHTML = `
-    <div class="head"><h2>Count ten</h2><span class="small">Is she ready to move on?</span></div>
-    <p class="small">Pick a game, do ten goes, and tap each one. Two sets in a row at 9 out of 10 or better means she's ready for the next step.</p>
+    <div class="head"><h2>Count five</h2><span class="small">Is she ready to move on?</span></div>
+    <p class="small">Our trainer's rule: pick a game, do five goes, tap each one. 5 out of 5, make it a little harder. 3 or 4, stay. 1 or 2, make it easier.</p>
     <select id="repGame" aria-label="Game">${games.map((g) => `<option value="${g.id}" ${g.id === UI.repGame ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
     <div class="chips" role="group" aria-label="Where">${[["home", "Indoors"], ["garden", "Garden"], ["out", "Out"]].map(([k, l]) => `<button class="chip" type="button" data-where="${k}" aria-pressed="${UI.repWhere === k}">${l}</button>`).join("")}</div>
-    <div class="reps" aria-label="${r.hits} of ${r.tries}">${Array.from({ length: 10 }, (_, i) => { const x = UI.reps[i]; return `<span class="rep ${x === true ? "hit" : x === false ? "miss" : ""}">${x === true ? "✓" : x === false ? "✗" : i + 1}</span>`; }).join("")}</div>
+    <div class="reps" aria-label="${r.hits} of ${r.tries}">${Array.from({ length: 5 }, (_, i) => { const x = UI.reps[i]; return `<span class="rep ${x === true ? "hit" : x === false ? "miss" : ""}">${x === true ? "✓" : x === false ? "✗" : i + 1}</span>`; }).join("")}</div>
     <div class="big2"><button class="yes" type="button" data-rep="1">✓ Got it</button><button class="no" type="button" data-rep="0">✗ Not yet</button></div>
     <div class="chips">${UI.reps.length ? `<button class="chip" type="button" id="repUndo">Undo last</button><button class="chip" type="button" id="repSave" aria-pressed="true">Save ${r.hits}/${r.tries}</button>` : ""}</div>
     ${sets.length ? `<table><thead><tr><th>Game</th><th>Latest</th><th>Sets</th><th></th></tr></thead><tbody>${GAMES.filter((g) => sets.some((s) => s.game === g.id)).map((g) => {
       const all = readiness(sets.filter((s) => s.game === g.id));
-      return `<tr><td>${esc(g.name)}</td><td>${all.last.hits}/${all.last.tries} · ${esc(short(all.day))}</td><td>${all.sets}</td><td>${all.ready ? "Ready ✓" : ""}</td></tr>`; }).join("")}</tbody></table>` : ""}`;
+      return `<tr><td>${esc(g.name)}</td><td>${all.last.hits}/${all.last.tries} · ${esc(short(all.day))}</td><td>${all.sets}</td><td>${all.verdict ? esc(VERDICT[all.verdict]) : ""}</td></tr>`; }).join("")}</tbody></table>` : ""}`;
 }
 function addRep(hit) {
   UI.reps.push(!!hit);
-  if (UI.reps.length >= 10) return saveReps();
+  if (UI.reps.length >= 5) return saveReps();
   render();
 }
 function saveReps() {
@@ -236,7 +294,7 @@ function saveReps() {
   UI.reps = [];
   const sets = store.list("reps/").map((x) => x.value).filter((s) => s.game === UI.repGame);
   const rd = readiness(sets, UI.repWhere);
-  toast(rd?.ready ? `${r.hits}/${r.tries}. Ready to move on. Try it somewhere a bit harder.` : r.hits / r.tries >= 0.8 ? `${r.hits}/${r.tries}. Nearly there.` : `${r.hits}/${r.tries}. Make it easier next time: closer, quieter, better treats.`);
+  toast(rd?.verdict === "harder" ? `${r.hits}/${r.tries}. Make it a little harder next time.` : rd?.verdict === "stay" ? `${r.hits}/${r.tries}. Stay at this step.` : rd?.verdict === "easier" ? `${r.hits}/${r.tries}. Make it easier: quieter, closer, better treats.` : `${r.hits}/${r.tries}. Saved.`);
   render();
 }
 
@@ -348,6 +406,8 @@ document.addEventListener("click", (ev) => {
     return;
   }
 });
+// Keep a game card open across re-renders (a tick or a sync redraws Today).
+document.addEventListener("toggle", (ev) => { const g = ev.target.dataset?.g; if (g) ev.target.open ? UI.open.add(g) : UI.open.delete(g); }, true);
 document.addEventListener("change", (ev) => {
   if (ev.target.id === "repGame") { UI.repGame = ev.target.value; UI.reps = []; render(); }
   if (ev.target.id === "phase") {

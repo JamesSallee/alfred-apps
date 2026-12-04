@@ -16,7 +16,7 @@ export const QUIET = "none"; // a walk with nothing to report
 export const SCALE = ["Calm", "Noticed", "Stiff", "Barked", "Lunged", "Snapped"];
 
 export const PHASES = [
-  { n: 1, label: "Foundation games at home", next: "Games solid at home, 9 times in 10" },
+  { n: 1, label: "Foundation games at home", next: "Games solid at home, 5 goes out of 5" },
   { n: 2, label: "Far away: open bar, engage-disengage", next: "Eats calmly at that distance, 8 times in 10" },
   { n: 3, label: "Closer: look at that", next: "Glances at the trigger, turns back to you, 8 times in 10" },
   { n: 4, label: "Calm helpers, parallel walks", next: "Normal walks with few reactions" },
