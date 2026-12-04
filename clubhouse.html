@@ -73,6 +73,15 @@ details.lib[open] > *:not(summary){margin-top:10px}
 .principles dd{margin:2px 0 0;font-size:13px;color:var(--muted)}
 details.game summary::-webkit-details-marker{display:none}
 details.game ol{margin:8px 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.trainer{margin-top:8px;border-left:3px solid var(--warm);background:var(--warm-soft);border-radius:0 8px 8px 0;padding:6px 10px;font-size:13.5px}
+.trainer b{color:var(--warm)}
+.trainer p{margin:2px 0 0;font-size:13.5px}
+.water{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.water li{display:grid;grid-template-columns:118px 1fr;gap:2px 10px;padding:7px 10px;border-radius:8px;font-size:13.5px;
+  background:color-mix(in srgb,#3b7bbf calc(8% + var(--d) * 9%),var(--paper))}
+.water li b{grid-row:span 2;font-weight:600}
+.water .act{font-weight:600}
+@media (max-width:520px){.water li{grid-template-columns:1fr}.water li b{grid-row:auto}}
 .timer{display:flex;align-items:center;gap:10px}
 .timer .clock{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums;min-width:70px}
 
@@ -140,7 +149,7 @@ import { mountShell } from "./js/shell.js";
 import { openStore, currentUser } from "./js/sync.js";
 import { homeFor } from "./js/registry.js";
 import { ymd, addDays, mondayOf } from "./js/dates.js";
-import { GAMES, PRINCIPLES, game, SLOTS, SYLLABUS, weekOf, slotPlan, ticksFor, weekTicks, rate, readiness, postWindow, whoFrom } from "./js/clubhouse.js";
+import { GAMES, PRINCIPLES, game, SLOTS, SYLLABUS, weekOf, slotPlan, ticksFor, weekTicks, rate, readiness, VERDICT, BOTTLE, WATER, STACKING, postWindow, whoFrom } from "./js/clubhouse.js";
 import { TRIGGERS, QUIET, SCALE, PHASES, makeEntry, weekSummary, trend, recentBigReaction } from "./js/mara.js";
 
 const store = openStore("clubhouse");
@@ -170,7 +179,7 @@ function renderWeek() {
   $("week").innerHTML = `
     <div class="head"><span class="eyebrow">${esc(label)} · this week's skills</span><span class="small">${W.days} day${W.days === 1 ? "" : "s"} trained this week</span></div>
     <h2>${esc(wk.title)}</h2>
-    <div class="focus">${wk.focus.map((g) => { const r = readiness(sets.filter((s) => s.game === g), "home"); return `<span class="pill${r?.ready ? " ready" : ""}">${esc(game(g).name)}${r ? ` · ${r.pct}%` : ""}${r?.ready ? " ✓" : ""}</span>`; }).join("")}</div>
+    <div class="focus">${wk.focus.map((g) => { const r = readiness(sets.filter((s) => s.game === g), "home"); return `<span class="pill${r?.ready ? " ready" : ""}">${esc(game(g).name)}${r ? ` · ${r.last.hits}/${r.last.tries}` : ""}${r?.ready ? " ✓" : ""}</span>`; }).join("")}</div>
     <p class="small">Done when: ${esc(wk.done)}</p>`;
 }
 
@@ -196,7 +205,8 @@ const gameCard = (g, where = "today") => `<details class="game" data-g="${where}
   <p class="small">You'll need: ${esc(g.need)}</p>
   <ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
   <p class="good"><b>Good looks like:</b> ${esc(g.good)}</p>
-  <p class="slip"><b>Watch for:</b> ${esc(g.slip)}</p></details>`;
+  <p class="slip"><b>Watch for:</b> ${esc(g.slip)}</p>
+  ${g.trainer ? `<div class="trainer"><b>From our trainer</b>${g.trainer.page ? ` <span class="small">· notebook: ${esc(g.trainer.page)}</span>` : ""}<p>${esc(g.trainer.note)}</p></div>` : ""}</details>`;
 
 function toggleTick(slot) {
   const key = `ticks/${t()}/${slot}`;
@@ -233,11 +243,24 @@ function toggleTimer() {
 $("library").innerHTML = `
   <details class="lib"><summary><h2 style="display:inline">How the training works</h2> <span class="small">the ideas behind it, and every game</span></summary>
   <p class="small">Mara reacts to strangers out of fear, to dogs out of frustration, and to the post as an alarm. The plan doesn't stop her noticing them. It teaches her that they predict good things, and that she can look, then turn back to you.</p>
+  <p class="small">It's the same method as our trainer's notebook: every game below that's in it says so, with the page to look up.</p>
   <dl class="principles">${PRINCIPLES.map(([h, d]) => `<div><dt>${esc(h)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>
+  <h3 class="sub">Reading her: the rising water</h3>
+  <p class="small">From the trainer's notebook (Grisha Stewart's chart). The deeper she's in, the more help she needs to get back to shore.</p>
+  <ol class="water">${WATER.map((w, i) => `<li style="--d:${i}"><b>${esc(w.zone)}</b><span>${esc(w.see)}</span><span class="act">${esc(w.act)}</span></li>`).join("")}</ol>
+  <p class="small">${esc(STACKING)}</p>
   <h3 class="sub">Phase 1: foundation games at home</h3>
-  ${GAMES.filter((g) => g.phase === 1).map((g) => gameCard(g, "lib")).join("")}
+  ${GAMES.filter((g) => g.phase === 1 && !g.extra).map((g) => gameCard(g, "lib")).join("")}
   <h3 class="sub">Phase 2: at a distance, from about 28 December</h3>
   ${GAMES.filter((g) => g.phase === 2).map((g) => gameCard(g, "lib")).join("")}
+  <details class="game bottle" data-g="lib:bottle"><summary><span><b>The squeeze bottle</b><span class="what">Our trainer's favourite tool for open bar: a steady trickle of the best food Mara ever gets.</span></span><span class="small more">Recipe</span></summary>
+    <p><b>Base:</b> ${esc(BOTTLE.base)}</p>
+    <ol>${BOTTLE.method.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+    <h3 class="sub">Three rules outside</h3>
+    <dl class="principles">${BOTTLE.rules.map(([h, d]) => `<div><dt>${esc(h)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>
+    <p class="small">${esc(BOTTLE.buy)} Notebook: ${esc(BOTTLE.page)}.</p></details>
+  <h3 class="sub">From our trainer: for walks and handling, any time</h3>
+  ${GAMES.filter((g) => g.extra).map((g) => gameCard(g, "lib")).join("")}
   </details>`;
 
 // ---------- Rep counter ----------
@@ -248,20 +271,20 @@ function renderCounter() {
   const sets = store.list("reps/").map((x) => x.value);
   const r = rate(UI.reps);
   $("counter").innerHTML = `
-    <div class="head"><h2>Count ten</h2><span class="small">Is she ready to move on?</span></div>
-    <p class="small">Pick a game, do ten goes, and tap each one. Two sets in a row at 9 out of 10 or better means she's ready for the next step.</p>
+    <div class="head"><h2>Count five</h2><span class="small">Is she ready to move on?</span></div>
+    <p class="small">Our trainer's rule: pick a game, do five goes, tap each one. 5 out of 5, make it a little harder. 3 or 4, stay. 1 or 2, make it easier.</p>
     <select id="repGame" aria-label="Game">${games.map((g) => `<option value="${g.id}" ${g.id === UI.repGame ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
     <div class="chips" role="group" aria-label="Where">${[["home", "Indoors"], ["garden", "Garden"], ["out", "Out"]].map(([k, l]) => `<button class="chip" type="button" data-where="${k}" aria-pressed="${UI.repWhere === k}">${l}</button>`).join("")}</div>
-    <div class="reps" aria-label="${r.hits} of ${r.tries}">${Array.from({ length: 10 }, (_, i) => { const x = UI.reps[i]; return `<span class="rep ${x === true ? "hit" : x === false ? "miss" : ""}">${x === true ? "✓" : x === false ? "✗" : i + 1}</span>`; }).join("")}</div>
+    <div class="reps" aria-label="${r.hits} of ${r.tries}">${Array.from({ length: 5 }, (_, i) => { const x = UI.reps[i]; return `<span class="rep ${x === true ? "hit" : x === false ? "miss" : ""}">${x === true ? "✓" : x === false ? "✗" : i + 1}</span>`; }).join("")}</div>
     <div class="big2"><button class="yes" type="button" data-rep="1">✓ Got it</button><button class="no" type="button" data-rep="0">✗ Not yet</button></div>
     <div class="chips">${UI.reps.length ? `<button class="chip" type="button" id="repUndo">Undo last</button><button class="chip" type="button" id="repSave" aria-pressed="true">Save ${r.hits}/${r.tries}</button>` : ""}</div>
     ${sets.length ? `<table><thead><tr><th>Game</th><th>Latest</th><th>Sets</th><th></th></tr></thead><tbody>${GAMES.filter((g) => sets.some((s) => s.game === g.id)).map((g) => {
       const all = readiness(sets.filter((s) => s.game === g.id));
-      return `<tr><td>${esc(g.name)}</td><td>${all.last.hits}/${all.last.tries} · ${esc(short(all.day))}</td><td>${all.sets}</td><td>${all.ready ? "Ready ✓" : ""}</td></tr>`; }).join("")}</tbody></table>` : ""}`;
+      return `<tr><td>${esc(g.name)}</td><td>${all.last.hits}/${all.last.tries} · ${esc(short(all.day))}</td><td>${all.sets}</td><td>${all.verdict ? esc(VERDICT[all.verdict]) : ""}</td></tr>`; }).join("")}</tbody></table>` : ""}`;
 }
 function addRep(hit) {
   UI.reps.push(!!hit);
-  if (UI.reps.length >= 10) return saveReps();
+  if (UI.reps.length >= 5) return saveReps();
   render();
 }
 function saveReps() {
@@ -271,7 +294,7 @@ function saveReps() {
   UI.reps = [];
   const sets = store.list("reps/").map((x) => x.value).filter((s) => s.game === UI.repGame);
   const rd = readiness(sets, UI.repWhere);
-  toast(rd?.ready ? `${r.hits}/${r.tries}. Ready to move on. Try it somewhere a bit harder.` : r.hits / r.tries >= 0.8 ? `${r.hits}/${r.tries}. Nearly there.` : `${r.hits}/${r.tries}. Make it easier next time: closer, quieter, better treats.`);
+  toast(rd?.verdict === "harder" ? `${r.hits}/${r.tries}. Make it a little harder next time.` : rd?.verdict === "stay" ? `${r.hits}/${r.tries}. Stay at this step.` : rd?.verdict === "easier" ? `${r.hits}/${r.tries}. Make it easier: quieter, closer, better treats.` : `${r.hits}/${r.tries}. Saved.`);
   render();
 }
 

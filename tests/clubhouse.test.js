@@ -33,20 +33,29 @@ test("ticks are read per day and summed per week", () => {
   assert.deepEqual(weekTicks(rows, "2026-12-08"), { days: 1, slots: 2 });
 });
 
-test("readiness wants two strong sets in a row", () => {
+test("readiness follows the trainer's 5-go rule", () => {
   const T = true, F = false;
   const set = (at, results, where = "home") => ({ at, day: at.slice(0, 10), results, where });
   assert.deepEqual(rate([T, F, T, "x"]), { hits: 2, tries: 3 });
   assert.equal(readiness([]), null);
-  const a = set("2026-12-08T19:00", [T, T, T, T, T, T, T, T, T, F]);
-  const b = set("2026-12-09T19:00", [T, T, T, T, T, T, T, T, T, T]);
-  const c = set("2026-12-10T19:00", [T, T, T, F, F, T, T, T, T, T]);
-  assert.equal(readiness([a]).ready, false);
-  assert.equal(readiness([b, a]).ready, true);
-  assert.equal(readiness([a, b, c]).ready, false);
-  assert.equal(readiness([a, b, c]).pct, 80);
-  assert.equal(readiness([a, b, set("2026-12-11T12:00", [F, F], "garden")], "home").ready, true);
-  assert.equal(readiness([set("2026-12-08T19:00", [T, T, T]), set("2026-12-09T19:00", [T, T, T])]).ready, false, "too few tries");
+  assert.equal(readiness([set("2026-12-08T19:00", [T, T, T])]).verdict, null, "fewer than 5 goes");
+  assert.equal(readiness([set("2026-12-08T19:00", [T, T, T, T, T])]).verdict, "harder");
+  assert.equal(readiness([set("2026-12-08T19:00", [T, T, T, T, T])]).ready, true);
+  assert.equal(readiness([set("2026-12-08T19:00", [T, F, T, T, F])]).verdict, "stay");
+  assert.equal(readiness([set("2026-12-08T19:00", [F, F, T, F, F])]).verdict, "easier");
+  // The last 5 goes, across sets, oldest first; an old ten-go set still counts.
+  const a = set("2026-12-08T19:00", [F, F, F, F, F, F, T, T, T, T]);
+  const b = set("2026-12-09T19:00", [T]);
+  assert.equal(readiness([b, a]).verdict, "harder");
+  assert.equal(readiness([a]).verdict, "stay");
+  assert.equal(readiness([a, b, set("2026-12-11T12:00", [F, F], "garden")], "home").verdict, "harder");
+});
+
+test("every game has a trainer note; the extras sit outside the syllabus", () => {
+  for (const g of GAMES) assert.ok(g.trainer?.note, g.id);
+  const extras = GAMES.filter((g) => g.extra).map((g) => g.id);
+  assert.deepEqual(extras, ["magnet", "shadow", "sniff", "gotcha"]);
+  for (let d = 0; d < 60; d += 7) for (const id of weekOf(`2026-12-${String(7 + (d % 21)).padStart(2, "0")}`).focus) assert.ok(!extras.includes(id));
 });
 
 test("the post's window needs three arrivals", () => {
