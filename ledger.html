@@ -63,6 +63,11 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .habit .info{font-size:12.5px;color:var(--muted)}
 .habit .pv{font-weight:700;color:var(--brass-ink);font-size:14px}
 .habit.on{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.tick .pen{width:18px;height:18px;display:block}
+.tick .pen path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tick.fx-pop .pen path{stroke-dasharray:20;stroke-dashoffset:20;animation:w-ink .36s ease-out .06s forwards}
+@keyframes w-ink{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.tick.fx-pop .pen path{animation:none;stroke-dashoffset:0}}
 .habit.on .tick{border-color:var(--done-ink);background:var(--done-ink);color:var(--done)}
 .habit.on .info{color:var(--done-ink);opacity:.8}
 .habit.on .pv{color:var(--done-ink)}
@@ -180,7 +185,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
       <a class="back" href="./">← Alfred's Study</a>
       <span class="eyebrow" data-today></span>
       <h1>The Daily Ledger</h1>
-      <div class="sub" id="greet">Kept by Alfred</div>
+      <div class="sub voice" id="greet">Kept by Alfred</div>
     </div>
     <div class="purse"><div class="amt num" id="balance">$0</div><div class="lbl">fun money to spend</div></div>
   </header>
@@ -208,16 +213,21 @@ import { settingsOf, allWeeks, wallet, hourPrice, gateOpen, ticksOn, fmtUsd, rou
 import { pad, ymd, parse, addDays, today } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
 import { countTo } from "./js/fx-motion.js";
+import { keepsakes } from "./js/fx-aquarium.js";
+import { isOn, onWhimsy, chime } from "./js/whimsy.js";
 import { ticksFor, weekOf, SLOTS } from "./js/clubhouse.js";
 import { openStore } from "./js/sync.js";
 import { todoTasks, nextRepeat, openIlkwim } from "./js/rooms.js";
 import { tickables, habitsOnCalendar, isTicked, unanswered, dayJobPoints, deskSlip } from "./js/calendar.js";
 import { tickJob } from "./js/calendar-ticks.js";
+// The tick: a plain ✓, or with the "pen" touch a stroke of ink that draws itself as it pops (css below).
+const TICK = () => isOn("pen") ? '<svg class="pen" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.8 7.4-8.6"/></svg>' : "✓";
 // The aquarium lives outside the re-rendered HTML so it keeps its fish between renders.
 const tank = mountAquarium();
 // Rough dollar value of some points, at the given week's rate: "38¢" or "$6.15".
 const worth = (pts, cfg, light) => { const v = pts * rateFor(cfg, light); return v < 1 ? Math.round(v*100)+"¢" : "$"+v.toFixed(2); };
 mountShell('ledger');
+onWhimsy(() => { try { render(); } catch { /* not loaded yet */ } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 (() => {
@@ -357,7 +367,7 @@ function renderToday(R){
     if (hb.variants && typeof v==="string"){ const vv = hb.variants.find(x=>x.key===v); if (vv) info = vv.label+" · "+info; }
     if (hb.minutes && typeof v==="number") info = v+" min · "+info;
     let out = `<button class="habit${on?" on":""}" data-habit="${esc(hb.id)}" aria-pressed="${on}">
-      <span class="tick${on && S.justTicked===hb.id ? " fx-pop" : ""}">${on?"✓":""}</span>
+      <span class="tick${on && S.justTicked===hb.id ? " fx-pop" : ""}">${on?TICK():""}</span>
       <span class="meta"><span class="name">${esc(hb.name)}</span><span class="info">${info}</span></span>
       <span class="right">${hb.kind!=="weekly" && st>1 ? `<span class="sk num" aria-label="${st}-day streak">${st}<small>day${st===1?"":"s"}</small></span>` : ""}<span class="pv num">+${Number(hb.points)||0}</span>${Number(hb.points)?`<span class="small" style="color:inherit;opacity:.75">about ${worth(Number(hb.points),R.cfg,!!wkMeta.light)}</span>`:""}</span></button>`;
     if (hb.variants && hb.variants.length && S.choosing===hb.id){
@@ -414,6 +424,7 @@ function renderToday(R){
   if (side && S.habits.length){
     side.prepend(tank.el);
     const allDaily = S.habits.filter(x=>x.kind!=="weekly"), jobs = (calItems(S.sel)||[]).filter(i=>i.kind!=="habit"), tm = taskMap();
+    tank.keep(isOn("keepsakes") ? keepsakes(S.days, today()) : null);
     tank.set(allDaily.filter(hb => rec.done && rec.done[hb.id]).length + jobs.filter(i=>isTicked(i, rec, tm)).length, allDaily.length + jobs.length);
   }
   bindToday();
@@ -459,7 +470,7 @@ function calRow(it, day, rec){
   const pts = itemPoints(it), id = esc(it.eventId);
   let h = `<div class="calrow"><button class="habit${on?" on":""}" data-cal="${id}" aria-pressed="${on}">
     <span class="time num">${it.allDay?"All day":esc(fmtTime(it.start))}</span>
-    <span class="tick">${on?"✓":""}</span>
+    <span class="tick">${on?TICK():""}</span>
     <span class="meta"><span class="name">${esc(it.title)}</span><span class="info">${itemInfo(it)}</span></span>
     <span class="right">${pts?`<span class="pv num">+${pts}</span>`:""}</span></button>`;
   const hb = it.kind==="habit" && S.habits.find(x=>x.id===it.habit.id);
@@ -617,7 +628,7 @@ function setDone(id, val, day = S.sel){
   const before = compute();
   const body = dayDoc(day);
   if (val==null || body.done[id]===val) { delete body.done[id]; S.choosing=null; saveDay(day, body); return say(pick(LINES.undo)); }
-  body.done[id] = val; S.choosing=null; saveDay(day, body);
+  body.done[id] = val; S.choosing=null; saveDay(day, body); chime("tick");
   const after = compute(), wk = monday(day);
   const b0 = (before.byWeek[wk]?.bonuses||[]).length, b1 = after.byWeek[wk]?.bonuses||[];
   if (b1.length > b0) { const nb = b1[b1.length-1]; say(`${nb.habit==="Good week"?"A good week":"Target met"}: +${nb.amount} points. The purse is heavier.`); }

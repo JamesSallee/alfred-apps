@@ -127,6 +127,8 @@ textarea{resize:vertical;min-height:64px}
 .copybox{display:flex;flex-direction:column;gap:8px}
 .copybox textarea{font-size:13px;min-height:110px;background:var(--bg)}
 .closed{text-align:center;padding:18px 0 6px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.pc-now{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 10px}
+.pc-now .w-pc{width:min(380px,100%)}
 .closed .big{font-family:var(--display);font-size:26px;color:var(--green)}
 
 /* Work week */
@@ -177,6 +179,12 @@ textarea{resize:vertical;min-height:64px}
 
   <main id="stage"></main>
 
+  <section class="sheet hist" id="postcards" hidden>
+    <h2>Postcards</h2>
+    <p class="muted small">One for each closed week, written up by Alfred. Swipe for older ones.</p>
+    <div id="pcstrip"></div>
+  </section>
+
   <section class="sheet hist" id="hist">
     <h2>Past shutdowns</h2>
     <p class="muted small" id="histEmpty">Your closed weekends will be listed here, with their theme and what you parked.</p>
@@ -193,8 +201,11 @@ import { openStore } from "./js/sync.js";
 import { weekTally, liftsUp, mondayOf, addDays, fmtMins, tasksDone } from "./js/rooms.js";
 import { pad, ymd, parse } from "./js/dates.js";
 import { mountLanterns } from "./js/fx-lanterns.js";
+import { postcardHtml, postcardStrip } from "./js/fx-postcard.js";
+import { isOn, onWhimsy, chime } from "./js/whimsy.js";
 import { settingsOf, phoneTargetAt, phoneVerdict } from "./js/money.js";
 mountShell('shutdown');
+let justClosed = false;   // the lanterns go out one by one only straight after Close, not on every visit
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 (() => {
@@ -319,6 +330,7 @@ function figuresText(F){
 const lanterns = mountLanterns($("#lanterns"), STEPS.length);
 function renderSteps(){
   lanterns.set(D.saved ? STEPS.length : D.step);
+  if (D.saved && isOn("lanterns")) { lanterns.snuff(justClosed); if (justClosed) chime("lantern"); justClosed = false; }
   $("#steps").innerHTML = STEPS.map((s,i) => `<li class="${i<D.step?'done':''} ${i===D.step?'on':''}"><span class="bar"></span><span class="nm">${esc(s.short||s.n)}</span></li>`).join("");
   const left = STEPS.slice(Math.max(D.step,0)).reduce((a,s)=>a+(s.k==="sit"?D.sit.len:s.min),0);
   $("#clock").textContent = Math.max(left,0)+" min";
@@ -672,8 +684,9 @@ function viewClose(){
   if (D.saved) return `<section class="sheet"><div class="closed">
       <div class="eyebrow">Step 7 · Close</div>
       <div class="big">The weekend is closed.</div>
-      <p class="muted">${D.ahead.word ? `This week's word is <b>${esc(D.ahead.word)}</b>. ` : ""}Go and do nothing in particular.</p>
+      <p class="muted voice">${D.ahead.word ? `This week's word is <b>${esc(D.ahead.word)}</b>. ` : ""}Go and do nothing in particular.</p>
     </div>
+    ${isOn("postcards") ? `<div class="pc-now"><span class="eyebrow">Filed in the postcard drawer</span>${postcardHtml(record())}</div>` : ""}
     ${planCard()}
     ${copyBlocks()}
     <div class="btns"><button class="btn ghost" id="restart">Start a new shutdown</button></div></section>`;
@@ -717,11 +730,17 @@ async function closeWeekend(){
     const h = localGet(LOCAL_HIST, []).filter(x=>x.date!==D.date); h.unshift(rec); localSet(LOCAL_HIST, h.slice(0,52)); localSet(LOCAL_PARK, park);
     history = h; parked = park.items; renderHistory();
   }
-  D.saved = true; keep(); render();
+  D.saved = true; justClosed = true; keep(); render();
   say("Closed. I'll see you on the other side of the week.");
 }
 
+function renderPostcards(){
+  const strip = isOn("postcards") ? postcardStrip(history) : "";
+  $("#postcards").hidden = !strip; $("#pcstrip").innerHTML = strip;
+}
+onWhimsy(() => { renderPostcards(); render(); });
 function renderHistory(){
+  renderPostcards();
   const ul = $("#hlist");
   $("#histEmpty").hidden = history.length > 0;
   ul.innerHTML = history.slice(0,12).map(h => `<li><details><summary><span class="d">${esc(fmtShort(h.date))}</span><span class="w">${esc(h.word||"")}</span><span class="s num">${(h.todos||[]).length} to-do · ${h.sitSecs?mins(h.sitSecs)+" sat":"no sit"}${planFor(weekAfter(h.date))?" · work planned":""}</span></summary>
