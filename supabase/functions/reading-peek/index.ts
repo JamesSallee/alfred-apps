@@ -3,7 +3,10 @@
 // comes here once. Nothing is stored here and nothing is sent anywhere else; the page saves what comes back.
 //
 // POST { url } with the signed-in user's token (supabase.functions.invoke does this).
-//   -> { title, words, minutes, recipe, article, image, price }
+//   -> { title, words, minutes, recipe, article, image, price, url }
+//      title: "" rather than a bare link (X's t.co stub pages are titled with the address); the site's name is
+//      trimmed off the end ("… | Miami Herald") when the page names its site.
+//      url: where the link really leads, after redirects (a t.co or bit.ly link becomes the article's address).
 //      minutes is null when the page is behind a paywall or a sign-in.
 //      recipe / article: the page says so itself (schema.org markup or og:type), which is how a shared link finds its room.
 //      image: the page's own preview picture (og:image), for the Wants & gifts drawer; "" if none.
@@ -41,10 +44,34 @@ const decode = (s: string) => s
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
 function titleOf(html: string): string {
-  const og = /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)
-    || /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:title["']/i.exec(html);
-  const t = og?.[1] || /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "";
-  return decode(t.replace(/\s+/g, " ").trim()).slice(0, 200);
+  const raw = meta(html, "og:title") || meta(html, "twitter:title") || decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "");
+  let t = raw.replace(/\s+/g, " ").trim();
+  if (/^https?:\/\/\S+$/i.test(t)) return ""; // a redirect stub titled with the address: no title at all
+  const site = meta(html, "og:site_name").replace(/\s+/g, " ").trim();
+  if (site && t.length > site.length + 3) {
+    const end = new RegExp(`\\s+[|\\-–—:·]\\s+${site.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+    t = t.replace(end, "");
+  }
+  return t.slice(0, 200);
+}
+
+// A redirect stub (t.co sends one to anything that isn't a known browser): <meta http-equiv="refresh" content="0;URL=…">.
+function refreshTo(html: string, base: string): string {
+  const m = /<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["'][^"']*url=([^"'>\s]+)/i.exec(html)
+    || /<meta[^>]+content=["'][^"']*url=([^"'>\s]+)[^>]*http-equiv=["']?refresh/i.exec(html);
+  if (!m) return "";
+  try { return new URL(decode(m[1]), base).href; } catch { return ""; }
+}
+
+// Tracking bits added by social shares; the address is the same piece without them.
+function tidy(href: string): string {
+  try {
+    const u = new URL(href);
+    for (const k of [...u.searchParams.keys()]) {
+      if (/^(utm_\w+|taid|fbclid|gclid|mc_cid|mc_eid|ref_src|ref_url|smid|smtyp|cmpid)$/i.test(k)) u.searchParams.delete(k);
+    }
+    return u.href;
+  } catch { return href; }
 }
 
 function wordsOf(html: string): number {
@@ -77,9 +104,10 @@ function copyOf(html: string): string {
 // A <meta> tag's content by property or name, whichever order the attributes come in.
 function meta(html: string, key: string): string {
   const k = key.replace(/[.:]/g, "\\$&");
-  const m = new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)["']`, "i").exec(html)
-    || new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, "i").exec(html);
-  return m ? decode(m[1].trim()) : "";
+  // content="…" may hold the other kind of quote (Dolphins' kicker), so match the quote it opened with.
+  const m = new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=(["'])([^]*?)\\1`, "i").exec(html)
+    || new RegExp(`<meta[^>]+content=(["'])([^]*?)\\1[^>]*(?:property|name)=["']${k}["']`, "i").exec(html);
+  return m ? decode(m[2].trim()) : "";
 }
 
 function imageOf(html: string, base: string): string {
@@ -133,19 +161,29 @@ Deno.serve(async (req) => {
   const u = publicUrl(String(url || ""));
   if (!u) return json({ error: "That isn't a public web address." }, 400);
   try {
-    const res = await fetch(u, {
+    const get = (to: URL | string) => fetch(to, {
       redirect: "follow",
       signal: AbortSignal.timeout(8000),
       headers: { "User-Agent": "Mozilla/5.0 (compatible; ReadingRoom/1.0)", "Accept": "text/html,application/xhtml+xml" },
     });
+    let res = await get(u);
     if (!publicUrl(res.url)) return json({ error: "Redirected somewhere private." }, 400);
-    if (!/html/i.test(res.headers.get("content-type") || "")) return json({ title: "", words: 0, minutes: null, recipe: false, article: false, image: "", price: "", html: "" });
-    const html = (await res.text()).slice(0, MAX_BYTES);
+    if (!/html/i.test(res.headers.get("content-type") || "")) return json({ title: "", words: 0, minutes: null, recipe: false, article: false, image: "", price: "", url: tidy(res.url), html: "" });
+    let html = (await res.text()).slice(0, MAX_BYTES);
+    // Up to two redirect stubs (a shortener inside a shortener), each to a public address only.
+    for (let hop = 0; hop < 2 && wordsOf(html) < 300; hop++) {
+      const to = publicUrl(refreshTo(html, res.url));
+      if (!to || to.href === res.url) break;
+      const next = await get(to);
+      if (!publicUrl(next.url) || !/html/i.test(next.headers.get("content-type") || "")) break;
+      res = next;
+      html = (await res.text()).slice(0, MAX_BYTES);
+    }
     const words = wordsOf(html);
     // A paywall or sign-in page has a few hundred words of chrome; don't pretend that's the article.
     return json({
       title: titleOf(html), words, minutes: words > 300 ? Math.max(1, Math.round(words / WPM)) : null,
-      recipe: isRecipe(html), article: isArticle(html), image: imageOf(html, res.url), price: priceOf(html),
+      recipe: isRecipe(html), article: isArticle(html), image: imageOf(html, res.url), price: priceOf(html), url: tidy(res.url),
       ...(copy ? { html: copyOf(html), base: res.url } : {}),
     });
   } catch {

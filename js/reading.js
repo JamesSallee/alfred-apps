@@ -53,6 +53,26 @@ export function siteOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
+/**
+ * A "title" that is only a link. X (Twitter) shares send the tweet's shortened link as the title, broken over lines:
+ * "https://\nmiamiherald.com/sports/nfl/mia\nmi-dolphins/article318038830.html\n…". Real titles have spaces in them.
+ */
+export function isLinkTitle(t) {
+  const s = String(t || "").trim();
+  if (!s) return false;
+  const joined = s.replace(/\s+/g, "").replace(/(…|\.\.\.)$/, "");
+  if (/^https?:\/\//i.test(joined)) return true;
+  return !/ /.test(s.replace(/\s*\n\s*/g, "")) && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(joined);
+}
+
+/** Link shorteners (X's t.co and friends): the real address is wherever they lead, which the link reader finds. */
+const SHORTENERS = new Set(["t.co", "bit.ly", "buff.ly", "ow.ly", "tinyurl.com", "trib.al", "dlvr.it", "lnkd.in", "flip.it",
+  "fb.me", "goo.gl", "is.gd", "shorturl.at", "wapo.st", "nyti.ms", "bloom.bg", "reut.rs", "apne.ws", "cnn.it", "on.wsj.com", "s.id", "t.ly", "rb.gy"]);
+export const isShortLink = (url) => SHORTENERS.has(siteOf(url));
+
+/** A piece that came in with a link for a title or a shortener for an address, so the link reader should look again. */
+export const needsBetterLook = (it) => !!it?.url && (isLinkTitle(it.title) || isShortLink(it.url));
+
 /** The archived copy's address: the archive's newest snapshot, or its "archive this page" screen if there is none. */
 export const archiveUrl = (url, base = ARCHIVE) => base + url;
 

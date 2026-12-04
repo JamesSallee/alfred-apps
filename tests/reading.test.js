@@ -193,3 +193,19 @@ test("a link with no article to it is offered to Good sites, never moved", async
   assert.equal(routeFor("https://www.seriouseats.com/", null), "larder");
   assert.equal(routeFor("https://example.com/essay", { minutes: 12 }), "shelf");
 });
+
+test("a link sent as a title isn't a title (X shares), and shorteners are spotted", async () => {
+  const { isLinkTitle, isShortLink, needsBetterLook } = await import("../js/reading.js");
+  assert.equal(isLinkTitle("https://\nmiamiherald.com/sports/nfl/mia\nmi-dolphins/article318038830.html\n…"), true);
+  assert.equal(isLinkTitle("https://\nthelowredzone.substack.com/p/the-four-act\ns-of-russell-wilson?r=6wf7or\n…"), true);
+  assert.equal(isLinkTitle("miamiherald.com/sports/nfl/article1.html"), true);
+  assert.equal(isLinkTitle("Dolphins GM re-emphasizes draft philosophy | Miami Herald"), false);
+  assert.equal(isLinkTitle("Kit"), false);
+  assert.equal(isLinkTitle(""), false);
+  assert.equal(isShortLink("https://t.co/pOWnaS5FA2"), true);
+  assert.equal(isShortLink("https://www.miamiherald.com/a.html"), false);
+  assert.equal(needsBetterLook({ url: "https://t.co/x", title: "A real title" }), true);
+  assert.equal(needsBetterLook({ url: "https://example.com/a", title: "https://example.com/a" }), true);
+  assert.equal(needsBetterLook({ url: "https://example.com/a", title: "A real title" }), false);
+  assert.equal(needsBetterLook({ title: "No link" }), false);
+});
