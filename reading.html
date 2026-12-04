@@ -532,7 +532,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 mountShell("reading");
@@ -621,6 +621,7 @@ const sorters = {
 
 // ---------- Adding ----------
 function add({ kind, url = "", title = "", minutes = null, source = "paste", drawer = null, tags = [], note = "", wants = null }) {
+  if (isLinkTitle(title)) title = ""; // a link isn't a title: the link reader finds the real one
   const live = itemsOf(store).find((x) => url && x.url === url && !x.readAt && !x.gotAt);
   if (live) { save({ ...live, openedAt: nowIso() }); return { it: live, dup: true }; }
   const it = { id: newId(), kind, url, title: title || siteOf(url) || "Untitled", site: siteOf(url), minutes, source, tags, note, savedAt: nowIso() };
@@ -646,7 +647,9 @@ async function peek(id, wantTitle) {
     const now = get(id); if (!now || !data) return;
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
-    if (wantTitle && data.title) next.title = data.title;
+    if ((wantTitle || isLinkTitle(now.title)) && data.title) next.title = data.title;
+    // A shortened link (X's t.co and the like) keeps the real address instead, so the site and Archived copy are right.
+    if (isShortLink(now.url) && data.url && !isShortLink(data.url)) { next.url = data.url; next.site = siteOf(data.url); }
     // On the shelf but no article to it: the open card suggests Good sites. Only a suggestion; nothing moves.
     if (now.kind === "read") { if (looksLikeSite(now.url, data)) next.looksSite = true; else delete next.looksSite; }
     // A wish gets its photo and, if James didn't give one, the shop's price.
@@ -654,7 +657,7 @@ async function peek(id, wantTitle) {
       if (!now.image && data.image) next.image = data.image;
       if (!now.price && data.price) next.price = data.price;
     }
-    if (["minutes", "title", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
+    if (["minutes", "title", "url", "site", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
   } catch { /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
@@ -861,6 +864,20 @@ function clearRead() {
     () => { const at = nowIso(); due.forEach((it) => save({ ...it, filedAt: at })); });
 }
 store.onStatus((s) => { if (s === "saved") setTimeout(clearRead, 0); });
+
+// Pieces saved with a link for a title or a shortened address (X shares, before the link reader knew better):
+// look once more for the real title and address. A few at a time, and each piece only once per device.
+let relooked = false;
+store.onStatus((st) => {
+  if (st !== "saved" || relooked || !navigator.onLine) return;
+  relooked = true;
+  const tried = new Set(JSON.parse(localStorage.getItem("alfred:reading:relooked") || "[]"));
+  const due = itemsOf(store).filter((it) => needsBetterLook(it) && !tried.has(it.id)).slice(0, 12);
+  if (!due.length) return;
+  due.forEach((it) => tried.add(it.id));
+  localStorage.setItem("alfred:reading:relooked", JSON.stringify([...tried].slice(-500)));
+  (async () => { for (const it of due) await peek(it.id, false); })();
+});
 
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "readForm") return;
@@ -1364,7 +1381,7 @@ function route(h, from, btns, auto, onCancel, recsHtml = "") {
   $("routeDlg").showModal();
 }
 async function takeShare() {
-  const url = findUrl(params.get("url"), params.get("text"));
+  let url = findUrl(params.get("url"), params.get("text"));
   const words = (params.get("text") || "").replace(url, "").trim();
   if (params.get("shot")) { // a screenshot, waiting where the service worker left it (sw.js)
     history.replaceState(null, "", location.pathname);
@@ -1375,6 +1392,7 @@ async function takeShare() {
   if (!url && !words) return;
   history.replaceState(null, "", location.pathname);
   let title = (params.get("title") || "").trim() || (url ? "" : words);
+  if (isLinkTitle(title)) title = ""; // X sends its t.co link as the title; the link reader finds the real one
   let minutes = Number(params.get("min")) || null;
   const to = params.get("to");
   if (!url || to === "curio") return shelve({ kind: "curio", url, title, minutes });
@@ -1387,6 +1405,7 @@ async function takeShare() {
   $("routeDlg").close();
   title = title || look?.title || "";
   minutes = minutes || look?.minutes || null;
+  if (isShortLink(url) && look?.url && !isShortLink(look.url)) url = look.url; // keep where t.co (or the like) leads
   const shown = title || siteOf(url);
   const where = routeFor(url, look);
   if (where === "shelf") return shelve({ kind: "read", url, title, minutes });
