@@ -4,7 +4,8 @@
 //   w_tag        { image, media_type }                                -> what the piece is (type, colour, formality…)
 //   w_outfit     { rail, weather, level, note, style, recent }        -> two outfits for today from owned pieces
 //   w_fit        { rail, measures, target, sizes }                    -> current sizes + tailor / replace verdicts
-//   w_gap        { rail, phase, levels, occasions, style, measures }  -> a lean, ranked buying list
+//   w_gap        { rail, phase, levels, occasions, style, measures, listed, bought } -> a lean, ranked buying list
+//                 listed: items he has put on his buying list himself; bought: items he has ticked as bought
 //   w_before_buy { image?, image_url?, text, price, size, link?, rail, phase } -> buy, wait or skip
 //                 link / image_url: a shop page he pasted, already read by reading-peek in the browser; the picture
 //                 is fetched here (public https only, small) so Alfred sees the actual item.
@@ -352,11 +353,16 @@ Remember he is still losing weight: say when it is wiser to wait than to tailor 
       return run(`${about(b)}
 Dress levels he needs to cover: ${clip(b.levels, 200) || LEVELS.join(", ")}
 Upcoming occasions: ${clip(b.occasions, 800) || "none logged"}
+Already on his buying list (his own entries):
+${lines(b.listed, 30)}
+Already bought (count these as owned, even if they aren't on the rail yet):
+${lines(b.bought, 20)}
 
 ${RAIL_HELP}
 ${lines(b.rail)}
 
-Build a lean buying list: only real gaps, given what fits now. While he is still losing weight, favour cheap,
+Don't suggest anything already on his buying list or already bought; only add a variant of one if it is clearly a
+better choice, and say why in "why". Build a lean buying list: only real gaps, given what fits now. While he is still losing weight, favour cheap,
 second-hand, or easily altered pieces and say "Wait" for anything worth investing in at his target size.
 Make sure he could always dress for a formal occasion. Read his condition notes: a piece he relies on that is worn
 out or damaged is a gap too, so add its replacement and name the old piece (with its No.) in "why". Pilling or light

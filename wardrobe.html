@@ -2225,7 +2225,7 @@ function renderBuy() {
       : `<div class="card empty">Nothing to buy. Alfred approves.</div>`}
     <button class="btn stack" type="button" id="gap-go">${open.length ? "Look for gaps again" : "Find the gaps"} <span class="cost">about 2¢</span></button>`;
   $("shops-edit").onclick = shopsSheet;
-  box.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { const x = buys().find((y) => y.id === b.dataset.bt); store.set("buy/" + x.id, { ...strip(x), done: !x.done }); }));
+  box.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { const x = buys().find((y) => y.id === b.dataset.bt); store.set("buy/" + x.id, { ...strip(x), done: !x.done, boughtAt: x.done ? null : Date.now() }); }));
   box.querySelectorAll("[data-be]").forEach((b) => (b.onclick = () => buySheet(b.dataset.be)));
   box.querySelectorAll("[data-bf]").forEach((b) => (b.onclick = () => findIt(b.dataset.bf)));
   box.querySelectorAll("[data-bfx]").forEach((b) => (b.onclick = () => { const x = store.get("buy/" + b.dataset.bfx); const { found, ...rest } = x; store.set("buy/" + b.dataset.bfx, rest); }));
@@ -2376,7 +2376,11 @@ async function runGap() {
   gapAsking = true; gapErr = null; renderBuy();
   try {
     const occ = occasions().filter((o) => daysUntil(o.end || o.date) >= 0).map((o) => `${o.date}: ${o.kind === "trip" ? `trip, ${o.levels?.join("/") || o.level}` : o.level}`).join("; ");
-    const res = await ai("w_gap", { ...aboutMe(), rail: railLines(), levels: LEVELS.join(", "), occasions: occ });
+    // What he has already put on the list himself, and what he has bought (which may not be on the rail yet), so Alfred
+    // doesn't suggest them again. Alfred's own open suggestions are left out: they are replaced below.
+    const listed = buys().filter((x) => !x.done && !x.fromAlfred).map((x) => x.item).filter(Boolean);
+    const bought = buys().filter((x) => x.done).sort((a, b) => (b.boughtAt || 0) - (a.boughtAt || 0)).slice(0, 20).map((x) => x.item).filter(Boolean);
+    const res = await ai("w_gap", { ...aboutMe(), rail: railLines(), levels: LEVELS.join(", "), occasions: occ, listed, bought });
     // Replace Alfred's earlier open suggestions; keep his own entries and anything already bought.
     buys().filter((x) => x.fromAlfred && !x.done).forEach((x) => store.remove("buy/" + x.id));
     (res.items || []).forEach((x) => store.set("buy/" + uid(), { item: x.item, why: x.why, priority: x.priority, when: x.when, budget: x.budget_usd, where: x.where, fromAlfred: true, done: false, created: Date.now() }));
