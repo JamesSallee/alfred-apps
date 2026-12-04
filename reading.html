@@ -781,7 +781,7 @@ function openCard(it) {
       ${m == null ? `<div class="mins" style="margin-top:6px">How long? ${[5, 15, 30, 45].map((n) => `<button class="chip" type="button" data-mins="${n}">${n} min</button>`).join("")}</div>` : ""}
       <div class="row">
         ${isSaved(it) ? `<button class="btn${navigator.onLine ? "" : " ox"}" type="button" data-reader="${it.id}">Read here</button>` : ""}
-        ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Read it</a>
+        ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Open on site</a>
         <a class="btn" href="${esc(archiveUrl(it.url, archiveBase()))}" target="_blank" rel="noopener" data-opened="${it.id}">Archived copy</a>` : ""}
         <button class="btn ox" type="button" id="markRead">Mark read</button>
         <button class="btn" type="button" data-err="${it.id}">Send to Errand Book</button>
