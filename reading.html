@@ -274,6 +274,7 @@ details.got .dl{opacity:.75}
 .rk{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ox)}
 .said{display:block;font-size:var(--t-xs);font-style:italic;margin-top:2px}
 .unsure{display:inline-block;background:var(--brass-soft);color:var(--brass-ink);border-radius:8px;padding:3px 8px;font-size:var(--t-xs);margin-top:4px}
+.sitehint{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:var(--t-sm);color:var(--muted)}
 .dl .noshot{width:52px;height:52px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;font:400 20px var(--display);border:1px solid var(--drawer-line)}
 .recs{display:flex;flex-direction:column;gap:8px}
 .recs .found{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
@@ -531,7 +532,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 mountShell("reading");
@@ -586,6 +587,7 @@ const S = () => store.get("settings") || {};
   });
 }
 const drawers = () => (Array.isArray(S().drawers) && S().drawers.length ? S().drawers : DRAWERS);
+const sitesDrawer = () => drawers().find(isSites) || SITES;
 const atticDays = () => S().atticDays || ATTIC_DAYS;
 const clearDays = () => S().clearDays || CLEAR_DAYS;
 const archiveBase = () => S().archive || ARCHIVE;
@@ -645,12 +647,14 @@ async function peek(id, wantTitle) {
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
     if (wantTitle && data.title) next.title = data.title;
+    // On the shelf but no article to it: the open card suggests Good sites. Only a suggestion; nothing moves.
+    if (now.kind === "read") { if (looksLikeSite(now.url, data)) next.looksSite = true; else delete next.looksSite; }
     // A wish gets its photo and, if James didn't give one, the shop's price.
     if (now.kind === "curio" && isWants(now.drawer)) {
       if (!now.image && data.image) next.image = data.image;
       if (!now.price && data.price) next.price = data.price;
     }
-    if (["minutes", "title", "image", "price"].some((k) => next[k] !== now[k])) save(next);
+    if (["minutes", "title", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
   } catch { /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
@@ -770,6 +774,15 @@ function deskLine(it) {
   return ps.length ? `<p class="errs">${ps.map((p) => `On the Writing Desk: ${esc(p.title)} <span class="muted">(${esc(p.stage || "Idea")})</span>`).join(" · ")}</p>` : "";
 }
 
+// A shelf piece the link reader found no article in (or a site's front door): the open card suggests Good sites.
+const siteHint = (it) => it.kind === "read" && !!it.url && (it.looksSite || looksLikeSite(it.url, null));
+function toSites(id) {
+  const it = get(id); if (!it) return;
+  const d = sitesDrawer(), { looksSite, ...rest } = it;
+  save({ ...rest, kind: "curio", drawer: d });
+  if (openId === id) openId = null;
+  toast(`In ${d}. A tap opens the site.`, () => save(it));
+}
 function openCard(it) {
   const m = it.minutes;
   return `<div class="open">
@@ -778,7 +791,8 @@ function openCard(it) {
       <div class="tag">Open · ${m ? m + " min" : "length unknown"}</div>
       <h3>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">${esc(it.title)}</a>` : esc(it.title)}</h3>
       <div class="muted">${[it.site, "saved " + shortDate(it.savedAt), it.source === "extension" ? "from Chrome" : it.source === "share" ? "from your phone" : it.source === "import" ? "from the Errand Book" : ""].filter(Boolean).map(esc).join(" · ")}</div>
-      ${m == null ? `<div class="mins" style="margin-top:6px">How long? ${[5, 15, 30, 45].map((n) => `<button class="chip" type="button" data-mins="${n}">${n} min</button>`).join("")}</div>` : ""}
+      ${siteHint(it) ? `<p class="sitehint">Looks like a site to visit, not a read. <button class="btn ox" type="button" data-tosite="${it.id}">File in ${esc(sitesDrawer())}</button></p>` : ""}
+      ${m == null && !siteHint(it) ? `<div class="mins" style="margin-top:6px">How long? ${[5, 15, 30, 45].map((n) => `<button class="chip" type="button" data-mins="${n}">${n} min</button>`).join("")}</div>` : ""}
       <div class="row">
         ${isSaved(it) ? `<button class="btn${navigator.onLine ? "" : " ox"}" type="button" data-reader="${it.id}">Read here</button>` : ""}
         ${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Read it</a>
@@ -786,6 +800,7 @@ function openCard(it) {
         <button class="btn ox" type="button" id="markRead">Mark read</button>
         <button class="btn" type="button" data-err="${it.id}">Send to Errand Book</button>
         <button class="btn" type="button" data-desk="${it.id}">Send to Writing Desk</button>
+        ${siteHint(it) ? "" : `<button class="btn quiet" type="button" data-tosite="${it.id}" title="Move it to ${esc(sitesDrawer())}: opens on the site, never counts as unread">It's a site</button>`}
         <button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>
         <button class="btn quiet" type="button" data-close-open>Close</button>
       </div>
@@ -807,6 +822,7 @@ document.addEventListener("click", (e) => {
   if (d.mins) { const it = get(openId); if (it) save({ ...it, minutes: Number(d.mins) }); return; }
   if (b.id === "markRead") { $("readForm").hidden = false; $("readNote").focus(); return; }
   if (d.err) { openErrand(d.err); return; }
+  if (d.tosite) { toSites(d.tosite); return; }
   if (d.desk) { openDesk(d.desk); return; }
   if (d.edit) { openItem(d.edit); return; }
   if (d.reader) { openReader(d.reader); return; }
@@ -865,12 +881,13 @@ $("sort").addEventListener("change", (e) => { sort = e.target.value; setPref("so
 const forLine = (it) => (it.forWho ? `<span class="who">${/^me$/i.test(it.forWho) ? "For me" : "For " + esc(it.forWho)}</span>` : "");
 function drawerRow(it, wants, got = false) {
   const link = it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">${esc(it.title)}</a>` : esc(it.title);
-  const meta = [forLine(it), wants && it.price ? esc(it.price) : "", ...(it.tags || []).map(esc), esc(it.note || ""),
-    got ? "Got " + shortDate(it.gotAt) : ""].filter(Boolean).join(" · ");
+  const sites = isSites(it.drawer);
+  const meta = [sites ? esc(it.site || "") : "", forLine(it), wants && it.price ? esc(it.price) : "", ...(it.tags || []).map(esc), esc(it.note || ""),
+    sites && it.openedAt ? "visited " + shortDate(it.openedAt) : "", got ? "Got " + shortDate(it.gotAt) : ""].filter(Boolean).join(" · ");
   const pic = wants && it.image ? `<img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-pic>` : "";
   const acts = got
     ? `<button class="btn quiet" type="button" data-ungot="${it.id}">Back in</button><button class="btn quiet" type="button" data-bingot="${it.id}">Bin it</button>`
-    : `${wants ? `<button class="btn" type="button" data-got="${it.id}">Got it</button>` : ""}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
+    : `${wants ? `<button class="btn" type="button" data-got="${it.id}">Got it</button>` : ""}${sites && it.url ? `<a class="btn ox" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Visit ↗</a>` : ""}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
   return `<li><span class="thumbrow">${pic}<span>${link}<span class="s">${meta}</span></span></span><span class="acts">${acts}</span></li>`;
 }
 function fillDrawer() {
@@ -881,7 +898,7 @@ function fillDrawer() {
   const inside = mine.filter((it) => !it.gotAt), got = mine.filter((it) => it.gotAt).sort((a, b) => b.gotAt.localeCompare(a.gotAt));
   $("drawerH").textContent = d;
   $("addWants").hidden = !wants;
-  $("addText").placeholder = wants ? "Paste a link to the thing, or describe it…" : "Paste a link, or jot a note…";
+  $("addText").placeholder = wants ? "Paste a link to the thing, or describe it…" : isSites(d) ? "Paste a site worth going back to…" : "Paste a link, or jot a note…";
   $("drawerList").innerHTML = inside.length ? inside.map((it) => drawerRow(it, wants)).join("") : '<li class="muted">Nothing in here yet.</li>';
   $("gotBox").hidden = !got.length;
   $("gotSub").textContent = `Got it · ${got.length}, remembered so nobody buys it twice`;
@@ -943,6 +960,12 @@ store.onStatus((st) => {
   if (st !== "saved" || S().feedAdded) return;
   const ds = drawers();
   store.set("settings", { ...S(), drawers: ds.some(isFeed) ? ds : [...ds, FEED], feedAdded: true });
+});
+// Good sites arrives the same way, once; renamed is fine as long as "site" stays in the name.
+store.onStatus((st) => {
+  if (st !== "saved" || S().sitesAdded) return;
+  const ds = drawers();
+  store.set("settings", { ...S(), drawers: ds.some(isSites) ? ds : [...ds, SITES], sitesAdded: true });
 });
 const SHOT_BG = { books: "#2c3e5a", music: "#a87a1f", watch: "#a4472f", cook: "#6f7d3a", other: "#5d6b63" };
 // What a saved recipe holds, in a line: "12 ingredients · 25 min", or why it's missing.
@@ -1367,6 +1390,13 @@ async function takeShare() {
   const shown = title || siteOf(url);
   const where = routeFor(url, look);
   if (where === "shelf") return shelve({ kind: "read", url, title, minutes });
+  const toSitesDrawer = () => shelve({ kind: "curio", url, title, minutes, drawer: sitesDrawer() });
+  if (where === "site") return route("Looks like a site, not a read.", shown, [
+    [`${sitesDrawer()} (opens on the site)`, "ox wide", toSitesDrawer],
+    ["On the shelf, to read", "wide", () => shelve({ kind: "read", url, title, minutes })],
+    ["In the cabinet", "", () => shelve({ kind: "curio", url, title, minutes })],
+    ["Errand Book", "quiet", () => toErrands(url, title)],
+  ], null, () => shelve({ kind: "read", url, title, minutes }));
   if (where === "larder") return route("A recipe. Off to the cookbook.", shown, [
     ["Put it on the shelf instead", "", () => shelve({ kind: "read", url, title, minutes })],
     ["Send to the Larder", "ox", () => toLarder(url)],
@@ -1374,6 +1404,7 @@ async function takeShare() {
   route("Where should this go?", shown, [
     ["On the shelf, to read", "ox wide", () => shelve({ kind: "read", url, title, minutes })],
     ["In the cabinet", "", () => shelve({ kind: "curio", url, title, minutes })],
+    [`${sitesDrawer()} (a site to visit)`, "wide", toSitesDrawer],
     ["Larder's cookbook", "", () => toLarder(url)],
     [`${feedDrawer()} (a book, record or film)`, "wide", () => feedShare({ url, text: words })],
     ...(wantsDrawer() ? [[wantsDrawer(), "wide", () => shelve({ kind: "curio", url, title, minutes, drawer: wantsDrawer() })]] : []),

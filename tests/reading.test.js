@@ -66,7 +66,7 @@ test("shared links find their room", async () => {
   assert.equal(routeFor("https://www.nytimes.com/2026/11/01/a.html", { article: true, minutes: null }), "shelf");
   assert.equal(routeFor("https://example.com/essay", { minutes: 14 }), "shelf");
   assert.equal(routeFor("https://www.leatherman.com/products/surge", { minutes: null }), "ask");
-  assert.equal(routeFor("https://example.com/", null), "ask");
+  assert.equal(routeFor("https://example.com/", null), "site", "a front door asks too, with Good sites first");
 });
 
 test("read pieces clear 14 days after reading; filed-away pieces and curiosities never do", () => {
@@ -161,4 +161,35 @@ test("From the feed: found by name, links from the video apps, send-on searches,
   assert.equal(placeOf({ ...feed, savedAt: ago(80) }, NOW), "cabinet");
   assert.equal(placeOf({ ...feed, savedAt: ago(91) }, NOW), "attic");
   assert.equal(placeOf({ ...feed, savedAt: ago(5), sentAt: ago(1) }, NOW), "got");
+});
+
+test("Good sites: a site to visit stays put, never unread, never cleared, never off to the attic", async () => {
+  const { isSites, SITES } = await import("../js/reading.js");
+  assert.equal(isSites(SITES), true);
+  assert.equal(isSites("Websites I like"), true);
+  assert.equal(isSites("Art & design"), false);
+  const site = { kind: "curio", drawer: SITES, url: "https://neal.fun/", savedAt: ago(400) };
+  assert.equal(placeOf(site, NOW), "cabinet", "a good site is still good a year on");
+  assert.equal(placeOf({ ...site, drawer: "Art & design" }, NOW), "attic", "other drawers still drift");
+  assert.equal(clearsIn({ ...site, readAt: ago(30) }, NOW), null);
+  const store = fakeStore({ "items/s": site, "items/r": { kind: "read", savedAt: ago(40), readAt: ago(20) } });
+  store.status = "saved";
+  assert.deepEqual(dueForClearing(store, NOW).map((x) => x.id), ["r"]);
+  assert.equal(readingFigure(fakeStore({ "items/s": { ...site, savedAt: new Date().toISOString() } })).c, "curiosities", "never counted as to read");
+});
+
+test("a link with no article to it is offered to Good sites, never moved", async () => {
+  const { looksLikeSite, isHomepage, routeFor } = await import("../js/reading.js");
+  assert.equal(isHomepage("https://daftmusic.app/?ref=DenseDiscovery-414"), true);
+  assert.equal(isHomepage("https://buildplans.diy"), true);
+  assert.equal(isHomepage("https://www.wired.com/story/wish-list-2026/"), false);
+  assert.equal(looksLikeSite("https://staticradio.app/", null), true, "a front door, even unlooked");
+  assert.equal(looksLikeSite("https://example.com/toy", { title: "A toy", minutes: null, article: false }), true, "no article-sized text");
+  assert.equal(looksLikeSite("https://example.com/toy", null), false, "couldn't look: say nothing");
+  assert.equal(looksLikeSite("https://ft.com/content/x", { title: "Paywalled", minutes: null, article: true }), false, "an article behind a paywall is still a read");
+  assert.equal(looksLikeSite("https://example.com/essay", { title: "Essay", minutes: 12, article: false }), false);
+  assert.equal(looksLikeSite("https://www.instagram.com/reel/abc/", null), false);
+  assert.equal(routeFor("https://neal.fun/", { title: "neal.fun", minutes: 2 }), "site");
+  assert.equal(routeFor("https://www.seriouseats.com/", null), "larder");
+  assert.equal(routeFor("https://example.com/essay", { minutes: 12 }), "shelf");
 });
