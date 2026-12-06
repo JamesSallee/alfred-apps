@@ -7,6 +7,8 @@
 //                                                                         publishes schema.org Recipe data)
 //   pantry_photo { image, media_type }                                 -> what Claude can see in the fridge
 //   recipe_photo { image, media_type }                                 -> a recipe from a cookbook page photo
+//   receipt_photo { images: [{ image, media_type }], pantry, list }   -> the lines of a grocery receipt (1–3 photos),
+//                                                                         each matched to an open list item or a pantry item
 //   usage        {}                                                    -> this month's spend and the cap
 //
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
@@ -311,6 +313,59 @@ and opened items, or null for things that keep.` },
         use_within_days: { anyOf: [int, { type: "null" }] } })) }),
     });
     return { result: parseJson(text), usage };
+  },
+
+  // A grocery receipt (up to 3 photos of one long receipt, or a screenshot of an e-receipt). Each line comes back
+  // with an everyday name, and matched to the open shopping-list item or pantry item it is, so nothing doubles up.
+  // Nothing is written here: the Larder shows the lines for a person to check first.
+  async receipt_photo(b, guard) {
+    guard();
+    const shots = (Array.isArray(b.images) ? b.images : [b]).slice(0, 3).map((x) => photoOf(x as Record<string, unknown>));
+    const names = (x: unknown) => (Array.isArray(x) ? x.slice(0, 300).map((n) => String(n).slice(0, 60)) : []);
+    const pantry = names(b.pantry);
+    const list = (Array.isArray(b.list) ? b.list.slice(0, 200) : [])
+      .map((i: { id?: unknown; name?: unknown }) => ({ id: String(i.id || "").slice(0, 40), name: String(i.name || "").slice(0, 60) }));
+    const { text, usage } = await ask({
+      content: [
+        ...shots.map(({ data, media }) => ({ type: "image" as const, source: { type: "base64" as const, media_type: media, data } })),
+        { type: "text", text: `${shots.length > 1 ? "These photos are parts of one grocery receipt, in order; lines may repeat where they overlap, so list each bought line once." : "This is a grocery receipt."}
+Read every line that is something bought. Skip totals, tax, savings, coupons, bag fees, deposits and loyalty lines.
+- "raw": the line as printed (abbreviations and all).
+- "name": a short everyday name a person would write on a list ("STR GRK YOG 32OZ" -> "Greek yogurt", "BNLS SKNLS CHKN THI" -> "Chicken thighs").
+  Drop brands and sizes unless they matter. If you can't tell what it is, give your best guess and set "unsure" true.
+- "qty": how many, if the receipt shows more than one ("2", "1.32 lb"), else "".
+- "price": the amount paid for the line in dollars (after any saving printed right under it), or null.
+- "kind": "food" for anything eaten or drunk; "household" for cleaning, paper, toiletries, pet things, medicine; "other" otherwise.
+- "where": fridge, freezer or cupboard, for food.
+- "use_within_days": a rough guess for fresh produce, meat, fish, dairy and bread, else null.
+- "list_id": if the line is one of these open shopping-list items, that item's id, else null:
+${list.map((i) => `  ${i.id}: ${i.name}`).join("\n") || "  (none)"}
+- "pantry_name": if it is already one of these pantry items, that exact name, else null:
+${pantry.join(", ") || "(empty)"}
+Only match when it is the same thing (Greek yogurt matches "Yogurt"; cheddar does not match "Feta").
+Also give "store" (the shop's name, or "") and "date" (YYYY-MM-DD, or "").` },
+      ],
+      schema: obj({
+        store: str, date: str,
+        lines: arr(obj({
+          raw: str, name: str, qty: str, price: { anyOf: [{ type: "number" }, { type: "null" }] },
+          kind: { type: "string", enum: ["food", "household", "other"] },
+          where: { type: "string", enum: ["fridge", "freezer", "cupboard"] },
+          use_within_days: { anyOf: [int, { type: "null" }] },
+          unsure: { type: "boolean" },
+          list_id: { anyOf: [str, { type: "null" }] },
+          pantry_name: { anyOf: [str, { type: "null" }] },
+        })),
+      }),
+    });
+    const out = parseJson(text);
+    // Keep only matches to things that were actually sent.
+    const ids = new Set(list.map((i) => i.id)), have = new Set(pantry);
+    for (const l of out.lines || []) {
+      if (l.list_id && !ids.has(l.list_id)) l.list_id = null;
+      if (l.pantry_name && !have.has(l.pantry_name)) l.pantry_name = null;
+    }
+    return { result: out, usage };
   },
 
   // A photo of a cookbook page or a handwritten card.

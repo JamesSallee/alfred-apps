@@ -68,6 +68,8 @@ header.top .row{display:flex;justify-content:space-between;align-items:center;ga
 .btn.stack .cost{font-size:12px}
 .linkbtn{border:0;background:none;padding:8px 0;color:var(--green);font-weight:600;font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.three .btn{padding:0 8px}
 
 /* list rows */
 .group{display:flex;flex-direction:column;gap:6px}
@@ -130,6 +132,22 @@ details.place[open]>.group{margin-top:10px}
 .keep.gone{color:#b3261e}
 .tidybar{position:sticky;bottom:calc(124px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:8px;background:var(--bg);border-radius:14px}
 .soon-row span{font-size:12px;font-weight:700;color:var(--brass-ink)}
+/* receipt review */
+.rc{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rc h3{margin:8px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rc h3:first-of-type{margin-top:2px}
+.rline{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--rule);padding-top:6px}
+.rc h3+.rline{border-top:0;padding-top:0}
+.rline input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--green)}
+.rline .rn{flex:1;min-width:0;display:flex;flex-direction:column}
+.rline .rn input{font:inherit;font-weight:600;border:0;border-bottom:1px dashed var(--line);background:none;color:inherit;padding:2px 0;width:100%;border-radius:0}
+.rline .rn input:focus{outline:none;border-bottom:1px solid var(--green)}
+.rline .raw{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rline .raw .q{color:var(--brass-ink);font-family:var(--body);font-weight:700}
+.rline select{flex:none;font-size:12.5px;height:32px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:inherit;padding:0 4px}
+.rline .on{flex:none;font-size:12px;font-weight:700;color:var(--green)}
+.rline.off .rn input{color:var(--muted);font-weight:500}
+.rc details summary{cursor:pointer;color:var(--muted);font-size:13px;padding:8px 0}
 
 /* cookbook + meals */
 .recipe{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:12px 14px;text-align:left;width:100%;color:inherit}
@@ -221,13 +239,18 @@ nav.tabs svg{width:22px;height:22px}
       <h1>Pantry</h1>
       <span class="muted">What's in the house. Alfred cooks from this.</span>
     </header>
-    <div class="two" style="margin-top:12px">
+    <div class="three" style="margin-top:12px">
       <label class="btn" id="snap-fridge">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        Snap the fridge
+        Fridge
         <input type="file" accept="image/*" capture="environment" class="sr" id="fridge-photo">
       </label>
-      <button class="btn" type="button" id="pantry-add-open">+ Add by hand</button>
+      <label class="btn" id="snap-receipt">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+        Receipt
+        <input type="file" accept="image/*" multiple class="sr" id="receipt-photo">
+      </label>
+      <button class="btn" type="button" id="pantry-add-open">+ By hand</button>
     </div>
     <form class="adder" id="add-pantry" style="margin-top:10px" hidden autocomplete="off">
       <label class="sr" for="add-pantry-name">Add to the pantry</label>
@@ -594,22 +617,28 @@ $("list-body").addEventListener("click", (e) => {
   else if (e.target.closest("[data-tick]")) toggleTick(it);
   else if (e.target.closest("[data-edit]")) itemSheet(it);
 });
+// Ticking an item: { keys it touches, change }. Ticked groceries go into the pantry, so Alfred knows they're
+// in the house: only from lists that stock the pantry, and never Household things.
+function tickChange(it, extra = {}) {
+  const key = "items/" + it.id;
+  let pantryId = null;
+  if (stocksPantry(it.list) && baseOf(catOf(it)) !== "Household" && !pantry().find((p) => nameKey(p.name) === nameKey(it.name))) pantryId = uid();
+  return {
+    keys: [key, ...(pantryId ? ["pantry/" + pantryId] : [])],
+    change: () => {
+      if (pantryId) {
+        const keep = extra.useWithin !== undefined ? extra.useWithin : keepsDays(it.name);
+        store.set("pantry/" + pantryId, { name: it.name.replace(/\s*[×x]\s*\d+$/, ""), where: (extra.where && !placeMemory()[nameKey(it.name)]) ? extra.where : whereOf(it.name), useBy: keep ? addDays(keep) : null, added: Date.now(), by: me.initial, auto: true, ...(extra.via ? { via: extra.via } : {}) });
+      }
+      store.set(key, { ...strip(it), done: true, doneAt: Date.now(), pantryId, ...(extra.via ? { tickedVia: extra.via } : {}) });
+    },
+  };
+}
 function toggleTick(it) {
   const key = "items/" + it.id;
   if (!it.done) {
-    // Ticked groceries go into the pantry, so Alfred knows they're in the house:
-    // only from lists that stock the pantry, and never Household things.
-    let pantryId = null;
-    if (stocksPantry(it.list) && baseOf(catOf(it)) !== "Household") {
-      const exists = pantry().find((p) => nameKey(p.name) === nameKey(it.name));
-      if (!exists) {
-        pantryId = uid();
-        const keep = keepsDays(it.name);
-        store.set("pantry/" + pantryId, { name: it.name.replace(/\s*[×x]\s*\d+$/, ""), where: whereOf(it.name), useBy: keep ? addDays(keep) : null, added: Date.now(), by: me.initial, auto: true });
-      }
-    }
-    undoable(`Ticked ${it.name}.`, [key, ...(pantryId ? ["pantry/" + pantryId] : [])], () =>
-      store.set(key, { ...strip(it), done: true, doneAt: Date.now(), pantryId }));
+    const t = tickChange(it);
+    undoable(`Ticked ${it.name}.`, t.keys, t.change);
   } else {
     if (it.pantryId && store.get("pantry/" + it.pantryId)?.auto) store.remove("pantry/" + it.pantryId);
     store.set(key, { ...strip(it), done: false, doneAt: null, pantryId: null });
@@ -978,10 +1007,10 @@ $("pantry-body").addEventListener("click", (e) => {
 });
 
 // ---------- photos ----------
-async function photoPayload(file) {
+async function photoPayload(file, longEdge = 1400) {
   const img = await createImageBitmap(file).catch(() => null);
   if (!img) throw new Error("That photo wouldn't open.");
-  const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const scale = Math.min(1, longEdge / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return { image: c.toDataURL("image/jpeg", 0.82).split(",")[1], media_type: "image/jpeg" };
@@ -1009,6 +1038,107 @@ $("fridge-photo").addEventListener("change", async (e) => {
       box.innerHTML = "";
     };
   } catch (err) { box.innerHTML = `<div class="card empty err">${esc(err.message)}</div>`; }
+});
+
+// ---------- receipts ----------
+// Photograph a grocery receipt (or pick up to 3 photos of a long one, or a screenshot of an e-receipt).
+// Alfred reads it and matches each line to an open list item or a pantry item. Nothing is written until
+// someone checks the lines: ticked list items go to the pantry as usual, new food is added, food already
+// in the pantry gets a fresh date, and household things are left out unless picked.
+let receipt = null;
+$("receipt-photo").addEventListener("change", async (e) => {
+  const files = [...e.target.files].slice(0, 3); e.target.value = ""; if (!files.length) return;
+  const box = $("photo-review");
+  box.innerHTML = `<div class="card empty"><span class="busy"></span> Alfred is squinting at the receipt…</div>`;
+  box.scrollIntoView({ block: "nearest" });
+  try {
+    const open = items().filter((i) => !i.done);
+    const res = await ai("receipt_photo", {
+      images: await Promise.all(files.map((f) => photoPayload(f, 2000))),
+      pantry: pantry().map((p) => p.name),
+      list: open.map((i) => ({ id: i.id, name: i.name })),
+    });
+    receipt = readReceipt(res, open);
+    showSpend(res);
+    renderReceipt();
+  } catch (err) { box.innerHTML = `<div class="card empty err">${esc(err.message)}</div>`; }
+});
+/** The review rows, grouped, with repeated lines folded together. */
+function readReceipt(res, open) {
+  const byId = new Map(open.map((i) => [i.id, i]));
+  const ps = pantry(), seen = new Map(), rows = [];
+  for (const l of res.lines || []) {
+    const item = l.list_id ? byId.get(l.list_id) : null;
+    const have = item ? null : ps.find((p) => p.name === l.pantry_name) || ps.find((p) => nameKey(p.name) === nameKey(l.name));
+    const group = item ? "list" : have ? "have" : l.kind === "food" ? "new" : "skip";
+    const fold = group + ":" + (item?.id || have?.id || nameKey(l.name));
+    if (seen.has(fold)) { const r = seen.get(fold); r.raw.push(l.raw); r.count++; continue; }
+    const r = { n: rows.length, group, item, have, name: item?.name || have?.name || l.name, raw: [l.raw], count: 1, qty: l.qty,
+      where: placeMemory()[nameKey(l.name)] || l.where || whereOf(l.name), useWithin: l.use_within_days, unsure: l.unsure, on: group !== "skip" };
+    seen.set(fold, r); rows.push(r);
+  }
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(res.date || "") ? new Date(res.date + "T12:00") : null;
+  return { rows, store: res.store || "", when: d ? d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "", cost: res.cost };
+}
+function renderReceipt() {
+  const box = $("photo-review"), rc = receipt;
+  if (!rc) { box.innerHTML = ""; return; }
+  if (!rc.rows.length) { box.innerHTML = `<div class="card empty">Alfred couldn't read any groceries on that. Try a flatter, closer photo. ${costLine(rc)}</div>`; return; }
+  const row = (r) => `<label class="rline${r.on ? "" : " off"}">
+      <input type="checkbox" data-rc="${r.n}" ${r.on ? "checked" : ""} aria-label="Include ${esc(r.name)}">
+      <span class="rn">${r.group === "new" || r.group === "skip" ? `<input value="${esc(r.name)}" data-rname="${r.n}" aria-label="Name">` : `<b>${esc(r.name)}</b>`}
+        <span class="raw">${r.unsure ? `<span class="q">check · </span>` : ""}${esc(r.raw.join(" + "))}${r.count > 1 ? ` <span class="q">×${r.count}</span>` : ""}</span></span>
+      ${r.group === "list" ? `<span class="on">✓ list</span>` : r.group === "have" ? `<span class="keep">${r.have.where}</span>`
+        : `<select data-rwhere="${r.n}" aria-label="Where it goes">${["fridge", "cupboard", "freezer"].map((w) => `<option value="${w}"${w === r.where ? " selected" : ""}>${w[0].toUpperCase() + w.slice(1)}</option>`).join("")}</select>`}
+    </label>`;
+  const of = (g) => rc.rows.filter((r) => r.group === g);
+  const groups = [
+    ["list", "Ticks off the list"],
+    ["new", "New to the pantry"],
+    ["have", "Already in · gets a fresh date"],
+  ].filter(([g]) => of(g).length);
+  const picked = rc.rows.filter((r) => r.on).length, skip = of("skip");
+  box.innerHTML = `<div class="card rc">
+    <span class="label">${esc([rc.store || "Receipt", rc.when].filter(Boolean).join(" · "))} · untick anything Alfred got wrong</span>
+    ${groups.map(([g, h]) => `<h3>${h}</h3>${of(g).map(row).join("")}`).join("")}
+    ${skip.length ? `<details${skip.some((r) => r.on) ? " open" : ""}><summary>Not for the pantry (${skip.length})</summary>${skip.map(row).join("")}</details>` : ""}
+    <div class="two" style="margin-top:8px"><button class="btn" type="button" data-rcancel>Never mind</button>
+      <button class="btn primary" type="button" data-radd ${picked ? "" : "disabled"}>Add ${picked}</button></div>
+    <span class="small muted">${costLine(rc)}</span></div>`;
+}
+$("photo-review").addEventListener("change", (e) => {
+  if (!receipt) return;
+  const t = e.target;
+  if (t.dataset.rc) { receipt.rows[+t.dataset.rc].on = t.checked; renderReceipt(); }
+  else if (t.dataset.rwhere) Object.assign(receipt.rows[+t.dataset.rwhere], { where: t.value, moved: true });
+});
+$("photo-review").addEventListener("input", (e) => {
+  if (receipt && e.target.dataset.rname) receipt.rows[+e.target.dataset.rname].name = e.target.value;
+});
+$("photo-review").addEventListener("click", (e) => {
+  if (!receipt) return;
+  if (e.target.closest("[data-rcancel]")) { receipt = null; renderReceipt(); return; }
+  if (!e.target.closest("[data-radd]")) return;
+  const keys = [], changes = [], via = "receipt";
+  for (const r of receipt.rows.filter((x) => x.on && x.name.trim())) {
+    const keep = r.useWithin !== undefined && r.useWithin !== null ? r.useWithin : null;
+    if (r.group === "list") {
+      const t = tickChange(r.item, { via, useWithin: r.useWithin ?? undefined, where: r.where });
+      keys.push(...t.keys); changes.push(t.change);
+    } else if (r.group === "have") {
+      const k = "pantry/" + r.have.id, days = keep ?? keepsDays(r.have.name);
+      keys.push(k); changes.push(() => store.set(k, { ...strip(r.have), added: Date.now(), useBy: days ? addDays(days) : r.have.useBy || null, via }));
+    } else {
+      const name = r.name.trim()[0].toUpperCase() + r.name.trim().slice(1), k = "pantry/" + uid();
+      if (pantry().some((p) => nameKey(p.name) === nameKey(name))) continue; // typed into something already there
+      const days = keep ?? (r.where === "freezer" ? null : keepsDays(name));
+      keys.push(k); changes.push(() => { store.set(k, { name, where: r.where, useBy: days ? addDays(days) : null, added: Date.now(), by: me.initial, via }); if (r.moved) rememberPlace(name, r.where); });
+    }
+  }
+  const n = changes.length, moved = receipt.rows.some((x) => x.on && x.moved && x.group === "new");
+  receipt = null; renderReceipt();
+  if (!n) return;
+  undoable(`${plural(n, "thing", "things")} from the receipt put away.`, [...keys, ...(moved ? ["places"] : [])], () => changes.forEach((c) => c()));
 });
 
 // ===================== COOKBOOK =====================
