@@ -88,7 +88,12 @@ html.w-chalk .group>.label{align-self:flex-start;font-family:"Caveat",var(--body
 .item .for{font-size:12px;color:var(--brass-ink)}
 .item .q{font-size:13px;font-weight:600;color:var(--brass-ink);margin-left:6px;white-space:nowrap}
 .item .by{font-size:12px;font-weight:700;color:var(--muted);min-width:14px;text-align:center}
-.item .handle{flex:none;width:32px;height:40px;border:0;background:none;color:var(--muted);touch-action:none;cursor:grab;display:grid;place-items:center}
+.item .handle{flex:none;width:32px;height:40px;border:0;background:none;color:var(--muted);touch-action:none;cursor:grab;display:none;place-items:center}
+/* Phones and tablets have no handle: press and hold an item to lift it, so a thumb scrolling over the list only scrolls.
+   The handle (like the ×) is for a mouse. */
+@media (hover:hover) and (pointer:fine){.item .handle{display:grid}}
+.item:not(.isdone){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.item.lifting{transition:transform .3s ease .12s,box-shadow .3s ease .12s;transform:scale(1.015);box-shadow:0 4px 12px rgba(0,0,0,.12);z-index:2}
 .dragmode .group.ghost .rows{min-height:46px;border-style:dashed;background:transparent}
 .dragmode{user-select:none;-webkit-user-select:none}
 .item.dragging{opacity:.9;box-shadow:0 6px 16px rgba(0,0,0,.18);position:relative;z-index:2}
@@ -756,7 +761,7 @@ const endSwipe = () => {
 $("list-body").addEventListener("pointerup", endSwipe);
 $("list-body").addEventListener("pointercancel", endSwipe);
 
-// Drag by the handle to reorder, or into another aisle (which is remembered, like moving it in the edit sheet).
+// Hold an item (phone) or drag its handle (mouse) to reorder, or into another aisle (which is remembered, like moving it in the edit sheet).
 // While dragging, empty aisles appear so anything can go anywhere, and the page scrolls near the edges.
 let dragging = null;
 function showAllAisles() {
@@ -788,23 +793,55 @@ function placeDragged() {
   const after = siblings.find((r) => y < r.getBoundingClientRect().top + r.offsetHeight / 2);
   if (row.parentElement !== box || row.nextElementSibling !== (after || null)) box.insertBefore(row, after || null);
 }
-$("list-body").addEventListener("pointerdown", (e) => {
-  const h = e.target.closest("[data-handle]"); if (!h) return;
-  const row = h.closest(".item");
-  e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch {}
-  dragging = { row, from: row.parentElement.dataset.group, y: e.clientY };
+// With a mouse, drag by the handle at once. With a finger, press and hold the item itself for a moment (HOLD_MS):
+// any movement before then is a scroll (or a swipe to delete), so scrolling can't rearrange anything.
+const HOLD_MS = 450, HOLD_SLOP = 8;
+let pending = null, dragged = false;
+function startDrag(el, row, pointerId, y) {
+  swipe = null;
+  try { el.setPointerCapture(pointerId); } catch {}
+  dragging = { row, from: row.parentElement.dataset.group, y };
+  row.classList.remove("lifting");
   row.classList.add("dragging");
   $("list-body").classList.add("dragmode");
   showAllAisles();
   requestAnimationFrame(edgeScroll);
+}
+const cancelHold = () => { if (!pending) return; clearTimeout(pending.timer); pending.row.classList.remove("lifting"); pending = null; };
+$("list-body").addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") {
+    const h = e.target.closest("[data-handle]"); if (!h) return;
+    e.preventDefault(); startDrag(h, h.closest(".item"), e.pointerId, e.clientY); return;
+  }
+  if (e.target.closest("[data-tick],[data-del]")) return;
+  const row = e.target.closest(".item:not(.isdone)"); if (!row) return;
+  cancelHold();
+  row.classList.add("lifting");
+  const el = e.target;
+  pending = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    const p = pending; pending = null; if (!p) return;
+    navigator.vibrate?.(15);
+    startDrag(el, row, e.pointerId, p.y);
+  }, HOLD_MS) };
 });
+// Once lifted, the finger moves the item, not the page; and letting go doesn't open the item.
+document.addEventListener("touchmove", (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+$("list-body").addEventListener("contextmenu", (e) => { if (pending || dragging) e.preventDefault(); });
+$("list-body").addEventListener("click", (e) => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
 $("list-body").addEventListener("pointermove", (e) => {
+  if (pending) {
+    if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > HOLD_SLOP) cancelHold();
+    return;
+  }
   if (!dragging) return;
   dragging.y = e.clientY;
   placeDragged();
 });
+addEventListener("scroll", cancelHold, { passive: true });
 const endDrag = () => {
+  cancelHold();
   if (!dragging) return;
+  dragged = true; setTimeout(() => { dragged = false; }, 350);
   const { row, from } = dragging; row.classList.remove("dragging");
   $("list-body").classList.remove("dragmode");
   const box = row.parentElement, aisle = box.dataset.group;
