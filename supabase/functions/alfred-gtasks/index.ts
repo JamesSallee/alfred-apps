@@ -9,6 +9,11 @@
 //              new in the default "My Tasks" list, where Gemini often files things.
 //   "Ideas"    Anything added here ("add ... to my Ideas list") moves to the Writing Desk idea shelf
 //              (ILKWIM, stage Idea) and is cleared from Tasks.
+//   "Groceries" Anything added here ("add milk to my Groceries list in Google Tasks") goes on the Larder's
+//              Weekly shop (or the list it names: "CVS toothpaste") and is cleared from Tasks, so there's one list.
+//              New lines in "My Tasks" that start "Groceries"/"Shopping" go the same way (see groceries.js).
+//              The Larder is shared with Maggie: this only ever ADDS open items; an item already open on that
+//              list is skipped, and nothing else in the Larder is touched.
 // It also reads the primary Google Calendar (read-only) from yesterday to two weeks ahead, so the Daily Ledger can
 // treat a calendar block and its habit or errand as one item (js/calendar.js), and the console can show what's coming
 // up (a trip, tomorrow's first block). Only events James created himself are
@@ -28,6 +33,7 @@
 // Deploy with verify_jwt off: supabase functions deploy alfred-gtasks --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
+import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -36,7 +42,7 @@ const CAL_API = "https://www.googleapis.com/calendar/v3/calendars/primary/events
 const CAL_KEEP_DAYS = 14;
 const CAL_AHEAD_DAYS = 14; // days ahead copied, for the console's Coming up
 const API = "https://tasks.googleapis.com/tasks/v1";
-const LISTS = { errands: "Errands", ideas: "Ideas" };
+const LISTS = { errands: "Errands", ideas: "Ideas", groceries: "Groceries" };
 // Items in the default list ("My Tasks") changed after this are swept into the Errand Book.
 const DEFAULT_SINCE = "2026-11-22T18:00:00.000Z";
 
@@ -149,7 +155,7 @@ async function callback(c: Ctx, code: string, state: string) {
   const st = (await row(c, "alfred", "gtasks/state")) || {};
   await put(c, "alfred", "gtasks/state", { ...st, connectedAt: new Date().toISOString(), lastError: null });
   const first = await sync(c).catch((e) => ({ error: String(e?.message || e) }));
-  return "Connected. Alfred will keep your Errands and Ideas lists in Google Tasks in step with the rooms, and the Ledger will see today's calendar.\n\n"
+  return "Connected. Alfred will keep your Errands, Ideas and Groceries lists in Google Tasks in step with the rooms, and the Ledger will see today's calendar.\n\n"
     + `First sync: ${JSON.stringify(first)}\n\nYou can close this page.`;
 }
 
@@ -229,8 +235,10 @@ async function sync(c: Ctx) {
     const call = api(token);
     const errandsList = await ensureList(call, LISTS.errands, st.errandsList);
     const ideasList = await ensureList(call, LISTS.ideas, st.ideasList);
+    const groceriesList = await ensureList(call, LISTS.groceries, st.groceriesList);
+    const larder = larderAdder(c);
     const map: Record<string, string> = errandsList === st.errandsList ? { ...(st.map || {}) } : {};
-    const n = { ticked: 0, captured: 0, ideas: 0, added: 0, removed: 0, updated: 0 };
+    const n = { ticked: 0, captured: 0, ideas: 0, groceries: 0, added: 0, removed: 0, updated: 0 };
 
     // Errand Book as it stands
     const { data, error } = await c.db.from("app_data").select("key,value,deleted")
@@ -295,6 +303,12 @@ async function sync(c: Ctx) {
       if (g.status === "completed" || g.due || !g.updated || g.updated < since) continue;
       const raw = clean(g.title);
       if (!raw) continue;
+      if (isGroceryLine(raw)) {
+        // "Groceries: milk and eggs" goes on the Larder list instead.
+        n.groceries += await larder(raw);
+        await call("DELETE", `/lists/@default/tasks/${g.id}`);
+        continue;
+      }
       const id = newId();
       const idea = raw.match(/^ideas?\b[\s:,.\-]*(.+)$/i);
       if (idea) {
@@ -349,12 +363,19 @@ async function sync(c: Ctx) {
       await call("DELETE", `/lists/${ideasList}/tasks/${g.id}`);
     }
 
+    // Groceries: put each on the Larder list, then clear it from Tasks (ticked ones are just cleared).
+    for (const g of await listTasks(call, groceriesList)) {
+      const raw = clean(g.title);
+      if (g.status !== "completed" && raw) n.groceries += await larder(raw);
+      await call("DELETE", `/lists/${groceriesList}/tasks/${g.id}`);
+    }
+
     // The calendar, for the Ledger. Its own try: a calendar problem never stops the errands reaching the watch.
     let calendar: Record<string, unknown>;
     try { calendar = await syncCalendar(c, token); }
     catch (e) { calendar = { ok: false, error: e instanceof Error ? e.message : String(e), at: new Date().toISOString() }; }
 
-    await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, map, calendar, lastSync: new Date().toISOString(), lastError: null });
+    await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, lastSync: new Date().toISOString(), lastError: null });
     return { ok: true, ...n, onWatch: Object.keys(map).length, inMyTasks: seenDefault, calendar };
   } catch (e) {
     if (e instanceof HttpError && e.status === 409) return { ok: false, connected: false };
@@ -362,6 +383,38 @@ async function sync(c: Ctx) {
     await put(c, "alfred", "gtasks/state", { ...st, lastError: msg, lastErrorAt: new Date().toISOString() });
     throw e;
   }
+}
+
+// ---------- The Larder (shared with Maggie: add open items only) ----------
+
+/** Returns add(spokenLine) -> how many items it put on a Larder list. Reads the Larder only when there's something to add. */
+function larderAdder(c: Ctx) {
+  let lists: any[], categories: any, aisles: any, items: any[], order = 0, loaded = false;
+  const load = async () => {
+    lists = (await row(c, "larder", "lists"))?.lists || [{ id: "weekly", name: "Weekly shop" }];
+    categories = (await row(c, "larder", "categories"))?.categories || null;
+    aisles = (await row(c, "larder", "aisles"))?.aisles || {};
+    const { data, error } = await c.db.from("app_data").select("key,value")
+      .eq("user_id", c.owner).eq("app", "larder").like("key", "items/%").eq("deleted", false);
+    if (error) throw error;
+    items = (data || []).map((r) => r.value).filter(Boolean);
+    order = Math.max(0, ...items.map((i: any) => Number(i.order) || 0));
+    loaded = true;
+  };
+  return async (line: string) => {
+    if (!loaded) await load();
+    let added = 0;
+    for (const it of parseSpoken(line, { lists, categories, aisles })) {
+      const k = norm(it.name).join(" ");
+      // The Larder's own rule: the same name already open on that list isn't added twice.
+      if (items.some((i: any) => !i.done && i.list === it.list && norm(i.name).join(" ") === k)) continue;
+      const v = { name: it.name, list: it.list, done: false, by: "J", meal: "", ...(it.qty ? { qty: it.qty } : {}),
+        aisle: it.aisle, order: ++order, created: Date.now(), via: "voice" };
+      await put(c, "larder", `items/${crypto.randomUUID()}`, v);
+      items.push(v); added++;
+    }
+    return added;
+  };
 }
 
 // ---------- The calendar, for the Ledger ----------
