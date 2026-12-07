@@ -7,7 +7,8 @@ keyed by `app` + `key`, value in `value` as JSON). Two readers depend on it:
   a key or a field updates this file in the same pull request, and adds a "For Alfred" line to [CHANGES.md](CHANGES.md).
   See [CLAUDE.md](CLAUDE.md).
 - **Alfred (the planning assistant).** Reads this file to know why a key exists, who writes it, and what he may do
-  with it. The **Alfred** column is his standing permission; when it says "read only", he never writes.
+  with it. The **Alfred may** column and lines describe how he uses the data today. They never widen the permissions
+  in his project instructions: the room cautions and approval rules there always win.
 
 Built on 7 Dec 2026 from the code, the edge functions and a count of live keys (field names only, no values).
 Anything marked **(unknown)** couldn't be confirmed from either; fix it here when someone knows.
