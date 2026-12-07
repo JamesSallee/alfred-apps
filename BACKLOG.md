@@ -24,38 +24,6 @@ When a brief merges, move it to **Done** with the PR number and add the "For Alf
 
 ## Open
 
-### Retire the Sunday Shutdown room
-- Status: building (PR #99). James's answers, 7 Dec: leave `plans/*` in `shutdown`; delete `shutdown.html` outright; keep nothing (postcards and week-in-figures go).
-- Why: the weekly close-out isn't earning its place. By Sunday evening James has already had a restful weekend, so
-  "take a breath" doesn't land, and his answers rarely changed the week that followed. The room also sat between
-  James and Alfred: a Work Load Profile typed into it never reached Alfred, because the room deliberately doesn't
-  save the profile text. From now on James pastes the profile to Alfred directly, and Alfred does the look back at
-  the week himself from the Ledger, Training, Focus and the calendar.
-- What:
-  - Take the Shutdown out of the Study: its door, the console order (`CONSOLE_ORDER`), the "last shutdown" stat on
-    the front page, the Sunday "today's room" default (index and console should fall back to the Ledger), and its
-    entry in `rooms.js` captions. Remove it from `ROOMS` and the service worker `SHELL`; bump `CACHE`.
-  - `shutdown.html` itself: delete it, or leave a one-line "this room has closed" page for old bookmarks (open question).
-  - The week's work plan stays. The console and Study read `plans/<Monday>` from the `shutdown` store
-    (`js/study.js` `weekPlan`, `console.html`), and Alfred writes it after booking meetings (alfred-load-profile).
-    That read path and Alfred's write must keep working.
-  - Anything else that reads `shutdowns/*` (the postcards in `js/fx-postcard.js`, tests) is removed or made to cope
-    with no new records.
-- Data:
-  - **Keep the `shutdown` app's rows. Archive, never delete.** `shutdowns/*` and `parked/current` stop being
-    written but stay in Supabase as history; no migration, no bulk edit, no `deleted = true`.
-  - `plans/<Monday>` keeps its shape and its home in the `shutdown` app unless James agrees to move it (see below).
-  - DATA.md: mark the `shutdown` section "room retired (date, PR)": `shutdowns/*` and `parked/current` read-only
-    history, `plans/<Monday>` still live. Keep the app in `DATA_APPS` while `plans/*` lives there.
-- For Alfred: stop reading `shutdowns/<latest>` before the Sunday plan and stop pointing James to the room. Ask for
-  the Work Load Profile in the chat. Keep writing `plans/<Monday>` exactly as now. Do the week's look back from the
-  Ledger, Training, Focus and the calendar.
-- Open questions:
-  - Move `plans/<Monday>` to another app (for example `alfred`) so the dead room's name stops holding live data, or
-    leave it where it is? Leaving it is simpler and needs no migration.
-  - `shutdown.html`: remove outright, or a small "closed" page?
-  - Anything from the room worth keeping elsewhere (the week-in-figures summary, the postcards)?
-
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
@@ -121,4 +89,4 @@ When a brief merges, move it to **Done** with the PR number and add the "For Alf
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
-- (none yet)
+- **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.
