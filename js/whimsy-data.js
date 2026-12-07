@@ -41,21 +41,21 @@ export const SURPRISES = [
 /** On a day with a Dolphins game on the calendar, this line wins. */
 export const GAME_DAY = { icon: "pennant", text: "Game day. A pennant is up on the bookcase. Fins up." };
 
-/** Each month's sprig in the Study's vase, and the colour of that month's postcard stamp. */
+/** Each month's sprig in the Study's vase. */
 export const MONTHS = [
   null,
-  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52", stamp: "#2b4a6b" },   // January
-  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52", stamp: "#6b2b4a" },
-  { sprig: "crocus", bloom: "#8a63b8", stem: "#4b7a52", stamp: "#5b4a8a" },
-  { sprig: "daffodil", bloom: "#f2c230", stem: "#4b7a52", stamp: "#b08a1e" },
-  { sprig: "bluebell", bloom: "#5b6fc4", stem: "#4b7a52", stamp: "#3d5aa8" },
-  { sprig: "rose", bloom: "#c4384a", stem: "#3f6a45", stamp: "#a4304a" },
-  { sprig: "lavender", bloom: "#9a7cc8", stem: "#5d7f5a", stamp: "#7a5ea8" },
-  { sprig: "sunflower", bloom: "#f0b21e", stem: "#4b7a3a", stamp: "#c47a12" },
-  { sprig: "apple", bloom: "#c8402e", stem: "#6a5236", stamp: "#8a3a2a" },
-  { sprig: "oak", bloom: "#b8622a", stem: "#6a5236", stamp: "#9a5a22" },
-  { sprig: "oak", bloom: "#8a4a22", stem: "#6a5236", stamp: "#6a4a2a" },
-  { sprig: "holly", bloom: "#b3261e", stem: "#2f5646", stamp: "#1f4d3a" },        // December
+  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52" },   // January
+  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52" },
+  { sprig: "crocus", bloom: "#8a63b8", stem: "#4b7a52" },
+  { sprig: "daffodil", bloom: "#f2c230", stem: "#4b7a52" },
+  { sprig: "bluebell", bloom: "#5b6fc4", stem: "#4b7a52" },
+  { sprig: "rose", bloom: "#c4384a", stem: "#3f6a45" },
+  { sprig: "lavender", bloom: "#9a7cc8", stem: "#5d7f5a" },
+  { sprig: "sunflower", bloom: "#f0b21e", stem: "#4b7a3a" },
+  { sprig: "apple", bloom: "#c8402e", stem: "#6a5236" },
+  { sprig: "oak", bloom: "#b8622a", stem: "#6a5236" },
+  { sprig: "oak", bloom: "#8a4a22", stem: "#6a5236" },
+  { sprig: "holly", bloom: "#b3261e", stem: "#2f5646" },        // December
 ];
 
 /** Days since 1 Jan 2000 for a local date, so the day's pick is the same on every device. */

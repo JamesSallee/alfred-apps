@@ -1,17 +1,16 @@
-// The touches' data and sums (WHIMSY.md): the day's surprise, game days, what the tank keeps, the postcard's line.
+// The touches' data and sums (WHIMSY.md): the day's surprise, game days, and what the tank keeps.
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SURPRISES, MONTHS, pickSurprise, isGameDay, GAME_DAY } from "../js/whimsy-data.js";
 import { keepsakes } from "../js/fx-aquarium.js";
-import { postcardLine } from "../js/fx-postcard.js";
 import { TOUCHES } from "../js/whimsy.js";
 
 test("every month has enough surprises that none comes round within a fortnight", () => {
   for (let m = 1; m <= 12; m++) {
     const n = SURPRISES.filter((s) => !s.months || s.months.includes(m)).length;
     assert.ok(n >= 14, `month ${m} has only ${n} surprises`);
-    assert.ok(MONTHS[m]?.stamp && MONTHS[m]?.sprig, `month ${m} needs a sprig and a stamp`);
+    assert.ok(MONTHS[m]?.sprig, `month ${m} needs a sprig`);
   }
 });
 
@@ -45,13 +44,6 @@ test("the tank keeps a plant for every seven active days, never more than twelve
   assert.equal(k2.rare, false);
   assert.equal(keepsakes({}, "2026-12-03").plants, 0);
   assert.equal(keepsakes({ "2026-12-01": { done: {} } }, "2026-12-03").plants, 0);
-});
-
-test("the postcard line is the best of the week, kept short", () => {
-  assert.equal(postcardLine({ well: "Finished the Tribeca piece." }), "Finished the Tribeca piece.");
-  assert.equal(postcardLine({ well: "", matters: "A long dinner out" }), "A long dinner out");
-  assert.match(postcardLine({}), /A week, kept/);
-  assert.ok(postcardLine({ well: "word ".repeat(80) }).length <= 151);
 });
 
 test("every touch has a name, a place and a default, and Sounds starts off", () => {

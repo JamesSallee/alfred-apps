@@ -28,8 +28,6 @@ export const TOUCHES = [
   ["marbles", "The marble jar", "Focus Room: a marble for each session finished", true],
   ["desk-paper", "Good stationery", "Writing Desk: ruled paper", true],
   ["seal", "A wax seal on finished drafts", "Writing Desk", true],
-  ["lanterns", "Lanterns snuffed at the close", "Sunday Shutdown", true],
-  ["postcards", "A postcard of each week", "Sunday Shutdown", true],
   ["chalk", "Chalkboard labels", "Larder (Maggie's devices always show these)", true],
   ["hangers", "A rail that sways", "Wardrobe", true],
   ["sound", "Sounds", "A bell, a seal, a marble. Off until you turn it on", false],
@@ -86,7 +84,6 @@ const TONES = {
   tick: { f: 1318, parts: [1, 2.76, 5.4], len: 1.2, vol: 0.12 },     // a small brass bell
   marble: { f: 2093, parts: [1, 1.5], len: 0.35, vol: 0.09 },        // glass on glass
   seal: { f: 196, parts: [1, 2.1], len: 0.3, vol: 0.2 },             // a soft press
-  lantern: { f: 660, parts: [1, 2], len: 0.9, vol: 0.05 },           // a breath of air
 };
 /** Play a small sound, if Sounds is on. Needs a tap earlier on the page (browsers insist). */
 export function chime(kind = "tick") {

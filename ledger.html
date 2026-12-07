@@ -49,10 +49,6 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .dayhead .pts{color:var(--muted);font-size:13px}
 .restbtn{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
 .restbtn[aria-pressed="true"]{border-style:solid;border-color:var(--muted);color:var(--ink);background:var(--paper)}
-.sunday{display:flex;flex-direction:column;gap:6px;background:var(--brass-soft);border:1px solid var(--brass);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:14px}
-.sunday b{font-family:var(--display);font-weight:400;font-size:16px;color:var(--brass-ink)}
-.sunday .go{font-weight:700;color:var(--brass-ink)}
-.sunday:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .restnote{font-size:13px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 
 .list{display:flex;flex-direction:column;gap:8px}
@@ -342,7 +338,6 @@ function renderToday(R){
   const dayPts = R.byDate[sel]||0;
   html += `<div class="dayhead"><h2>${sel===t?"Today":esc(fmtLong(sel))}</h2><span class="pts num">${dayPts} points ${sel===t?"so far":"earned"}${dayPts&&monday(sel)>=R.cfg.start?` · about ${worth(dayPts,R.cfg,!!(S.weekDocs[monday(sel)]||{}).light)}`:""}</span>
     <button class="restbtn" id="restBtn" aria-pressed="${isRest}">${isRest?"Rest day ✓":"Mark as rest day"}</button></div>`;
-  if (sel===t && parse(t).getDay()===0) html += `<a class="sunday" href="shutdown.html"><span><b>It's Sunday.</b> Time for the shutdown: close out the week and set up the next.</span><span class="go">Open Sunday Shutdown →</span></a>`;
   if (isRest) html += `<div class="restnote">Rest day. Streaks pause and this week's targets drop by a day. Anything you do still earns points.</div>`;
   if (!S.loaded.habits){ html += `<div class="empty">Opening the ledger…</div></div>`; $("#v-today").innerHTML = html; bindToday(); return; }
   if (!S.habits.length){ html += `<div class="empty">No habits yet. Add your first one under Habits.</div>`; }
@@ -405,7 +400,7 @@ function renderToday(R){
       ${W.bonuses&&W.bonuses.length?`<div class="small">Bonuses: ${W.bonuses.map(b=>`${esc(b.habit)}, ${esc(b.why)} (+${b.amount})`).join("; ")}</div>`:""}
       ${phoneHtml(R, W, wk)}
       ${W.closed?`<div class="small">Closed and written into the books. Ticks changed now are for the record only.</div>`:`
-      <form class="row" id="phoneForm"><label class="f" style="flex:1">Phone screen time, daily average (target ${W.phoneTarget} h)<input id="phoneIn" type="number" min="0" max="24" step="0.1" inputmode="decimal" value="${meta.phone??""}" placeholder="From Digital Wellbeing, or at the Sunday Shutdown"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Save</button></form>
+      <form class="row" id="phoneForm"><label class="f" style="flex:1">Phone screen time, daily average (target ${W.phoneTarget} h)<input id="phoneIn" type="number" min="0" max="24" step="0.1" inputmode="decimal" value="${meta.phone??""}" placeholder="From Digital Wellbeing"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Save</button></form>
       <div class="row"><button class="restbtn" id="lightBtn" aria-pressed="${!!meta.light}">${meta.light?"Light week ✓":"Mark as a light week"}</button><span class="small">For trips, illness and busy weeks: targets shrink, the money doesn't.</span></div>`}
     </div>`;
   } else {

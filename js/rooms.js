@@ -1,6 +1,6 @@
 // The joins between rooms. Each room keeps its own store; this module reads across them
-// so that a Peloton class ticks the Ledger, writing time lands on the Desk, the Shutdown
-// sees the week's figures, and the Study can show one live number per door.
+// so that a Peloton class ticks the Ledger, writing time lands on the Desk, and the Study
+// can show one live number per door.
 // Nothing here owns data of its own except the Training Room's "ticked/<workout id>" marks.
 
 import { openStore, supabase } from "./sync.js";
@@ -20,36 +20,6 @@ export const isSpin = (w) => ["cycling", "bike_bootcamp"].includes(w.discipline)
 export const workoutsOf = (training) => training.list("workouts/").map((x) => x.value)
   .filter((w) => w?.start && (KIND(w.discipline) !== "cardio" || isSpin(w)))
   .sort((a, b) => b.start.localeCompare(a.start));
-
-/** Every logged lift, oldest first: { date, day, move, tier, lb }. */
-export function liftHistory(training) {
-  const out = [];
-  for (const w of workoutsOf(training)) {
-    const log = training.get(`log/${w.id}`);
-    if (!log || log.skipped) continue;
-    for (const [move, tiers] of Object.entries(log.moves || {})) {
-      for (const [tier, v] of Object.entries(tiers)) {
-        if (v?.lb != null) out.push({ date: w.start, day: ymd(new Date(w.start)), move, tier, lb: v.lb });
-      }
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/** Lifts whose heaviest weight between from and to (inclusive days) beat the last weight before from. */
-export function liftsUp(training, from, to) {
-  const groups = {};
-  liftHistory(training).forEach((h) => (groups[`${h.move}|${h.tier}`] ||= []).push(h));
-  const up = [];
-  for (const g of Object.values(groups)) {
-    const before = g.filter((h) => h.day < from).at(-1);
-    const during = g.filter((h) => h.day >= from && h.day <= to);
-    if (!before || !during.length) continue;
-    const best = Math.max(...during.map((h) => h.lb));
-    if (best > before.lb) up.push({ move: g[0].move, tier: g[0].tier, from: before.lb, to: best });
-  }
-  return up.sort((a, b) => (b.to - b.from) - (a.to - a.from) || a.move.localeCompare(b.move));
-}
 
 // ---------- Training Room -> Ledger ----------
 // A synced class ticks the Ledger's workout habit for its day, once. Each class is then marked
@@ -166,30 +136,6 @@ export async function fetchPelotonIfStale(training = openStore("training")) {
 
 export const activeHabits = (ledger) => ledger.list("habits/").map((x) => ({ id: x.key.slice(7), ...x.value }))
   .filter((h) => h.active !== false).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-
-/** The Ledger between two days (inclusive): per-habit counts, the workout mix, total ticks. */
-export function weekTally(ledger, from, to) {
-  const habits = activeHabits(ledger);
-  const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  const count = {}, mix = {};
-  let ticks = 0, rest = 0;
-  days.forEach((d) => {
-    const rec = ledger.get(`days/${d}`) || {};
-    if (rec.rest) rest++;
-    Object.entries(rec.done || {}).forEach(([id, v]) => {
-      count[id] = (count[id] || 0) + 1; ticks++;
-      if (id === "workout" && typeof v === "string") mix[v] = (mix[v] || 0) + 1;
-    });
-  });
-  const rows = habits.map((h) => {
-    const n = count[h.id] || 0;
-    const of = h.kind === "weekly" ? Number(h.weeklyTarget) || 1 : days.filter((d) => !h.created || d >= h.created).length;
-    return { id: h.id, name: h.name || "Habit", n, of, weekly: h.kind === "weekly" };
-  });
-  const wo = habits.find((h) => h.id === "workout" && h.variants);
-  const workoutMix = wo ? wo.variants.map((v) => ({ label: v.label, n: mix[v.key] || 0, target: v.target || 1 })) : [];
-  return { days: days.length, ticks, rest, rows, workoutMix };
-}
 
 // ---------- Writing Desk + Focus Room ----------
 
@@ -315,18 +261,16 @@ export function nextRepeat(x, doneDay = ymd(new Date())) {
 }
 /** Open tasks that are live today (not done, not snoozed). */
 export const openTasks = (todo, t = ymd(new Date())) => todoTasks(todo).filter((x) => x.status !== "done" && !(x.snoozeUntil > t));
-/** Tasks ticked off between two dates (inclusive), for the Sunday Shutdown. */
-export const tasksDone = (todo, from, to) => todoTasks(todo).filter((x) => x.status === "done" && x.doneAt && ymd(new Date(x.doneAt)) >= from && ymd(new Date(x.doneAt)) <= to);
 
 // ---------- The Study's doors: one live figure each ----------
 
 const shortDate = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-/** { ledger, focus, shutdown, larder, desk, training, wardrobe, todo, podcast } -> { v, c } (value, caption) or null. */
+/** { ledger, focus, larder, desk, training, wardrobe, todo, podcast } -> { v, c } (value, caption) or null. */
 export function doorFigures(stores) {
   const t = ymd(new Date());
   const out = {};
-  const { ledger, focus, shutdown, larder, desk, training, wardrobe, todo, podcast, reading } = stores;
+  const { ledger, focus, larder, desk, training, wardrobe, todo, podcast, reading } = stores;
   if (ledger) {
     const daily = activeHabits(ledger).filter((h) => h.kind !== "weekly");
     const done = ledger.get(`days/${t}`)?.done || {};
@@ -336,13 +280,6 @@ export function doorFigures(stores) {
     const t0 = parse(t).getTime();
     const m = focus.list("log/").map((x) => x.value).filter((e) => e.k === "focus" && e.t >= t0).reduce((a, e) => a + (e.m || 0), 0);
     out.focus = { v: m < 60 ? String(m) : fmtMins(m), c: m < 60 ? "min today" : "today" };
-  }
-  if (shutdown) {
-    const last = shutdown.list("shutdowns/").map((x) => x.value).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const isSun = new Date().getDay() === 0;
-    out.shutdown = last?.date === t ? { v: "Done", c: "closed tonight" }
-      : isSun ? { v: "Tonight", c: last ? `last ${shortDate(last.date)}` : "the first one" }
-      : last ? { v: shortDate(last.date), c: "last closed" } : null;
   }
   if (larder) {
     const soon = larder.list("pantry/").filter((x) => x.value.useBy && daysBetween(t, x.value.useBy) <= 3).length;
