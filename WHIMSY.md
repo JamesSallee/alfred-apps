@@ -1,7 +1,7 @@
 # Whimsy: the rules
 
 The Study has small flourishes: the window that follows the clock, doors that open, an inked tick, a marble jar,
-a wax seal, lanterns put out, postcards, a tank that keeps what you've earned. These rules keep them delightful
+a wax seal, a tank that keeps what you've earned. These rules keep them delightful
 for years rather than tiresome in a month. Check every change against them.
 
 The guiding line: **somewhere you want to come back to, and that's easy to be in.**
@@ -14,7 +14,7 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 3. **Rarity keeps it special.** One surprise a day. Weekly and monthly moments stay weekly and monthly. Small
    rewards can repeat; big ones can't.
 4. **Nothing is ever taken away.** Misses are neutral. Nothing wilts, dies, empties or turns red. The tank's
-   keepsakes, the marble jar and the postcards only ever gain (a visiting fish may leave; a plant never does).
+   keepsakes and the marble jar only ever gain (a visiting fish may leave; a plant never does).
 5. **One home in the code.** Switches and sound in `js/whimsy.js`; words and seasons in `js/whimsy-data.js`;
    drawings in `js/fx-*.js`. Rooms call them by name. No room keeps its own copy.
 6. **Rooms differ through a few settings, not their own code.** A ground, an accent, a lettering face, set
@@ -51,8 +51,6 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 | `marbles` | Focus Room | A marble for each focus session today |
 | `desk-paper` | Writing Desk | Ruled cream paper with a red margin |
 | `seal` | Writing Desk | A wax seal when a draft is done or a piece goes out |
-| `lanterns` | Sunday Shutdown | The lanterns go out one by one at the close |
-| `postcards` | Sunday Shutdown | A postcard for each closed week (`js/fx-postcard.js`), from the shutdown records |
 | `chalk` | Larder | Category names on a chalk slate; items unchanged |
 | `hangers` | Wardrobe | The rail sways as you scroll |
-| `sound` | Ledger, Focus, Desk, Shutdown | A bell, a marble, a seal, a breath. Off by default |
+| `sound` | Ledger, Focus, Desk | A bell, a marble, a seal. Off by default |

@@ -34,7 +34,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | --- | --- | --- | --- |
 | `ledger` | Daily Ledger | the room; `phone-log` (signals); Clubhouse and Focus/Training joins | read; write only when James asks |
 | `focus` | Focus Room | the room, the console | read |
-| `shutdown` | Sunday Shutdown | the room; Alfred (`plans/*`) | read; write `plans/<Monday>` after booking meetings |
+| `shutdown` | Sunday Shutdown (room retired) | Alfred (`plans/*`); history only otherwise | read; write `plans/<Monday>` after booking meetings |
 | `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
 | `training` | Training Room | the room; `peloton` function | read |
@@ -76,15 +76,18 @@ What actually happened. The record Alfred reads before saying anything slips. Mi
 
 **Alfred:** read to see real focus and writing time. Point James to the room when a long block starts.
 
-### `shutdown`: Sunday Shutdown
+### `shutdown`: Sunday Shutdown (room retired 7 Dec 2026, PR #__PR__)
+
+The room is gone; the app stays because Alfred's weekly plans live here. It is listed in `DATA_APPS` by hand
+(`js/registry.js`) so Export backup keeps it.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `shutdowns/<date>` | `{ date, well, drained, grateful, letgo, worries, matters, word, note, todos, figures, sitMode, sitSecs, work, savedAt }` | The weekly review. `work` is `planned \| none \| profile \| waiting` only: the Load Profile text is never saved. |
-| `plans/<Monday>` | `{ week, focusPlan, plannedAt, by: "alfred", blocks, afterHours?, meetingsOnly? }` | The week's work meetings as Alfred booked them. `blocks`: `[{ day, id, start, end, overflow }]`, 24-hour times. Times and topic letters only. |
-| `parked/current` | `{ items, updatedAt }` | Worries parked for next time. |
+| `plans/<Monday>` | `{ week, focusPlan, plannedAt, by: "alfred", blocks, afterHours?, meetingsOnly? }` | **Live.** The week's work meetings as Alfred booked them, read by the console and the Study (`js/study.js` `weekPlan`). `blocks`: `[{ day, id, start, end, overflow }]`, 24-hour times. Times and topic letters only. |
+| `shutdowns/<date>` | `{ date, well, drained, grateful, letgo, worries, matters, word, note, todos, figures, sitMode, sitSecs, work, savedAt }` | **History, read-only.** The old weekly reviews. Nothing writes them any more; never edit or delete. |
+| `parked/current` | `{ items, updatedAt }` | **History, read-only.** Worries parked by the old room. |
 
-**Alfred:** read the latest shutdown before the Sunday plan (word, wins, worries, carry-overs). Write `plans/<Monday>` only once that week's meetings are confirmed on the calendar (alfred-load-profile skill). Never save a proposed week.
+**Alfred:** write `plans/<Monday>` only once that week's meetings are confirmed on the calendar (alfred-load-profile skill). Never save a proposed week. Don't read `shutdowns/*` for the Sunday plan and don't point James to the room: do the week's look back from the Ledger, Training, Focus and the calendar, and ask for the Work Load Profile in the chat.
 
 ### `larder`: the Larder (shared with the household)
 

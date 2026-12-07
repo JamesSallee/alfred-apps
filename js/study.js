@@ -8,7 +8,7 @@ import { esc } from "./ui.js";
 // ---------- Today's note ----------
 // Rule fields in study/notes:
 //   days: [0-6] weekdays (0 = Sunday) · dom: day of month · publish: "this" | "next"
-//   (only in weeks whose Wednesday, this week's or next, is a publish day) · text: may use {shutdown}
+//   (only in weeks whose Wednesday, this week's or next, is a publish day) · text
 
 function isPublishWed(wed, cfg) {
   if (!cfg || !cfg.from) return false;
@@ -37,10 +37,9 @@ export function todaysNote({ study, desk, wardrobe, todo }, now = new Date()) {
   const wed = new Date(today0); wed.setDate(today0.getDate() + (3 - day));
   const nextWed = new Date(wed); nextWed.setDate(wed.getDate() + 7);
   const pub = { this: isPublishWed(wed, N.publish), next: isPublishWed(nextWed, N.publish) };
-  const link = '<a href="shutdown.html">Sunday Shutdown</a>';
   const notes = (N.rules || []).filter((r) =>
     (!r.days || r.days.includes(day)) && (r.dom == null || r.dom === date) && (!r.publish || pub[r.publish]))
-    .map((r) => esc(r.text).replace("{shutdown}", link));
+    .map((r) => esc(r.text).replace("{shutdown}", "Sunday plan"));
   const t = ymd(today0);
   notes.push(...deskNotes(desk, t, day), ...wardrobeNotes(wardrobe, t, day), ...todoNotes(todo, t));
   if (!notes.length) notes.push(esc(N.fallback || (N.rules ? "Nothing pressing today." : "Sign in to see today's note.")));

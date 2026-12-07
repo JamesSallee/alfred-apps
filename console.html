@@ -921,7 +921,7 @@ function renderOutside() {
 // ---------- the rooms ----------
 const BAR = [...ROOMS].sort((a, b) => ((CONSOLE_ORDER.indexOf(a.id) + 1) || 99) - ((CONSOLE_ORDER.indexOf(b.id) + 1) || 99));
 function renderRooms() {
-  const active = run.running ? "focus" : now().getDay() === 0 ? "shutdown" : "ledger";
+  const active = run.running ? "focus" : "ledger";
   $("#rooms").style.gridTemplateColumns = `repeat(${BAR.length},minmax(0,1fr))`;
   $("#rooms").innerHTML = BAR.map(({ id, short, href }) => `<a class="room${id === active ? " active" : ""}" href="${href}">${iconSvg(id)}<span>${short}</span></a>`).join("");
 }

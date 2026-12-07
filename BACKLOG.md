@@ -25,7 +25,7 @@ When a brief merges, move it to **Done** with the PR number and add the "For Alf
 ## Open
 
 ### Retire the Sunday Shutdown room
-- Status: approved (7 Dec 2026, by James)
+- Status: building (PR #__PR__). James's answers, 7 Dec: leave `plans/*` in `shutdown`; delete `shutdown.html` outright; keep nothing (postcards and week-in-figures go).
 - Why: the weekly close-out isn't earning its place. By Sunday evening James has already had a restful weekend, so
   "take a breath" doesn't land, and his answers rarely changed the week that followed. The room also sat between
   James and Alfred: a Work Load Profile typed into it never reached Alfred, because the room deliberately doesn't
