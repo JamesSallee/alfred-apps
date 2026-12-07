@@ -132,6 +132,9 @@ details.place[open]>.group{margin-top:10px}
 .keep.gone{color:#b3261e}
 .tidybar{position:sticky;bottom:calc(124px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:8px;background:var(--bg);border-radius:14px}
 .soon-row span{font-size:12px;font-weight:700;color:var(--brass-ink)}
+.still-row{display:flex;align-items:center;gap:6px}
+.still-row .soon-row{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:0}
+.still-row .chip{flex:none}
 /* receipt review */
 .rc{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .rc h3{margin:8px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -327,6 +330,7 @@ import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { homeFor } from "./js/registry.js";
 import { openStore, supabase, currentUser } from "./js/sync.js";
+import { shelfLife, moreDays } from "./js/shelf.js";
 
 // Shared with the household (sync.js knows "larder" is a shared app).
 const store = openStore("larder");
@@ -385,12 +389,19 @@ const daysFor = (a) => a === "Produce" ? 5 : a === "Meat & fish" ? 3 : a === "Da
 // The pantry sorts by its own logic: aisle moves on the shopping list don't change it.
 // It guesses fridge, cupboard or freezer from the name, and remembers when someone moves a thing (shared, key "places").
 const placeMemory = () => store.get("places")?.places || {};
-const whereOf = (name) => placeMemory()[nameKey(name)] || placeFor(guessAisle(name));
-const keepsDays = (name) => whereOf(name) === "freezer" ? null : daysFor(guessAisle(name));
+// How long things keep, and where they usually live, come from the shelf-life table (js/shelf.js) first,
+// then the aisle guess for anything the table doesn't know.
+const defaultPlace = (name) => shelfLife(name)?.where || placeFor(guessAisle(name));
+const whereOf = (name) => placeMemory()[nameKey(name)] || defaultPlace(name);
+const keepsDays = (name) => {
+  if (whereOf(name) === "freezer") return null;
+  const s = shelfLife(name);
+  return s ? s.days : daysFor(guessAisle(name));
+};
 function rememberPlace(name, where) {
   const key = nameKey(name); if (!key || placeMemory()[key] === where) return;
   const mem = { ...placeMemory() };
-  if (where === placeFor(guessAisle(name))) delete mem[key]; else mem[key] = where;
+  if (where === defaultPlace(name)) delete mem[key]; else mem[key] = where;
   store.set("places", { places: mem });
 }
 const DESCRIBERS = new Set(["baby", "fresh", "frozen", "dried", "large", "small", "medium", "ripe", "organic", "free", "range", "whole", "chopped", "sliced", "raw", "cooked", "plain", "natural", "big", "tin", "tinned", "can", "canned", "pack", "bag", "fillet", "breast", "thigh"]);
@@ -901,6 +912,7 @@ const CUPBOARD_TYPES = [
 ];
 const TYPE_ORDER = ["Produce", "Meat & fish", "Dairy & eggs", "Bakery", ...CUPBOARD_TYPES.map(([t]) => t), "Frozen", "Drinks", "Household", "Everything else"];
 function foodType(name) {
+  const t = shelfLife(name)?.type; if (t) return t;
   if (/\b(frozen|ice cream)/i.test(name)) return "Frozen";
   const a = guessAisle(name);
   if (a === "Cupboard" || a === "Other") return (CUPBOARD_TYPES.find(([, re]) => re.test(name)) || ["Everything else"])[0];
@@ -921,16 +933,24 @@ function sortPantry(list) {
 function keepLabel(p) {
   if (!p.useBy) return "";
   const d = daysUntil(p.useBy);
-  const text = d < 0 ? "past its date" : d === 0 ? "today" : d === 1 ? "tomorrow" : d + " days";
+  const text = d < 0 ? "still here?" : d === 0 ? "today" : d === 1 ? "tomorrow" : d + " days";
   return `<span class="keep ${d < 0 ? "gone" : d <= 2 ? "soon" : ""}">${text}</span>`;
 }
 function renderPantry() {
   const ps = pantry();
-  const soon = ps.filter((p) => p.useBy && daysUntil(p.useBy) <= 3).sort((a, b) => a.useBy < b.useBy ? -1 : 1);
+  const dated = ps.filter((p) => p.useBy).sort((a, b) => a.useBy < b.useBy ? -1 : 1);
+  const past = dated.filter((p) => daysUntil(p.useBy) < 0);
+  const soon = dated.filter((p) => { const d = daysUntil(p.useBy); return d >= 0 && d <= 3; });
   let html = "";
+  // Past its date: ask rather than nag. Used up clears it; Still good gives it a few more days.
+  if (past.length && !tidying) html += `<div class="note still"><span class="label">Still here?</span>${past.map((p) => {
+    const d = -daysUntil(p.useBy);
+    return `<div class="still-row"><button type="button" class="soon-row" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><span>${d === 1 ? "since yesterday" : d + " days past"}</span></button>
+      <button class="chip" type="button" data-used="${esc(p.id)}">Used up</button><button class="chip" type="button" data-good="${esc(p.id)}">Still good</button></div>`;
+  }).join("")}</div>`;
   if (soon.length && !tidying) html += `<div class="note"><span class="label">Use it before it turns</span>${soon.map((p) => {
     const d = daysUntil(p.useBy);
-    return `<button type="button" class="soon-row" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><span>${d < 0 ? "past its date" : d === 0 ? "today" : d === 1 ? "tomorrow" : d + " days"}</span></button>`;
+    return `<button type="button" class="soon-row" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><span>${d === 0 ? "today" : d === 1 ? "tomorrow" : d + " days"}</span></button>`;
   }).join("")}</div>`;
   if (ps.length) html += `<div class="ptools">
       <div class="chips" role="group" aria-label="Sort the pantry">${Object.entries(SORTS).map(([k, v]) =>
@@ -976,6 +996,14 @@ $("add-pantry").addEventListener("submit", (e) => {
   $("add-pantry-name").value = ""; $("add-pantry-name").focus();
 });
 $("pantry-body").addEventListener("click", (e) => {
+  const u = e.target.closest("[data-used],[data-good]");
+  if (u) {
+    const p = pantry().find((x) => x.id === (u.dataset.used || u.dataset.good)); if (!p) return;
+    const k = "pantry/" + p.id;
+    if (u.dataset.used) undoable(`${p.name}: used up.`, [k], () => store.remove(k));
+    else undoable(`${p.name}: still good.`, [k], () => store.set(k, { ...strip(p), useBy: addDays(moreDays(p.name)), auto: false }));
+    return renderPantry();
+  }
   const t = e.target.closest("[data-psort],[data-tidy],[data-pick],[data-clear]");
   if (t?.dataset.psort) { pantrySort = t.dataset.psort; savePref("pantrySort", pantrySort); return renderPantry(); }
   if (t?.hasAttribute("data-tidy")) { tidying = !tidying; tidyPicked = new Set(); return renderPantry(); }
