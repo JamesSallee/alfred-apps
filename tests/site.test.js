@@ -44,3 +44,8 @@ test("every page loads the shared stylesheet before its own styles", () => {
     assert.ok(link > 0 && link < style, `${p} should link css/base.css just before its <style>`);
   }
 });
+
+test("DATA.md has a section for every app the pages keep (the contract with Alfred; see CLAUDE.md)", () => {
+  const data = read("DATA.md");
+  for (const app of DATA_APPS) assert.ok(data.includes("### `" + app + "`"), `DATA.md has no section for "${app}": add one in this PR`);
+});

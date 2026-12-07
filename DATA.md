@@ -1,0 +1,239 @@
+# DATA.md: what the rooms keep, and what Alfred does with it
+
+The single source of truth for every row in Supabase (project **alfred**, table `app_data`, one row per item,
+keyed by `app` + `key`, value in `value` as JSON). Two readers depend on it:
+
+- **Claude Code (building the rooms).** Any change that adds, renames, removes or changes the meaning of an app,
+  a key or a field updates this file in the same pull request, and adds a "For Alfred" line to [CHANGES.md](CHANGES.md).
+  See [CLAUDE.md](CLAUDE.md).
+- **Alfred (the planning assistant).** Reads this file to know why a key exists, who writes it, and what he may do
+  with it. The **Alfred** column is his standing permission; when it says "read only", he never writes.
+
+Built on 7 Dec 2026 from the code, the edge functions and a count of live keys (field names only, no values).
+Anything marked **(unknown)** couldn't be confirmed from either; fix it here when someone knows.
+
+This repo is public: never put a name, email, id, token or any personal value in this file. Field names and shapes only.
+
+## Conventions
+
+- **Rows.** `user_id` (owner), `app`, `key`, `value` (jsonb), `deleted` (soft delete so other devices hear about it),
+  `updated_at` (set by the server). Primary key `(user_id, app, key)`. Schema in `supabase/schema.sql`.
+- **Reading.** Always filter `deleted = false`. A row whose `value` is `null` is a tombstone (the Larder's way of deleting).
+- **Writing from SQL** (Alfred's route): copy `user_id` from an existing row of the same app; never invent one.
+  Check for an open duplicate first. Never write the `notion` app or the `island` schema by hand.
+- **Dates** are `YYYY-MM-DD` in New York time. `created` / `savedAt` style fields are epoch milliseconds unless noted.
+- **Shared apps** (`SHARED_APPS` in `js/sync.js`): `larder` and `clubhouse`. A household member reads and writes the
+  owner's rows of those apps only. Everything else is private to the owner.
+- **Backup.** Every app in `DATA_APPS` (`js/registry.js`: the rooms plus `study` and `wend`) goes into Export backup and
+  the Sunday Notion backup.
+
+## Who writes what (at a glance)
+
+| App | Room / owner | Written by | Alfred may |
+| --- | --- | --- | --- |
+| `ledger` | Daily Ledger | the room; `phone-log` (signals); Clubhouse and Focus/Training joins | read; write only when James asks |
+| `focus` | Focus Room | the room, the console | read |
+| `shutdown` | Sunday Shutdown | the room; Alfred (`plans/*`) | read; write `plans/<Monday>` after booking meetings |
+| `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
+| `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
+| `training` | Training Room | the room; `peloton` function | read |
+| `todo` | Errand Book | the room; Alfred; `alfred-gtasks` | read and write (source of truth for to-dos) |
+| `podcast` | Recording Booth | the room | read |
+| `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
+| `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
+| `clubhouse` | Good Girl Clubhouse (shared) | the room (both people) | read |
+| `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
+| `study` | Alfred's Study | the room | read |
+| `wend` | Isle of Wend | database trigger from the `island` schema | read |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks` | read and write (see below) |
+| `phone` | Phone helper token | set up once | never touch |
+| `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
+
+## The apps, key by key
+
+### `ledger`: the Daily Ledger
+What actually happened. The record Alfred reads before saying anything slips. Missing entries are not misses.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `habits/<id>` | `{ name, kind, minutes, points, weeklyTarget, order, active, note, variants, bonus, bonusAt, created }` | The habit list. Ids are readable (`habits/write`, `habits/workout`, `habits/bed-by-11`, `habits/mara-games`). |
+| `days/<date>` | `{ done, rest, jobs, cal }` | One day's ticks. `done`: habit ticks. `rest`: a rest day. `jobs`: `{ "e:<event id>": { pts, tasks } }` errand points from calendar blocks. `cal`: `{ <event id>: skip \| later \| done }`. Also `desk`, `dismissed` from the calendar join (`js/calendar.js`). |
+| `weeks/<Monday>` | `{ frozen, light, phone }` | `frozen`: the week's points and money once closed. `light`: a light week (smaller targets). `phone`: screen time James typed in (his figure always wins over `signals`). |
+| `signals/<date>` | `{ bed, beds, screenMin }` | From `phone-log`: when the phone went on the bedside charger (evidence for "Bed by 11"; never ticks anything) and the night's screen minutes. "The night of": before noon belongs to the evening before. No row = unknown, not a miss. |
+| `settings/main` | `{ bank, money, streakMode, calHidden? }` | Points bank, fun-money settings (`js/money.js`). |
+| `store/<id>` | `{ name, kind, price, extraPrice, gateAny, note, url }` | The fun-money store (e.g. PS and TV hours; both locked until two habits are ticked). |
+| `spends/<id>` | `{ at, day, dollars, itemId, kind, name }` | What was spent in the store. |
+
+**Alfred:** read for "End of day", the Sunday follow-through review and before claiming a pattern. Write only when James asks. Errands never count towards the PS/TV unlock.
+
+### `focus`: the Focus Room
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `log/<epoch ms>` | `{ t, m, k, label, piece? }` | A finished session: start time, minutes, kind, label. A Writing session carries `piece` (the Desk piece) and ticks the Ledger's Write habit once (`ticked/<t>` mark stops a re-tick). |
+| `settings` | timer, sound and alert settings (`plan`, `labels`, `levels`, `alert*`, ...) | Device-facing preferences. |
+
+**Alfred:** read to see real focus and writing time. Point James to the room when a long block starts.
+
+### `shutdown`: Sunday Shutdown
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `shutdowns/<date>` | `{ date, well, drained, grateful, letgo, worries, matters, word, note, todos, figures, sitMode, sitSecs, work, savedAt }` | The weekly review. `work` is `planned \| none \| profile \| waiting` only: the Load Profile text is never saved. |
+| `plans/<Monday>` | `{ week, focusPlan, plannedAt, by: "alfred", blocks, afterHours?, meetingsOnly? }` | The week's work meetings as Alfred booked them. `blocks`: `[{ day, id, start, end, overflow }]`, 24-hour times. Times and topic letters only. |
+| `parked/current` | `{ items, updatedAt }` | Worries parked for next time. |
+
+**Alfred:** read the latest shutdown before the Sunday plan (word, wins, worries, carry-overs). Write `plans/<Monday>` only once that week's meetings are confirmed on the calendar (alfred-load-profile skill). Never save a proposed week.
+
+### `larder`: the Larder (shared with the household)
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `items/<uuid>` | `{ name, list, done, doneAt, by, via?, tickedVia?, meal, aisle, qty, order, pantryId, created }` | Shopping-list lines. `list` is a list id from `lists` ("weekly" = Weekly shop). `by` is an initial (Alfred uses "A"). `via: "voice"` from Google Tasks, `"receipt"` from a receipt photo. |
+| `lists` | `{ lists: [...] }` | The lists. Only lists with `pantry: true` (Weekly shop by default) stock the pantry when ticked. |
+| `pantry/<uuid>` | `{ name, where, added, useBy, by, via, auto }` | What's in the house. `where`: fridge \| cupboard \| freezer. |
+| `recipes/<uuid>` | `{ title, url, site, image, servings, minutes, protein_g, ingredients, steps, tags, fav, notes, made, savedBy, created }` | The cookbook. |
+| `suggestions/latest`, `suggestions/web` | `{ kind, at, by, note, meals \| recipes, cost }` | The last Claude meal ideas / web recipes. |
+| `categories` | `{ categories: [{ name, base }] }` | Household aisle categories; `base` is the built-in aisle it grew from. Items' `aisle` holds a category name. |
+| `aisles` | `{ aisles: { <normalised name>: aisle } }` | Remembered aisle moves. Use these when adding an item. |
+| `places` | `{ places: { <normalised name>: fridge \| cupboard \| freezer } }` | Remembered pantry moves. |
+| `settings` | `{ rules }` | House rules (tastes, goals, dislikes) for Claude's meal ideas. |
+
+**Alfred:** read for meal planning and shopping trips. Shared with another person: write only when James asks, check the
+same list for an open duplicate first (normalised name, ignoring parentheses), and delete by tombstone (`value = null`).
+Receipt prices are read but not stored (pending James).
+
+### `desk`: the Writing Desk
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `pieces/<id>` | `{ title, series, stage, publish, due, draft, link, notes, gather, gathers, banked, track, from, auto, created }` | Posts, ideas (stage Idea) and podcast link scripts. Ids are readable (`p-…` posts, `i-…` ideas). The ILKWIM schedule lives here and copies one way to Notion. |
+| `settings` | `{ checklist, remedies, tips }` | Stage checklist and stuck-remedies. |
+
+**Alfred:** read every Sunday for posts due. Change posts, dates and walks here (never in Notion), after James approves.
+
+### `training`: the Training Room
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `workouts/<peloton id>` | `{ id, class_id, title, instructor, discipline, start, minutes, class_minutes, moves, muscles, hr, ride }` | Written by the `peloton` function (last 14 days; cardio only for spin). |
+| `log/<workout id>` | `{ moves, skipped, saved_at }` | The weights James lifted per move and tier. |
+| `ticked/<workout id>` | `{ at, day }` | Marks that a class ticked the Ledger, so an untick sticks. |
+| `sync/last` | `{ ran_at, added, more, debug }` | Last Peloton fetch. |
+| `peloton/probe` | `{ ran_at, workouts, steps, sample_segments_shape }` | Original API test. (unknown whether still used) |
+| `settings` | `{ kit }` | Dumbbells owned. (no row yet) |
+
+**Alfred:** read before placing workouts: which happened and the strength/cardio/yoga balance (4/2/1). Mention any muscle region under 15%.
+
+### `todo`: the Errand Book
+Source of truth for personal to-dos.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+
+**Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
+
+### `podcast`: the Recording Booth
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece` | No rows yet; shape from `podcast.html` and README. |
+| `tracks/<id>` | `{ title, artist, source, licence, version, notes, found, created }` | Licence log; `found: true` = still in the crate. |
+| `settings` | `{ checklists, paid }` | (no row yet) |
+
+**Alfred:** read when a podcast block is due.
+
+### `reading`: the Reading Room
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt }` | `kind` read \| curio. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
+| `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded }` | Drawers and attic rule (60 days). |
+
+**Alfred:** suggest at most two reads in the Sunday plan text and one From-the-feed pick. Gift ideas come from Wants & gifts. Never counts as to-dos.
+
+### `people`: the Address book (inside the Reading Room)
+Names, routes and dates only. **Never message text, never phone numbers.**
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `days/<date>` | `{ <name>: { whatsapp, group, sms, calls, callSecs, missed, last } }` | From `people-log` (the phone sends notification titles only). |
+| `persons/<id>` | `{ name, aliases, status, notes, from, added }` | `status` Person \| Business \| Ignore. |
+| `mailcal/<date>` | `{ <name>: ... }` | Contact from mail and calendar. (shape unknown in detail) |
+| `emailmap` | `{ <address>: <name> }` | Joins addresses to people. |
+| `settings` | `{ exclude, instagramAt, instagramMe }` | `exclude`: never logged. |
+| `token` | `{ hash }` | SHA-256 of the phone's token. Never touch. |
+
+**Alfred:** read the last 7 days at the Sunday plan and update Last in touch on the Keep in touch page. Never ask James whether he got in touch.
+
+### `clubhouse`: the Good Girl Clubhouse (shared with the household)
+Mara's training. Keys from `clubhouse.html` / `js/clubhouse.js`; no rows yet at the time of writing.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `ticks/<date>/<slot>` | who ticked a slot (breakfast, walk, after dinner) | |
+| `reps/<id>` | a 10-rep counter session | |
+| `log/<id>` | a walk log entry (scale and phases in `js/mara.js`) | |
+| `post/<id>` | the post's usual time | |
+| `days/<date>`, `ledgered/<date>` | day record; marks James's first tick already sent to the Ledger's `mara-games` habit | |
+| `settings` | house rules, phase | |
+
+**Alfred:** read for Mara's monthly review. Write only when James asks.
+
+### `wardrobe`: the Wardrobe
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `pieces/<id>` | `{ name, category, colour, pattern, fabric, formality, styles, seasons, size, care, verdict, fitCheck, wears, pairs_with, photo, notes, no, ... }` | The rail. Photos in the private `wardrobe` Storage bucket, not here. |
+| `outfits/<date>` | `{ outfits, style, level, note, at, cost, cap, spent }` | Claude's outfit suggestions. |
+| `looks/<id>` | saved dressing-board looks | |
+| `occasions/<id>` | `{ label, kind, date, end, level, levels, note, plan, planned, packed }` | Events and packing. Dress level only; work stays out. |
+| `tailoring/<id>` | `{ pieceId, alteration, cost, status, created }` | |
+| `buy/<id>` | `{ item, why, priority, budget, when, where, link, found, done, created }` | The buying plan. Clothing wishes go here. |
+| `measures/<date>` | `{ chest, waist, hips, inseam, neck, sleeve, weight }` | Monthly measurements. |
+| `fit`, `style` | latest fit summary / style brief from Claude | |
+| `errands` | `{ <tailoring id>: <todo task id> }` | Joins tailoring jobs to Errand Book tasks. |
+| `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote }` | |
+
+**Alfred:** check occasions when an event or trip is coming; nudge packing and tailoring pick-ups.
+
+### `study`: Alfred's Study
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `notes` | `{ name, rules, fallback, publish }` | Today's note and greeting (`js/study.js`). |
+| `whimsy` | `{ doors, ... }` | Touches switches (WHIMSY.md). |
+
+### `wend`: the Isle of Wend
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `years/<NNNN>` | `{ year, title, era, date, body, dispatch, historian, places, state, weather, omens }` | Read-only copies of the island's chronicle, made by a trigger in `supabase/wend.sql`. Change the island through its own page and the `island` schema, never these rows. |
+
+**Alfred:** read for the morning note's daily "Washed up from Wend" line.
+
+### `alfred`: Alfred's own rows
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days. |
+| `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error }` | The morning note; `alfred-mail` sends it and writes `sentAt`. |
+| `calendar/<date>` | `{ day, events: [{ id, rid, title, start, end, allDay, alfred }], at }` | James's own primary-calendar events, yesterday to two weeks ahead, written every 5 minutes by `alfred-gtasks`. Days older than 14 are cleared. |
+| `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. |
+| `watch/token` | `{ hash, created }` | Never touch. |
+
+**Alfred:** writes `followups/*` and `outbox/*`. Reads `calendar/*` and `gtasks/state` only.
+
+### `phone`, `notion`: plumbing (never touch)
+
+- `phone` / `token`: SHA-256 of the phone helpers' token (`phone-log`).
+- `notion` / `todo/<id>`, `desk/<id>` (`{ pageId }`) and `state`: `alfred-notion`'s bookkeeping for the one-way copies and the weekly backup.
+
+## Outside `app_data`
+
+- `island` schema (`supabase/wend.sql`): the Isle of Wend's world, chronicle and omens.
+- `household_members`, `allowed_users`, `signup_passes` (`supabase/larder.sql`, `supabase/allow-list.sql`): who can get in.
+- `ai_usage` (`supabase/larder.sql`): every paid Claude call and the monthly cap.
+- Storage bucket `wardrobe`: piece thumbnails.
+- Reading Room offline copies live in each device's Cache Storage, never in Supabase.
