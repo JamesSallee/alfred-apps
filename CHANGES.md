@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-07 · PR #__PR__ · Sunday Shutdown retired
+## 2026-12-07 · PR #99 · Sunday Shutdown retired
 - For Alfred: the Sunday Shutdown room is gone. Stop reading `shutdowns/<latest>` before the Sunday plan and stop
   pointing James to the room. Ask for the Work Load Profile in the chat, and do the week's look back yourself from
   the Ledger, Training, Focus and the calendar. Keep writing `plans/<Monday>` in the `shutdown` app exactly as now:

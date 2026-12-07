@@ -76,7 +76,7 @@ What actually happened. The record Alfred reads before saying anything slips. Mi
 
 **Alfred:** read to see real focus and writing time. Point James to the room when a long block starts.
 
-### `shutdown`: Sunday Shutdown (room retired 7 Dec 2026, PR #__PR__)
+### `shutdown`: Sunday Shutdown (room retired 7 Dec 2026, PR #99)
 
 The room is gone; the app stays because Alfred's weekly plans live here. It is listed in `DATA_APPS` by hand
 (`js/registry.js`) so Export backup keeps it.
