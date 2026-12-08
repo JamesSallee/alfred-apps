@@ -197,6 +197,12 @@ nav.tabs svg{width:22px;height:22px}
 .hero .init{font-family:var(--display);font-size:40px;color:var(--muted)}
 .hero .expand{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .hero .expand svg{width:18px;height:18px}
+.round-hero{height:clamp(200px, 40vh, 440px)}
+.fitrow{display:flex;flex-direction:column;gap:6px}
+.round-card{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.round-card .row{justify-content:space-between}
+.round-card .bar{display:block;height:6px;border-radius:999px;background:color-mix(in srgb, var(--brass) 25%, transparent);overflow:hidden}
+.round-card .bar i{display:block;height:100%;background:var(--brass)}
 .note-outfit{border-color:var(--brass)}
 .note-outfit .small-strip .piece{width:64px}
 /* the full-screen viewer */
@@ -303,6 +309,7 @@ nav.tabs svg{width:22px;height:22px}
       <button class="btn" type="button" id="add-hand">+ Add by hand</button>
     </div>
     <span class="small muted">Pick several photos at once to catalogue a drawer in one go. Alfred tags each one for about 1¢.</span>
+    <div id="round-bar"></div>
     <div id="tag-progress"></div>
     <label class="sr" for="rail-search">Search the rail</label>
     <input type="search" id="rail-search" placeholder="Search: navy, linen, wool, or a number like 47">
@@ -1350,6 +1357,7 @@ function railShown(all = pieces()) {
 }
 function renderRail() {
   renderTagBar();
+  renderRoundBar();
   const all = pieces();
   $("rail-count").textContent = all.length ? `The Wardrobe · ${plural(all.length, "piece", "pieces")}` : "The Wardrobe";
   $("rail-filters").innerHTML = Object.keys(FILTERS).map((f) => {
@@ -1409,6 +1417,144 @@ $("rail-cats").addEventListener("click", (e) => { const b = e.target.closest("[d
 $("rail-styles").addEventListener("click", (e) => { const b = e.target.closest("[data-s]"); if (b) { railStyle = b.dataset.s; render(); } });
 $("rail-search").addEventListener("input", (e) => { railQ = e.target.value; render(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("#rail-body [data-open], #style-panel [data-open], #kit [data-open], #occ-body [data-open], #fit-advice [data-open], #fit-trend [data-open], #looks [data-open]"); if (b) pieceSheet(b.dataset.open); });
+
+// ---------- photo round ----------
+// A walk along the rail retaking every photo, one piece at a time, over as many sittings as it takes.
+// settings.photoRound = { started, cat, skipped: [ids], finished? }. A piece is done once its photo is newer than
+// `started` (photo is the time the photo was taken), so nothing new is stored on the pieces themselves.
+// Pieces at the tailor sit the round out and come back when collected; skipped ones come round again at the end.
+const round = () => settings().photoRound || null;
+const roundActive = () => !!(round() && !round().finished);
+const atTailor = (id) => tailoring().some((x) => x.pieceId === id && x.status === "At the tailor");
+const inRound = (p) => !["Retire", "Donate"].includes(p.verdict) && !p.tagging;
+const roundDone = (p, r = round()) => !!(r && p.photo && p.photo >= r.started);
+const byNumber = (a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || (Number(a.no) || 1e9) - (Number(b.no) || 1e9) || a.id.localeCompare(b.id);
+function roundState(r = round()) {
+  const all = pieces().filter(inRound);
+  const scope = all.filter((p) => !r?.cat || r.cat === "All" || p.category === r.cat);
+  const done = scope.filter((p) => roundDone(p, r));
+  const left = scope.filter((p) => !roundDone(p, r)).sort(byNumber);
+  const tailor = left.filter((p) => atTailor(p.id));
+  const sk = r?.skipped || [], skipped = new Set(sk);
+  const fresh = left.filter((p) => !atTailor(p.id) && !skipped.has(p.id));
+  const again = left.filter((p) => !atTailor(p.id) && skipped.has(p.id)).sort((a, b) => sk.indexOf(a.id) - sk.indexOf(b.id));
+  return { scope, done, left, tailor, fresh, again, next: fresh[0] || null };
+}
+/** What the round's fit checks found, for the buying plan. */
+function fitTally(r) {
+  const since = ymd(new Date(r.started));
+  const checked = pieces().filter((p) => p.fitCheck?.via === "photo round" && p.fitCheck.date >= since);
+  if (!checked.length) return "";
+  const n = (v) => checked.filter((p) => p.verdict === v).length;
+  const parts = [["Fits", "still fit"], ["Tailor", "need the tailor"], ["Too big", "too big"], ["Too small", "too small"]]
+    .map(([v, w]) => [n(v), w]).filter(([k]) => k).map(([k, w]) => `${k} ${w}`);
+  return `<div class="card pad"><span class="small"><b>Fit, as you went:</b> ${esc(parts.join(", "))}. The buying plan works from these.</span></div>`;
+}
+function setRound(patch) { setSettings({ photoRound: { ...(round() || {}), ...patch } }); }
+
+function renderRoundBar() {
+  const box = $("round-bar"); if (!box) return;
+  if (!roundActive()) { box.innerHTML = pieces().some(inRound) ? `<button class="chip dash" type="button" id="round-new">Retake the photos: start a photo round</button>` : ""; }
+  else {
+    const s = roundState(), r = round();
+    box.innerHTML = `<button class="note round-card" type="button" id="round-go">
+      <span class="row"><b>Photo round${r.cat && r.cat !== "All" ? `: ${esc(r.cat)}` : ""}</b><span class="small">${s.done.length} of ${s.scope.length} done →</span></span>
+      <span class="bar" aria-hidden="true"><i style="width:${s.scope.length ? Math.round(100 * s.done.length / s.scope.length) : 0}%"></i></span></button>`;
+  }
+  box.querySelector("#round-new")?.addEventListener("click", roundStart);
+  box.querySelector("#round-go")?.addEventListener("click", roundSheet);
+}
+
+/** Pick the scope: the whole rail, or one kind at a time so it can go drawer by drawer. */
+function roundStart() {
+  const all = pieces().filter(inRound);
+  const cats = CATEGORIES.filter((c) => all.some((p) => p.category === c));
+  openSheet(`<h2>A photo round</h2>
+    <p class="small muted">One piece at a time: Alfred shows you the old photo, you take a new one, and he moves on. Numbers, tags, wears and looks stay as they are. Stop whenever you like; the round keeps your place.</p>
+    <div class="card pad"><span class="small"><b>For photos that match:</b> hang each piece on the same door or hook, plain wall behind, daylight from the side, the whole piece in the frame. Fold knitwear and lay shoes on the floor in the same spot.</span></div>
+    <span class="small muted">Which pieces?</span>
+    <div class="chips">${[["All", "The whole rail", all.length], ...cats.map((c) => [c, c, all.filter((p) => p.category === c).length])]
+      .map(([id, label, n]) => `<button class="chip" type="button" data-rc="${esc(id)}">${esc(label)} <span class="muted" style="color:inherit;opacity:.7">${n}</span></button>`).join("")}</div>
+    <div class="foot"><button class="btn ghost" type="button" id="rs-cancel">Not now</button></div>`, (panel) => {
+    panel.querySelector("#rs-cancel").onclick = closeSheet;
+    panel.querySelectorAll("[data-rc]").forEach((b) => (b.onclick = () => {
+      setSettings({ photoRound: { started: Date.now(), cat: b.dataset.rc, skipped: [] } });
+      roundSheet();
+    }));
+  });
+}
+
+/** The round itself: one piece, its old photo, a camera button and the ways out. Redrawn for each piece. */
+function roundSheet() {
+  const r = round(); if (!r) return;
+  const s = roundState(r);
+  const p = s.next || s.again[0] || null;
+  const tally = `${s.done.length} of ${s.scope.length} done`;
+  if (!p) {
+    const waiting = s.tailor.length ? `<p class="small">${plural(s.tailor.length, "piece is", "pieces are")} at the tailor: ${esc(s.tailor.map((x) => (x.no ? `No. ${x.no} ` : "") + x.name).join(", "))}. They'll be offered when you collect them.</p>` : "";
+    openSheet(`<h2>${s.left.length ? "That's all for now" : "Round finished"}</h2>
+      <p class="voice">${s.left.length ? `${tally}.` : `${plural(s.done.length, "new photo", "new photos")}. The rail looks the part.`}</p>${waiting}${fitTally(r)}
+      <div class="foot"><button class="btn primary" type="button" id="rd-close">Done</button></div>`, (panel) => {
+      panel.querySelector("#rd-close").onclick = () => { if (!s.left.length) setRound({ finished: today() }); closeSheet(); };
+    });
+    return;
+  }
+  const second = !s.next;
+  openSheet(`<span class="eyebrow">Photo round · ${tally}${second ? " · skipped ones" : ""}</span>
+    <h2>${p.no ? `No. ${esc(p.no)} · ` : ""}${esc(p.name || "Untitled")}</h2>
+    <span class="hero round-hero" style="cursor:default">${p.photo ? `<span class="init" data-old>${esc((p.name || "?").trim()[0] || "?")}</span>` : `<span class="init">No photo yet</span>`}</span>
+    <span class="small muted">${esc([p.category, p.colour, p.size].filter(Boolean).join(" · "))}${p.photo ? " · the old photo" : ""}</span>
+    <label class="btn primary big" style="cursor:pointer"><span id="rr-label">Take the new photo</span><input type="file" accept="image/*" capture="environment" class="sr" id="rr-photo"></label>
+    <div class="fitrow"><span class="small muted">Still fits?${p.fitCheck?.via === "photo round" && p.fitCheck.date >= ymd(new Date(r.started)) ? " · checked" : ""}</span>
+      <div class="chips">${["Fits", "Tailor", "Too big", "Too small"].map((v) => `<button class="chip" type="button" data-fit="${v}" aria-pressed="${(p.verdict || "Fits") === v}">${esc(vLabel(v))}</button>`).join("")}</div></div>
+    <div class="two"><button class="btn" type="button" id="rr-skip">Skip for now</button><button class="btn" type="button" id="rr-gone">It's gone</button></div>
+    <div id="rr-gone-box"></div>
+    <div class="foot"><button class="btn ghost" type="button" id="rr-stop">Stop for now</button>
+      <button class="linkbtn" type="button" id="rr-end">End the round</button></div>`, (panel) => {
+    const hero = panel.querySelector(".round-hero");
+    if (p.photo) largeUrl(p).then((u) => u || photoUrl(p)).then((u) => { if (u && hero.isConnected) { hero.querySelector("[data-old]")?.remove(); const img = document.createElement("img"); img.alt = ""; img.src = u; hero.prepend(img); } });
+    panel.querySelector("#rr-photo").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      panel.querySelector("#rr-label").textContent = "Saving…";
+      try {
+        const thumb = (await shrink(f, 480, 0.8)).blob, large = await shrinkLarge(f);
+        await dropFull(p.id);
+        await storePhoto(piece(p.id), thumb, large);
+        roundSheet();
+      } catch (err) { panel.querySelector("#rr-label").textContent = "Take the new photo"; toast(err.message); }
+    });
+    // While the piece is in his hands: a fit verdict for free, dated and weighed like any other fit check,
+    // so the buying plan sees what no longer fits. "Needs tailoring" puts it on the tailor list.
+    panel.querySelectorAll("[data-fit]").forEach((btn) => (btn.onclick = () => {
+      const cur = piece(p.id), v = btn.dataset.fit;
+      const np = { ...cur, verdict: v, fitCheck: { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: v, advice: "", via: "photo round" } };
+      savePiece(np);
+      const open = tailoring().find((x) => x.pieceId === p.id && x.status !== "Collected");
+      syncTailorEntry(np, open?.alteration || "", false);
+      panel.querySelectorAll("[data-fit]").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+      panel.querySelector(".fitrow .muted").textContent = "Still fits? · checked";
+    }));
+    panel.querySelector("#rr-skip").onclick = () => {
+      // A second skip of a skipped piece sends it to the back of the queue again.
+      const sk = (round().skipped || []).filter((id) => id !== p.id);
+      setRound({ skipped: [...sk, p.id] });
+      if (second) { const rest = s.again.filter((x) => x.id !== p.id); if (!rest.length) return closeSheet(); }
+      roundSheet();
+    };
+    panel.querySelector("#rr-gone").onclick = () => {
+      panel.querySelector("#rr-gone-box").innerHTML = `<div class="card pad"><span class="small">Off the rail for good? It keeps its number and history.</span>
+        <div class="two" style="margin-top:8px"><button class="btn" type="button" data-gone="Donate">Donate</button><button class="btn" type="button" data-gone="Retire">Retire</button></div></div>`;
+      panel.querySelectorAll("[data-gone]").forEach((b) => (b.onclick = () => {
+        const prev = piece(p.id);
+        savePiece({ ...prev, verdict: b.dataset.gone });
+        toast(`${prev.name || "Piece"}: ${b.dataset.gone.toLowerCase()}.`, () => savePiece(prev));
+        roundSheet();
+      }));
+    };
+    panel.querySelector("#rr-stop").onclick = () => { closeSheet(); toast(`Kept your place: ${tally}.`); };
+    panel.querySelector("#rr-end").onclick = () => { setRound({ finished: today() }); closeSheet(); toast(`Round ended at ${tally}.`); };
+  });
+}
 
 // Adding by photo: thumbnail now, Claude's tags a moment later, one photo after another.
 // The queue is the pieces themselves (tagging: true), so it survives closing the app. Until a piece is tagged,
