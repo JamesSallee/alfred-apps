@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · Warning lights, roadside and the Minder
+## 2026-12-08 · PR #110 · Warning lights, roadside and the Minder
 - For Alfred: each car's page in the Garage now explains its warning lights and has roadside steps (flat tyre, jump
   start, overheating). When James mentions a light on the dash, point him to the car's page; don't guess its
   meaning. An Accord service may carry the Minder code it answered (`minder` on `log/<id>`). Write nothing here.
