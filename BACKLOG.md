@@ -18,7 +18,7 @@ picks them up. Nothing here is approved to build until its **Status** says so: i
 No personal details (names, gift recipients, health figures) and nothing about James's job: this repo is public.
 Keep the detail Alfred needs in his own memory and write the brief in general terms.
 
-When a brief merges, move it to **Done** with the PR number and add the "For Alfred" line to CHANGES.md.
+In the build PR, move the brief to **Done** with its PR number and add the "For Alfred" line to CHANGES.md.
 
 ---
 
