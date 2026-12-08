@@ -18,6 +18,12 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-07 · PR #NN · Garage recalls
+- For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
+  the ones that are done or don't apply (`recall-done/<car>/<campaign>`). When a new unticked recall appears,
+  mention it once in the morning note with the VIN check suggestion; don't repeat it. Write nothing here.
+- Data: `garage` gains `recalls/*`, `recall-done/*`, and `vin` on `cars/<car>`; see DATA.md.
+
 ## 2026-12-07 · PR #102 · The Garage
 - For Alfred: there's a new shared room, the Garage, for both cars (the Accord and the Forester). Read `garage` for
   what's due: a job is due after its miles or months since it was last logged, "soon" inside 500 miles or 14 days.

@@ -196,13 +196,15 @@ Car ids are `accord` and `forester`. Dates `YYYY-MM-DD`, odometer in miles, mone
 | `snooze/<car>/<job>` | `{ until, by }` | A job put off: hidden from Coming up and the Errand Book until then. Logging the job clears it. |
 | `unknown/<car>/<job>` | `{ at }` | "Don't know when it was last done": stops the room asking. Logging the job clears it. |
 | `milestones/<car>/<miles>` | `{ car, miles, date, by }` | A round 10,000 passed, stamped in the service book. |
-| `cars/<car>` | `{ replaceMonthly }` | What a replacement would cost a month, for Keep or replace. |
+| `cars/<car>` | `{ replaceMonthly, vin }` | What a replacement would cost a month, for Keep or replace; the VIN, typed in the room, for the recall check link. Never copy the VIN anywhere else. |
+| `recalls/<car>` | `{ at, items: [{ campaign, component, summary, consequence, remedy, date, parkIt }] }` | NHTSA's recall list for the car's make, model and year, fetched by the page when a week old. Covers every car of that model year, so not all apply. |
+| `recall-done/<car>/<campaign>` | `{ date, by }` | A recall ticked done (or not applying to this car). |
 
 A job is due after its miles or its months since it was last logged, whichever comes first, and "soon" inside
 500 miles or 14 days. The Errand Book shows due and soon jobs in a "From the Garage" card (read only; nothing is
 written to `todo`).
 
-**Alfred:** read the due and soon jobs (or ask James to look at the Garage) for the morning note and the Sunday
+**Alfred:** mention a recall that isn't ticked once, when it first appears, and suggest the VIN check; never nag about one. Read the due and soon jobs (or ask James to look at the Garage) for the morning note and the Sunday
 plan, e.g. "Forester: tyre rotation due; the Accord's oil in about 590 miles." Suggest a slot for a job that needs
 a garage visit. May write a `log/<id>` with `kind: "odo"` when James tells him a mileage, with `by: "Alfred"`.
 Never edit or delete other rows: this room is shared with Maggie.

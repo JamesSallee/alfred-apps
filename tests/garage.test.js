@@ -85,3 +85,19 @@ test("the Study's door names the next job, and every car has a job list", () => 
   assert.deepEqual(doorFigure(accord(), "2026-12-07"), { v: "7 weeks", c: "Accord engine oil" });
   assert.ok(JOBS.accord.length && JOBS.forester.length);
 });
+
+test("NHTSA's recalls are read newest first, ticked ones count as done, and the list goes stale after a week", async () => {
+  const { parseRecalls, recalls } = await import("../js/garage.js");
+  const items = parseRecalls({ results: [
+    { NHTSACampaignNumber: "16V162000", Component: "ENGINE AND ENGINE COOLING:ENGINE", ReportReceivedDate: "21/03/2016" },
+    { NHTSACampaignNumber: "19V149000", Component: "EXTERIOR LIGHTING:BRAKE LIGHTS:SWITCH", ReportReceivedDate: "28/02/2019", parkIt: false },
+  ] });
+  assert.deepEqual(items.map((r) => [r.campaign, r.date]), [["19V149000", "2019-02-28"], ["16V162000", "2016-03-21"]]);
+  assert.equal(items[0].component, "Exterior Lighting: Brake Lights: Switch");
+  const st = fakeStore({ "recalls/forester": { at: "2026-12-01T10:00:00Z", items }, "recall-done/forester/16V162000": { date: "2026-12-07" } });
+  const R = recalls(st, "forester", "2026-12-07");
+  assert.deepEqual(R.open.map((r) => r.campaign), ["19V149000"]);
+  assert.equal(R.stale, false);
+  assert.equal(recalls(st, "forester", "2026-12-08").stale, true);
+  assert.equal(recalls(st, "accord").stale, true);
+});
