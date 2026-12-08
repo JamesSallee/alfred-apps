@@ -7,7 +7,7 @@ What changed in the rooms that Alfred needs to know about. Newest first.
 One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.
 
 ```
-## YYYY-MM-DD · PR #NN · short title
+## YYYY-MM-DD · PR #102 · short title
 - For Alfred: what changed for him, in plain words: what to read, what he may now write, what to stop doing.
 - Data: apps/keys/fields added or changed (details in DATA.md).
 ```
@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-07 · PR #NN · The Garage
+## 2026-12-07 · PR #102 · The Garage
 - For Alfred: there's a new shared room, the Garage, for both cars (the Accord and the Forester). Read `garage` for
   what's due: a job is due after its miles or months since it was last logged, "soon" inside 500 miles or 14 days.
   Mention due or soon jobs in the morning note and the Sunday plan, and offer a slot when one needs a garage. You may

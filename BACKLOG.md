@@ -7,7 +7,7 @@ picks them up. Nothing here is approved to build until its **Status** says so: i
 
 ```
 ### Short title
-- Status: idea | approved (date, by James) | building (PR #NN) | parked
+- Status: idea | approved (date, by James) | building (PR #102) | parked
 - Why: what James wants it to do for him, in his words where possible.
 - What: the behaviour, room by room.
 - Data: new or changed apps/keys/fields (these must land in DATA.md with the PR).
@@ -85,5 +85,5 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
-- **The Garage** (PR #NN, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Next steps, not built: receipt photos, Accord guides and warning lights, the owner's manual.
+- **The Garage** (PR #102, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Next steps, not built: receipt photos, Accord guides and warning lights, the owner's manual.
 - **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.
