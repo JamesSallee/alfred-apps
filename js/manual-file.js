@@ -1,9 +1,13 @@
-// The manuals kept on this device: the PDF itself, each page's words and the chapters, in IndexedDB.
-// Nothing here is uploaded. pdf.js (js/vendor/pdfjs-4.10.38.*.mjs, Apache-2.0) is loaded only when a manual is added or
+// The manuals: one copy of each PDF in the Study's private Storage (bucket `garage`, <owner id>/manuals/<car>.pdf,
+// shared with the household; supabase/garage.sql), and on each device the PDF, each page's words and the chapters in
+// IndexedDB, so search and the viewer work with no signal. The `garage` row `manual-file/<car>` says one is there. pdf.js (js/vendor/pdfjs-4.10.38.*.mjs, Apache-2.0) is loaded only when a manual is added or
 // opened, so the Garage stays light (sw.js keeps a copy for offline). The search over the kept words is js/manual.js.
 //
 // IndexedDB "alfred-garage-manuals", store "manuals", key = car id:
-//   { car, name, size, added, count, file: Blob, pages: [{ page, text }], sections: [{ title, page, level }] }
+//   { car, name, size, added, count, file: Blob, pages: [{ page, text }], sections: [{ title, page, level }], remoteAt }
+//   remoteAt: the `manual-file/<car>` `at` this copy came from, so a replaced manual is fetched again.
+
+import { supabase } from "./sync.js";
 
 const DB = "alfred-garage-manuals", STORE = "manuals";
 const PDFJS = "./vendor/pdfjs-4.10.38.";
@@ -32,7 +36,7 @@ export const get = (carId) => tx("readonly", (s) => s.get(carId)).catch(() => un
 /** A short note on what's kept, without the file: { name, size, added, count } per car id. */
 export async function summary(carIds) {
   const out = {};
-  for (const c of carIds) { const m = await get(c); if (m) out[c] = { name: m.name, size: m.size, added: m.added, count: m.count }; }
+  for (const c of carIds) { const m = await get(c); if (m) out[c] = { name: m.name, size: m.size, added: m.added, count: m.count, remoteAt: m.remoteAt || null }; }
   return out;
 }
 export async function remove(carId) { closeDoc(carId); await tx("readwrite", (s) => s.delete(carId)); }
@@ -70,7 +74,7 @@ async function outline(doc) {
  * Reads a PDF's words page by page and keeps it on this device. onProgress(done, total).
  * Returns { count, empty }: empty is how many pages had no words (scanned pages can't be searched).
  */
-export async function add(carId, file, onProgress = () => {}) {
+export async function add(carId, file, onProgress = () => {}, remoteAt = null) {
   if (!file || !/pdf$/i.test(file.type || file.name)) throw new Error("That isn't a PDF.");
   const doc = await open(file);
   const pages = [];
@@ -86,10 +90,29 @@ export async function add(carId, file, onProgress = () => {}) {
     }
     const sections = await outline(doc);
     try { await navigator.storage?.persist?.(); } catch { /* the browser decides */ }
-    await tx("readwrite", (s) => s.put({ car: carId, name: file.name, size: file.size, added: new Date().toISOString(), count: doc.numPages, file, pages, sections }));
+    await tx("readwrite", (s) => s.put({ car: carId, name: file.name, size: file.size, added: new Date().toISOString(), count: doc.numPages, file, pages, sections, remoteAt }));
     closeDoc(carId);
     return { count: doc.numPages, empty };
   } finally { doc.destroy(); }
+}
+
+// ---------- The shared copy in Storage ----------
+const path = (ownerId, carId) => `${ownerId}/manuals/${carId}.pdf`;
+/** Puts the PDF in the Study's Storage for every signed-in device in the household. */
+export async function upload(ownerId, carId, file) {
+  const { error } = await supabase.storage.from("garage").upload(path(ownerId, carId), file, { upsert: true, contentType: "application/pdf" });
+  if (error) throw new Error(/exceed|size|large/i.test(error.message) ? "That PDF is over the 50 MB upload limit." : `The upload didn't go through: ${error.message}`);
+}
+/** Fetches the shared PDF and keeps it on this device, read and ready to search. */
+export async function fetchShared(ownerId, carId, name, remoteAt, onProgress) {
+  const { data, error } = await supabase.storage.from("garage").download(path(ownerId, carId));
+  if (error || !data) throw new Error("Couldn't fetch the manual from the Study. Try again with a signal.");
+  const file = new File([data], name || `${carId}.pdf`, { type: "application/pdf" });
+  return add(carId, file, onProgress, remoteAt);
+}
+export async function removeShared(ownerId, carId) {
+  const { error } = await supabase.storage.from("garage").remove([path(ownerId, carId)]);
+  if (error) throw error;
 }
 
 // One open document per car for the page viewer.

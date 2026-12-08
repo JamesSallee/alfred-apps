@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #111 · Manuals shared through the Study
+- For Alfred: a car's manual is now added once and reaches every signed-in device in the household; `manual-file/<car>`
+  in `garage` says which cars have one. Nothing to do and nothing to write; you still can't read the PDF.
+- Data: `garage` gains `manual-file/<car>`; new private Storage bucket `garage` (supabase/garage.sql); see DATA.md.
+
 ## 2026-12-08 · PR #110 · Warning lights, roadside, the Minder and how-to guides
 - For Alfred: each car's page in the Garage now explains its warning lights and has roadside steps (flat tyre, jump
   start, overheating). When James mentions a light on the dash, point him to the car's page; don't guess its
