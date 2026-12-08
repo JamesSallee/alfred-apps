@@ -7,7 +7,7 @@ What changed in the rooms that Alfred needs to know about. Newest first.
 One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.
 
 ```
-## YYYY-MM-DD · PR #102 · short title
+## YYYY-MM-DD · PR #NN · short title
 - For Alfred: what changed for him, in plain words: what to read, what he may now write, what to stop doing.
 - Data: apps/keys/fields added or changed (details in DATA.md).
 ```

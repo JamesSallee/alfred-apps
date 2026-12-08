@@ -7,7 +7,7 @@ picks them up. Nothing here is approved to build until its **Status** says so: i
 
 ```
 ### Short title
-- Status: idea | approved (date, by James) | building (PR #102) | parked
+- Status: idea | approved (date, by James) | building (PR #NN) | parked
 - Why: what James wants it to do for him, in his words where possible.
 - What: the behaviour, room by room.
 - Data: new or changed apps/keys/fields (these must land in DATA.md with the PR).
