@@ -2,7 +2,7 @@
 // Everything the page sends is a compact summary of the owner's own rail and measurements; nothing is stored here.
 //
 //   w_tag        { image, media_type }                                -> what the piece is (type, colour, formality…)
-//   w_outfit     { rail, weather, level, note, style, recent }        -> two outfits for today from owned pieces
+//   w_outfit     { rail, weather, level, note, style, recent, resting, pairs, unseen } -> two outfits for today from owned pieces
 //   w_fit        { rail, measures, target, sizes }                    -> current sizes + tailor / replace verdicts
 //   w_gap        { rail, phase, levels, occasions, style, measures, listed, bought } -> a lean, ranked buying list
 //                 listed: items he has put on his buying list himself; bought: items he has ticked as bought
@@ -124,6 +124,19 @@ async function checkListing(raw: string): Promise<"live" | "gone" | "unknown"> {
     const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").slice(0, 400_000);
     return GONE_TEXT.test(text) ? "gone" : "live";
   } catch { return "unknown"; }
+}
+/** The variety rule for w_outfit. The page works out what's resting from wears and earlier suggestions;
+ * an older page sends only `recent`. */
+function variety(b: Record<string, unknown>) {
+  const resting = Array.isArray(b.resting) ? (b.resting as unknown[]).map(String) : null;
+  if (!resting) return `Worn in the last few days (avoid repeating): ${clip(b.recent, 600) || "nothing logged"}`;
+  const pairs = Array.isArray(b.pairs) ? (b.pairs as unknown[]).map(String) : [];
+  const unseen = Array.isArray(b.unseen) ? (b.unseen as unknown[]).map(String) : [];
+  return `Variety rule. Resting pieces (worn or suggested lately; leave them out until the date): ${clip(resting.join(", "), 1500) || "none"}
+Top-and-trousers pairings used in the last 14 days (never repeat one): ${clip(pairs.join(", "), 800) || "none"}
+${unseen.length ? `Bring one of these pieces, unseen for a month or more, into one of the outfits if it suits the day: ${clip(unseen.join(", "), 600)}` : ""}
+Shoes, belts, coats, ties and accessories may repeat. If the rule can't be met from what fits, repeat the piece that
+has rested longest and say why in the note.`;
 }
 const RAIL_HELP = "Rail (one piece per line: id | name | category | colour | formality | labelled size | fit verdict | wears | last worn | styles | condition, when he has noted any (his own dated notes, MM-DD, newest last)):";
 
@@ -312,7 +325,7 @@ projects, clothes he can ruin. occasion: weddings, funerals and holidays.` },
 Today's weather: ${clip(b.weather, 300) || "unknown"}
 Today's dress level: ${clip(b.level, 40)}
 ${b.note ? `He also said: ${clip(b.note, 300)}` : ""}
-Worn in the last few days (avoid repeating): ${clip(b.recent, 600) || "nothing logged"}
+${variety(b)}
 
 ${RAIL_HELP}
 ${lines(b.rail)}
@@ -321,7 +334,8 @@ Choose two complete outfits for today from pieces that currently fit (verdict Fi
 Too small, Retire or Donate). Keep pieces whose condition notes show visible damage (a hole, stain, fraying, a worn
 sole) out of anything smarter than casual. Each outfit lists piece_ids from the rail only. Dress for the weather and the level.
 If a sensible outfit needs something he lacks, name it in "missing". "why" is one line of styling reasoning.
-"note" is one sentence from Alfred.`,
+"note" is one sentence from Alfred. If you had to break the variety rule, the note says which gap caused it in a few
+words (for example "only two smart jumpers on the rail").`,
         obj({ note: str, outfits: arr(obj({ name: str, piece_ids: arr(str), why: str, missing: arr(str) })) }));
     },
 

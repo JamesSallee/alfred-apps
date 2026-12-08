@@ -216,7 +216,7 @@ Never edit or delete other rows: this room is shared with Maggie.
 | Key | Shape | Why / notes |
 | --- | --- | --- |
 | `pieces/<id>` | `{ name, category, colour, pattern, fabric, formality, styles, seasons, size, care, verdict, fitCheck, wears, pairs_with, photo, notes, no, ... }` | The rail. Photos in the private `wardrobe` Storage bucket, not here. |
-| `outfits/<date>` | `{ outfits, style, level, note, at, cost, cap, spent }` | Claude's outfit suggestions. |
+| `outfits/<date>` | `{ outfits, style, level, note, at, cost, cap, spent }` | Claude's outfit suggestions. Each of `outfits` is `{ name, piece_ids, why, missing, check?, rated?, lookId?, boarded? }`; `boarded: true` once he put it on the dressing board. For the variety rule the first outfit always counts as seen; another counts only if rated 👍, boarded or worn. |
 | `looks/<id>` | saved dressing-board looks | |
 | `occasions/<id>` | `{ label, kind, date, end, level, levels, note, plan, planned, packed }` | Events and packing. Dress level only; work stays out. |
 | `tailoring/<id>` | `{ pieceId, alteration, cost, status, created }` | |
@@ -225,6 +225,11 @@ Never edit or delete other rows: this room is shared with Maggie.
 | `fit`, `style` | latest fit summary / style brief from Claude | |
 | `errands` | `{ <tailoring id>: <todo task id> }` | Joins tailoring jobs to Errand Book tasks. |
 | `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote, photoRound }` | `photoRound` `{ started, cat, skipped: [ids], finished? }`: a round of retaking every photo. A piece is done when its `photo` (the time the photo was taken) is newer than `started`. Each piece in the round can get a fit verdict too: it sets `verdict` and `fitCheck` `{ date, weight, verdict, advice: "", via: "photo round" }`. |
+
+**Variety rule** (`js/wardrobe-variety.js`, the same one the morning note follows): a piece is "seen" on a day it
+was worn (`wears`) or suggested (see `outfits/<date>` above, and the morning note's outfit). Shirts and tops rest 7
+days, knitwear, blazers, jackets and suits 4, trousers and jeans 3; shoes, belts, coats, ties and accessories may
+repeat. A top-and-trousers pairing waits 14 days. About once a week one piece unseen for 30 days is brought back.
 
 **Alfred:** check occasions when an event or trip is coming; nudge packing and tailoring pick-ups.
 
