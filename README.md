@@ -15,7 +15,8 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `podcast.html` | The Recording Booth: podcast episodes from plan to publish, stage checklists, the music licence log and the credits | `podcast` |
 | `reading.html` | The Reading Room: a bookcase of things to read (shelves by length, swiping sideways), a cabinet of curiosities in broad drawers, the attic (untouched for 60 days), the read pile (cleared 14 days after reading) and Filed away (read pieces kept until binned). Saved from the Chrome extension in `extension/` or Android's Share menu. Also the Address book: who James has been in touch with (names, routes and dates only, never messages), with New names to sort (Person, Same as…, Business, Ignore), notes to follow up on, and an Instagram import read in the browser (`js/people.js`, `js/people-import.js`; the phone logs through `supabase/functions/people-log`) | `reading`, `people` |
 | `clubhouse.html` | The Good Girl Clubhouse: Mara's training. This week's skills, today's three slots (breakfast, walk, after dinner) with who ticked them, a 10-rep counter that says when she's ready to move on, the walk log (scale and phases in `js/mara.js`), progress, the post's usual time and the house rules. James's first tick of a day ticks the Ledger's `mara-games` habit. Sums in `js/clubhouse.js` | `clubhouse` (shared with the household; writes `ledger` on the owner's tick) |
-| `maggie.html` | Maggie's Study: Maggie's own front door, with the two rooms she shares (Larder and Clubhouse) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
+| `garage.html` | The Garage: both cars (the Accord and the Forester), shared with Maggie. The odometers and each car's next job, one Log sheet (service, fill-up, mileage, oil top-up, with who logged it), Coming up across both cars, "when were these last done?" for the jobs that matter at high mileage, the service book, and a page per car with its jobs (intervals can be changed, put off or marked "don't know"), the last 12 months' costs and Keep or replace. Anything due or soon shows in the Errand Book. Job lists and sums in `js/garage.js` | `garage` (shared with the household) |
+| `maggie.html` | Maggie's Study: Maggie's own front door, with the rooms she shares (Larder, Clubhouse and Garage) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
 | `training.html` | The Training Room: Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` |
 
 ## Touches of whimsy
@@ -89,6 +90,7 @@ The one app shared with another person. Everything else stays private to its own
    select o.id, m.id, 'larder' from auth.users o, auth.users m
    where o.email = 'OWNER_EMAIL' and m.email = 'MEMBER_EMAIL';
    ```
+   One row per shared app: repeat with `'clubhouse'` and `'garage'` for the other shared rooms.
    Then put them on the allow-list and delete the pass:
    ```sql
    insert into public.allowed_users (user_id) select id from auth.users where email = 'MEMBER_EMAIL';

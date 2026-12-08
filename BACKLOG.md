@@ -49,10 +49,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - What: tap-to-confirm suggestions from evidence in other rooms; never auto-tick.
 - Open questions: should Write's weekly target follow the fortnightly post rhythm.
 
-### Garage tab in the Errand Book
-- Status: idea (28 Nov ranked list, #2)
-- What: odometer, service log, mile/month intervals for the car's jobs.
-
 ### Gift ledger in Reading Room "Wants & gifts"
 - Status: idea (28 Nov ranked list, #3)
 - What: per person, status and last year's gift, building on `forWho` / `gotAt`.
@@ -89,4 +85,5 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **The Garage** (PR #NN, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Next steps, not built: receipt photos, Accord guides and warning lights, the owner's manual.
 - **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.

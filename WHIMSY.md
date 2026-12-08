@@ -28,7 +28,7 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
    hidden. Everything works offline with nothing loaded from elsewhere (the italic face falls back to Georgia).
 10. **Quiet is respected.** `prefers-reduced-motion` stills everything (use `moves(id)`, not `isOn(id)`, for
     anything that moves). Sounds are off until turned on, and there is one switch for them all.
-11. **Shared rooms stay shared.** In the Larder, the Clubhouse and Maggie's Study, touches are general:
+11. **Shared rooms stay shared.** In the Larder, the Clubhouse, the Garage and Maggie's Study, touches are general:
     nothing James-only, no scores, no surprises meant for him.
 12. **Every touch can be retracted.** Each has a switch in **Touches** (the Study's footer, or the account
     sheet in any room). A new touch must be added to `TOUCHES` in `js/whimsy.js` with its switch, and its
@@ -53,4 +53,6 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 | `seal` | Writing Desk | A wax seal when a draft is done or a piece goes out |
 | `chalk` | Larder | Category names on a chalk slate; items unchanged |
 | `hangers` | Wardrobe | The rail sways as you scroll |
+| `odometer` | Garage | A car's odometer rolls on from the last reading this device saw (0.8 s), only when the car has gone further |
+| `stamps` | Garage | The service book as ink stamps, a fresh one pressed when a service is logged; round 10,000s get a round brass stamp |
 | `sound` | Ledger, Focus, Desk | A bell, a marble, a seal. Off by default |

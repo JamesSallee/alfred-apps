@@ -30,6 +30,8 @@ export const TOUCHES = [
   ["seal", "A wax seal on finished drafts", "Writing Desk", true],
   ["chalk", "Chalkboard labels", "Larder (Maggie's devices always show these)", true],
   ["hangers", "A rail that sways", "Wardrobe", true],
+  ["odometer", "Rolling odometers", "Garage: the digits roll on when a car has gone further since you last looked", true],
+  ["stamps", "A stamped service book", "Garage: each service gets an ink stamp, and round-number miles a brass one", true],
   ["sound", "Sounds", "A bell, a seal, a marble. Off until you turn it on", false],
 ];
 const DEFAULTS = Object.fromEntries(TOUCHES.map(([id, , , on]) => [id, on]));
