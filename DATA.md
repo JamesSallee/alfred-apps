@@ -199,6 +199,7 @@ Car ids are `accord` and `forester`. Dates `YYYY-MM-DD`, odometer in miles, mone
 | `cars/<car>` | `{ replaceMonthly, vin }` | What a replacement would cost a month, for Keep or replace; the VIN, typed in the room, for the recall check link. Never copy the VIN anywhere else. |
 | `recalls/<car>` | `{ at, items: [{ campaign, component, summary, consequence, remedy, date, parkIt }] }` | NHTSA's recall list for the car's make, model and year, fetched by the page when a week old. Covers every car of that model year, so not all apply. |
 | `recall-done/<car>/<campaign>` | `{ date, by }` | A recall ticked done (or not applying to this car). |
+| `manual/<car>/<page>` | `{ label, by, at }` | A bookmarked page of the car's owner's manual (`page` is the PDF page). `label` is the chapter it sits in, or blank. The manual itself is not in the database: each device keeps its own copy of the PDF (IndexedDB, `js/manual-file.js`). |
 
 A job is due after its miles or its months since it was last logged, whichever comes first, and "soon" inside
 500 miles or 14 days. The Errand Book shows due and soon jobs in a "From the Garage" card (read only; nothing is
@@ -207,6 +208,7 @@ written to `todo`).
 **Alfred:** mention a recall that isn't ticked once, when it first appears, and suggest the VIN check; never nag about one. Read the due and soon jobs (or ask James to look at the Garage) for the morning note and the Sunday
 plan, e.g. "Forester: tyre rotation due; the Accord's oil in about 590 miles." Suggest a slot for a job that needs
 a garage visit. May write a `log/<id>` with `kind: "odo"` when James tells him a mileage, with `by: "Alfred"`.
+Bookmarks (`manual/*`) say which pages James or Maggie found useful; when he asks how to do something on a car, he can be pointed to the car's page in the Garage to search its manual. Alfred can't read the manual itself.
 Never edit or delete other rows: this room is shared with Maggie.
 
 ### `wardrobe`: the Wardrobe
@@ -222,7 +224,7 @@ Never edit or delete other rows: this room is shared with Maggie.
 | `measures/<date>` | `{ chest, waist, hips, inseam, neck, sleeve, weight }` | Monthly measurements. |
 | `fit`, `style` | latest fit summary / style brief from Claude | |
 | `errands` | `{ <tailoring id>: <todo task id> }` | Joins tailoring jobs to Errand Book tasks. |
-| `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote }` | |
+| `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote, photoRound }` | `photoRound` `{ started, cat, skipped: [ids], finished? }`: a round of retaking every photo. A piece is done when its `photo` (the time the photo was taken) is newer than `started`. Each piece in the round can get a fit verdict too: it sets `verdict` and `fitCheck` `{ date, weight, verdict, advice: "", via: "photo round" }`. |
 
 **Variety rule** (`js/wardrobe-variety.js`, the same one the morning note follows): a piece is "seen" on a day it
 was worn (`wears`) or suggested (see `outfits/<date>` above, and the morning note's outfit). Shirts and tops rest 7

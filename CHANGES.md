@@ -7,7 +7,7 @@ What changed in the rooms that Alfred needs to know about. Newest first.
 One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.
 
 ```
-## YYYY-MM-DD · PR #NN · short title
+## YYYY-MM-DD · PR #106 · short title
 - For Alfred: what changed for him, in plain words: what to read, what he may now write, what to stop doing.
 - Data: apps/keys/fields added or changed (details in DATA.md).
 ```
@@ -24,6 +24,20 @@ James's approval rules still apply.
   When you choose the morning note's outfit, read `wardrobe` `outfits/<date>` for the last 14 days and count them the
   same way, so the two never contradict each other.
 - Data: `wardrobe` `outfits/<date>` outfits gain `boarded`; see DATA.md.
+
+## 2026-12-08 · PR #107 · Wardrobe photo round
+- For Alfred: nothing to do. James may be retaking every Wardrobe photo over a few days; the Wardrobe shows his
+  progress. If he mentions it, `wardrobe` `settings.photoRound` holds the round; never write it.
+  The round also asks "Still fits?" of each piece, so expect many fresh fit verdicts (`fitCheck.via: "photo round"`);
+  when James talks about buying clothes, the pieces now marked Too big or Too small are the gaps to plan around.
+- Data: `wardrobe` `settings` gains `photoRound`; see DATA.md.
+
+## 2026-12-08 · PR #106 · Owner's manuals in the Garage
+- For Alfred: each car's page in the Garage now has its owner's manual (the PDF is kept on each device, so you
+  can't read it) with plain-word search, quick facts and shared bookmarks (`manual/<car>/<page>`). When James asks
+  how to do something on a car (a fuse, a warning light, a fluid), suggest searching the car's manual in the Garage.
+  Write nothing here.
+- Data: `garage` gains `manual/<car>/<page>` `{ label, by, at }`; see DATA.md.
 
 ## 2026-12-07 · PR #103 · Garage recalls
 - For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
