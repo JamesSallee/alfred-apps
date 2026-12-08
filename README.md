@@ -5,7 +5,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | Page | What it is | Store name |
 | --- | --- | --- |
 | `index.html` | Alfred's Study: the hub, today's note and a "This week" summary | (reads the others) |
-| `console.html` | The Study's tablet console: an always-on landscape view (clock, today's note, the next Focus Plan blocks, a Focus Room timer, today's Ledger, errands, the week, every room) | (reads the others; logs to `focus`, ticks `ledger`) |
+| `console.html` | The Study's tablet console: an always-on landscape view (clock, today's note, the next Focus Plan blocks, a Focus Room timer, today's Ledger, errands, the week, each car's next job under Outside, every room) | (reads the others; logs to `focus`, ticks `ledger`) |
 | `ledger.html` | The Daily Ledger: habits, points, and the fun-money store (points unlock spending; sums in `js/money.js`, one-off data change in `supabase/ledger-money.sql`), a link to Mara's training in the Clubhouse, and today's calendar blocks as tickable items: a block for a habit replaces its row, a block for an errand ticks it in the Errand Book for job points, "+ …" events add a done task (rules in `js/calendar.js`; the calendar is read by `alfred-gtasks`) | `ledger` (reads `alfred` calendar/*, writes `todo` and `desk` on a tap) |
 | `focus.html` | The Focus Room: timer, soundscapes, focus log | `focus` |
 | `larder.html` | The Larder: shared grocery lists, pantry, cookbook and Claude's meal ideas | `larder` (shared with the household) |

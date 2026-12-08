@@ -207,6 +207,13 @@ a{color:inherit}
 .blk p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.4}
 .blk p.warn{color:var(--brass-ink)}
 .wear{margin-top:auto;background:var(--green-soft);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;flex:none}
+.garage{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;flex:none;text-decoration:none;color:inherit}
+.wear + .garage{margin-top:10px}
+.garage b{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.garage .gr{display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:8px;align-items:baseline;font-size:13.5px}
+.garage .gr i{width:9px;height:9px;border-radius:50%;display:block;align-self:center}
+.garage .gr span:last-child{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.garage .gr.due span:last-child{color:var(--brass-ink)}
 .wear b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:2px}
 
 /* ----- a session running: the dial takes the centre ----- */
@@ -217,8 +224,8 @@ a{color:inherit}
 .console.timing .upnext-list{display:flex}
 
 /* ----- the rooms ----- */
-.rooms{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:12px}
-.room{height:58px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.rooms{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px}
+.room{height:58px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 4px;min-width:0;white-space:nowrap;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
 .room svg{flex:none;width:22px;height:22px;color:var(--green)}
 .room.active{background:var(--green-soft);border-color:var(--green)}
 .room:active{transform:scale(.98)}
@@ -296,6 +303,7 @@ import { mountShell } from "./js/shell.js";
 import { openStore, STATUS_TEXT } from "./js/sync.js";
 import { iconSvg } from "./js/icons.js";
 import { ROOMS, CONSOLE_ORDER } from "./js/registry.js";
+import { CARS, jobStatus, whenText } from "./js/garage.js";
 import { ymd, mondayOf, activeHabits, openTasks, todoBucket, todoTasks, openIlkwim, nextPost, radioScripts, linkWritingToLedger, mirrorSoon } from "./js/rooms.js";
 import { tickables, isTicked, cleanTitle, habitsOnCalendar } from "./js/calendar.js";
 import { tickJob, tickTask, untickTask } from "./js/calendar-ticks.js";
@@ -321,7 +329,7 @@ const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) +
 const fmtM = (m) => { m = Math.round(m); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} m` : `${h} h`; };
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
-const S_ = { study: "study", ledger: "ledger", focus: "focus", todo: "todo", shutdown: "shutdown", desk: "desk", wardrobe: "wardrobe", training: "training", podcast: "podcast", alfred: "alfred" };
+const S_ = { study: "study", ledger: "ledger", focus: "focus", todo: "todo", shutdown: "shutdown", desk: "desk", wardrobe: "wardrobe", training: "training", podcast: "podcast", alfred: "alfred", garage: "garage" };
 const st = Object.fromEntries(Object.entries(S_).map(([k, v]) => [k, openStore(v)]));
 
 // ---------- the sync pill: quiet when all's well, and says since when when it isn't ----------
@@ -865,11 +873,18 @@ function outdoorLine(at) {
   const w = blockWeather({ start: at, hourly: wx?.hourly, sunset: sunsetOf(ymd(at)), now: now() });
   return w ? `${w.text.replace(/ \(\d+%\)/, "").toLowerCase()}, ${w.temp}°` : "";
 }
+// The Garage, at the foot of Outside: each car's next job, once anything is logged. Tap for the room.
+function garageBlock() {
+  if (!st.garage.list("log/").length) return "";
+  const t = ymd(now()), rows = CARS.map((c) => ({ c, s: jobStatus(st.garage, c.id, t).find((x) => !x.snoozed && Number.isFinite(x.away)) }));
+  return `<a class="garage" href="garage.html"><b>Garage</b>${rows.map(({ c, s }) => `<div class="gr${s?.state === "due" ? " due" : ""}"><i style="background:${c.colour}"></i><span>${esc(c.name)}</span>
+    <span>${s ? `${esc(s.job.name.replace(/ \(.+\)$/, ""))} · ${s.state === "due" ? "due now" : esc(whenText(s).split(", or")[0].split(" · ")[0])}` : "nothing due"}</span></div>`).join("")}</a>`;
+}
 function renderOutside() {
   const box = $("#outside"), loc = wxLoc(), t = ymd(now()), n = now();
   let h = `<div class="head"><h2 id="outh">Outside</h2><span>${loc ? esc(loc.name || "") : ""}</span></div>`;
-  if (!loc) { box.innerHTML = h + `<p class="empty">Choose your town in the <a href="wardrobe.html">Wardrobe</a> and the weather shows here.</p>`; return; }
-  if (!wx?.hourly || wx.key !== `${loc.lat},${loc.lon}`) { box.innerHTML = h + `<p class="empty">Fetching the forecast…</p>`; return; }
+  if (!loc) { box.innerHTML = h + `<p class="empty">Choose your town in the <a href="wardrobe.html">Wardrobe</a> and the weather shows here.</p>` + garageBlock(); return; }
+  if (!wx?.hourly || wx.key !== `${loc.lat},${loc.lon}`) { box.innerHTML = h + `<p class="empty">Fetching the forecast…</p>` + garageBlock(); return; }
   const H = wx.hourly, at = (hr) => { const d = new Date(n); d.setHours(hr, 0, 0, 0); return hourAt(H, localIso(d)); };
   const nowW = hourAt(H, localIso(n)) || {}, cur = wx.current && Date.now() - wx.at < 3 * 3600e3 ? { temp: Math.round(wx.current.temperature_2m), code: wx.current.weather_code } : nowW;
   const di = wx.daily?.time?.indexOf(t) ?? -1, hi = di >= 0 ? Math.round(wx.daily.temperature_2m_max[di]) : null, sunset = sunsetOf(t);
@@ -915,7 +930,7 @@ function renderOutside() {
   const pieces = st.wardrobe.list("pieces/").map((x) => ({ id: x.key.slice(7), ...x.value }));
   const wear = whatToWear({ outfit: st.wardrobe.get(`outfits/${t}`), pieces, temp: ref?.temp, rain: ref?.rain || 0 });
   if (wear) h += `<div class="wear"><b>Wear</b>${esc(wear.lead)}${wear.pieces.length ? ": " + esc(wear.pieces.join(", ")) : ""}.</div>`;
-  box.innerHTML = h;
+  box.innerHTML = h + garageBlock();
 }
 
 // ---------- the rooms ----------
@@ -937,6 +952,7 @@ st.todo.subscribe(() => { later(renderToday); later(renderSoon); });
 st.alfred.subscribe(() => { later(renderToday); later(renderSoon); later(renderOutside); later(renderGreet); later(renderUpNext); });
 st.desk.subscribe(() => later(renderSoon));
 st.wardrobe.subscribe(() => { later(renderOutside); later(() => loadWx()); });
+st.garage.subscribe(() => later(renderOutside));
 st.focus.subscribe(() => { loadSettings(); if (!run.running) later(() => renderFocus(true)); });
 
 // Catch up a session left running across a reload: phases that ended while away are logged as finished.
