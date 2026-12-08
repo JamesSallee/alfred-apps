@@ -24,6 +24,59 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
+### Wardrobe: a photo round to retake every picture
+- Status: approved (8 Dec 2026, by James: "reset the rail and take all new pictures"; he chose to keep the pieces and
+  retake the photos rather than wipe the rail)
+- Why: a fresh, consistent set of photos for the whole rail. Today a photo can only be replaced one piece at a time
+  from its sheet ("Replace photo").
+- What: a "Photo round" mode in the Wardrobe that steps through the rail one piece at a time (by number, or by
+  category so he can work drawer by drawer): show the piece's name, number and old photo, open the camera, save the
+  new photo as the sharp and thumbnail copies, then move to the next. Skip, "Gone" (sets the verdict to Donate or
+  Retire) and "Stop for now" buttons; progress is kept (for example "48 of 131 done") so the round can run over
+  several days. Pieces at the tailor can be skipped and offered again when collected. Nothing else on a piece changes:
+  number, tags, wears, notes and saved looks stay. Optional extra: after the new photo, offer a 1¢ re-tag for colour
+  only, never overwriting his own edits without asking.
+- Data: probably a `photoAt` (date of the current photo) on `pieces/<id>` so the round knows what's done, or a
+  `settings.photoRound` `{ started, done: [ids] }`. Old photos in Storage: overwrite or delete when replaced, so the
+  bucket doesn't fill up.
+- For Alfred: nothing to do; outfit suggestions and "Does this work?" just see better photos.
+- Open questions: a plain background or hanger guide on the camera screen?
+
+### Wardrobe: "Dress me" stops repeating outfits
+- Status: approved (8 Dec 2026, by James)
+- Why: "I want more variety from my wardrobe selections." The morning note now follows a variety rule; James wants
+  the same rule in "Dress me".
+- What: `w_outfit` gets the rule the morning note uses (since 8 Dec): no repeat of a shirt or top within 7 days, a
+  jumper or other layer within 4 days, trousers or jeans within 3 days; shoes, belt and coat may repeat; never the
+  same top-and-trousers pairing twice in 14 days; about once a week bring in a piece unseen for a month or more. If
+  the rules can't be met from what fits, repeat the least recently used piece and say in a few words which gap caused
+  it (for example "only two smart jumpers on the rail").
+  "Recent" should come from more than logged wears, which are rarely logged: also count pieces in the last 14 days of
+  `outfits/<date>` suggestions and of the morning note's outfit (see the next brief). Today the page sends only pieces
+  whose last logged wear was in the past 4 days (`recent` in `wardrobe.html`).
+- Data: no new keys if the page builds `recent` from existing rows. If the prompt in `larder-ai/wardrobe.ts` changes,
+  that's an edge-function deploy (needs James's OK).
+- For Alfred: nothing new to read; "Dress me" and the morning note now agree on what counts as a repeat.
+- Open questions: should a suggestion he didn't wear count as a repeat (the morning note counts it, since wears are
+  rarely logged)?
+
+### Wardrobe: the morning note's outfit on the dressing board
+- Status: approved (8 Dec 2026, by James)
+- Why: "I want the morning note's outfit suggestion to be on the dressing board so I can see what pieces are being
+  referred to." The note names pieces in words only.
+- What: when the Wardrobe opens on a day the morning note suggested an outfit, the dressing board (or a "This
+  morning's note" card above it) shows those pieces with their photos and numbers, ready for "I'm wearing this",
+  "Does this work?" or a swap. A chore or evening swap the note names can show as a second, smaller line. The email
+  could link straight to it (`wardrobe.html#board` or similar).
+- Data: the note must give piece ids, not just names. Suggested shape: the Outfit section in `alfred` `outbox/<date>`
+  gains `pieces: [<piece id>, ...]` (and `swap: [<piece id>, ...]` for a change of clothes), so Alfred keeps writing
+  only his own rows. Alternative: Alfred writes `wardrobe` `outfits/<date>` with `from: "note"`, which would widen his
+  write permissions and needs James's say-so. Whichever lands goes in DATA.md.
+- For Alfred: once built, the morning note task writes the piece ids alongside the Outfit line (Alfred replaces the
+  scheduled task's prompt after the CHANGES.md line appears).
+- Open questions: should the board fill itself on opening, or show a "Put this morning's outfit on the board" button
+  so it doesn't clear what he'd laid out?
+
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
