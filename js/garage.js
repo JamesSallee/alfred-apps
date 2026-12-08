@@ -191,3 +191,30 @@ export function milestone(before, after) {
   const mark = Math.floor(after / 10000) * 10000;
   return mark > before ? { miles: mark, big: mark % 50000 === 0 } : null;
 }
+
+// ---------- Recalls ----------
+// NHTSA's public recall list, by make, model and year (it answers a web page directly; no key). It covers every car
+// of that model year, so some won't apply to ours: each can be ticked done, and the VIN check on nhtsa.gov gives
+// the answer for this exact car. The list is kept in the store (recalls/<car>) and fetched again after a week.
+export const RECALL_QUERY = {
+  accord: { make: "honda", model: "accord", modelYear: 2008 },
+  forester: { make: "subaru", model: "forester", modelYear: 2015 },
+};
+export const recallUrl = (carId) => `https://api.nhtsa.gov/recalls/recallsByVehicle?${new URLSearchParams(RECALL_QUERY[carId])}`;
+export const RECALL_DAYS = 7;
+
+const tidy = (s) => String(s || "").toLowerCase().replace(/(^|[:\s/])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/:/g, ": ");
+/** NHTSA's answer as [{ campaign, component, summary, consequence, remedy, date, parkIt }], newest first. */
+export function parseRecalls(json) {
+  return (json?.results || []).map((r) => {
+    const [d, m, y] = String(r.ReportReceivedDate || "").split("/");
+    return { campaign: r.NHTSACampaignNumber, component: tidy(r.Component), summary: r.Summary || "", consequence: r.Consequence || "",
+      remedy: r.Remedy || "", date: y && m && d ? `${y}-${m}-${d}` : "", parkIt: !!r.parkIt };
+  }).filter((r) => r.campaign).sort((a, b) => b.date.localeCompare(a.date));
+}
+/** A car's recalls with whether each is ticked done; `stale` when the list is over a week old (or missing). */
+export function recalls(store, carId, t = ymd(new Date())) {
+  const cache = store.get(`recalls/${carId}`);
+  const items = (cache?.items || []).map((r) => ({ ...r, done: store.get(`recall-done/${carId}/${r.campaign}`) || null }));
+  return { items, open: items.filter((r) => !r.done), at: cache?.at || null, stale: !cache?.at || days(cache.at.slice(0, 10), t) >= RECALL_DAYS };
+}

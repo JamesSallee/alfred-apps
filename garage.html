@@ -91,6 +91,13 @@ html.w-stamps .book .entry.fresh{animation:stamp .35s ease-out both}
 @keyframes stamp{from{opacity:0;transform:rotate(var(--tilt,0deg)) scale(1.35)}to{opacity:1;transform:rotate(var(--tilt,0deg)) scale(1)}}
 @media (prefers-reduced-motion: reduce){html.w-stamps .book .entry.fresh{animation:none}}
 
+/* Recalls */
+details.rc summary{cursor:pointer;list-style:none;display:flex;flex-direction:column}
+details.rc summary::-webkit-details-marker{display:none}
+details.rc p{margin-top:6px}
+.list li .chip{flex:none}
+a.btn{color:var(--ink);text-decoration:none}
+
 /* One car */
 .big{font-family:var(--display);font-size:40px;line-height:1.1}
 .rows .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
@@ -179,7 +186,7 @@ import { ymd } from "./js/dates.js";
 import { moves, onWhimsy } from "./js/whimsy.js";
 import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
 import { whoFrom } from "./js/clubhouse.js";
-import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg } from "./js/garage.js";
+import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg, recalls, recallUrl, parseRecalls } from "./js/garage.js";
 
 const store = openStore("garage");
 mountShell("garage");
@@ -229,6 +236,32 @@ function rollOdometers() {
   }
 }
 
+// ---------- Recalls ----------
+// Fetched from NHTSA when the kept list is a week old; whoever opens the room first keeps it fresh for both.
+const fetching = new Set();
+async function refreshRecalls(c) {
+  if (fetching.has(c) || !navigator.onLine || !recalls(store, c, t()).stale) return;
+  fetching.add(c);
+  try {
+    const res = await fetch(recallUrl(c));
+    if (res.ok) store.set(`recalls/${c}`, { at: new Date().toISOString(), items: parseRecalls(await res.json()) });
+  } catch { /* offline or NHTSA down: keep the old list */ }
+}
+const yr = (d) => d ? d.slice(0, 4) : "";
+function recallCard(c) {
+  const R = recalls(store, c, t()), cfg = store.get(`cars/${c}`) || {}, Q = car(c).full.replace(/,.*$/, "").replace(/ coupe$/, "");
+  const vinLink = `https://www.nhtsa.gov/recalls?vin=${encodeURIComponent(cfg.vin || "")}`;
+  return `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Recalls</h2><span class="small muted">${R.items.length ? `${R.open.length ? `${R.open.length} not ticked` : "all ticked"}` : ""}</span></div>
+    <p class="small muted">${R.at ? `NHTSA lists ${R.items.length} for every ${esc(Q)}. Not all of them will apply to this one: the VIN check says which do.` : "Fetching NHTSA's list…"}</p></div>
+    ${R.items.length ? `<ul class="list">${R.items.map((r) => `<li><span class="what"><details class="rc"><summary><b>${esc(r.component)}</b><span class="small muted">${esc(r.campaign)} · ${esc(yr(r.date))}${r.parkIt ? " · park outside until fixed" : ""}${r.done ? ` · done${r.done.date ? " " + esc(short(r.done.date)) : ""}` : ""}</span></summary>
+        <p class="small">${esc(r.summary)}</p>${r.remedy ? `<p class="small muted"><b style="display:inline">Remedy:</b> ${esc(r.remedy)}</p>` : ""}</details></span>
+        <button class="chip" type="button" data-recall="${c}/${esc(r.campaign)}" aria-pressed="${!!r.done}">${r.done ? "Done" : "Mark done"}</button></li>`).join("")}</ul>
+      ${R.open.length > 1 ? `<div class="foot"><button class="x" type="button" data-recall-all="${c}">Mark them all done</button></div>` : ""}` : ""}
+    <div class="pad" style="border-top:1px solid var(--rule)">
+      <div class="f"><label class="label" for="vin">VIN, for the check on nhtsa.gov (stays in your data)</label><input id="vin" autocomplete="off" spellcheck="false" value="${esc(cfg.vin || "")}" placeholder="17 letters and numbers"></div>
+      <a class="btn" href="${vinLink}" target="_blank" rel="noopener">Check this car on nhtsa.gov</a></div></section>`;
+}
+
 // ---------- The Garage ----------
 function line(all) {
   if (!store.list("log/").length) return GARAGE_LINES.empty;
@@ -257,6 +290,10 @@ function renderHome() {
     ${up.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Coming up</h2><span class="small muted">both cars</span></div></div>
       <ul class="list">${up.slice(0, 8).map((s) => `<li class="tap" data-job="${s.car}/${s.job.id}">${dot(s.car)}<span class="what"><b>${esc(plain(s.job.name))}</b><span class="small muted">${esc(car(s.car).name)} · ${esc(whenText(s))}</span></span>${tag(s)}</li>`).join("")}</ul>
       <div class="foot small muted">Anything marked Due or Soon is also in the Errand Book.</div></section>` : ""}
+
+    ${(() => { const rs = CARS.flatMap((c) => recalls(store, c.id, t()).open.map((r) => ({ c: c.id, r }))); return rs.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Recalls not ticked</h2><span class="small muted">from NHTSA</span></div></div>
+      <ul class="list">${rs.slice(0, 6).map(({ c, r }) => `<li class="tap" data-goto="${c}">${dot(c)}<span class="what"><b>${esc(r.component.split(": ").slice(-2).join(", "))}</b><span class="small muted">${esc(car(c).name)} · ${esc(r.campaign)} · ${esc(yr(r.date))}</span></span><span class="tag">Recall</span></li>`).join("")}</ul>
+      <div class="foot small muted">Tick the ones that are done, or don't apply, on each car's page.</div></section>` : ""; })()}
 
     ${ask.map(({ c, xs }) => `<section class="card pad"><h3>${esc(c.name)}: when were these last done?</h3>
       <p class="small muted">The ones that matter at this mileage. Tap one to log it, with the date and mileage if you have them.</p>
@@ -315,6 +352,8 @@ function renderCar(c) {
         <span class="small muted">${esc(every(s))}${s.last ? ` · last ${fmt(s.last.odo)}` : ""}${s.snoozed ? ` · put off to ${esc(short(s.snoozed))}` : ""}</span>${bar(s)}</span>
         ${s.state === "ask" || s.state === "new" ? `<span class="small" style="color:var(--green);font-weight:600">Log it</span>` : tag(s)}</li>`).join("")}</ul>
       <div class="foot small muted">Intervals are starting points to check against the manual. Tap a job to change one.</div></section>
+
+    ${recallCard(c)}
 
     <section class="card pad"><div class="head"><h3>Last 12 months</h3></div>
       <div class="rows"><div class="r"><span>Repairs and services</span><b class="num">${money(y.repairs)}</b></div>
@@ -397,13 +436,24 @@ function openJob(ref) {
 // ---------- Wiring ----------
 function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
 function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
-function render() { showBack(); route(); UI.view ? renderCar(UI.view) : renderHome(); }
+function render() { showBack(); route(); UI.view ? renderCar(UI.view) : renderHome(); CARS.forEach((c) => refreshRecalls(c.id)); }
 window.addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button, li.tap"); if (!b) return;
   if (b.dataset.close != null) return b.closest("dialog").close();
   if (b.dataset.car) return (location.hash = "car=" + b.dataset.car);
+  if (b.dataset.goto) return (location.hash = "car=" + b.dataset.goto);
+  if (b.dataset.recall) {
+    const k = "recall-done/" + b.dataset.recall;
+    if (store.get(k)) { store.remove(k); return toast("Unticked."); }
+    store.set(k, { date: t(), by: who() }); return toast("Ticked. One less thing.");
+  }
+  if (b.dataset.recallAll) {
+    const c = b.dataset.recallAll;
+    for (const r of recalls(store, c, t()).open) store.set(`recall-done/${c}/${r.campaign}`, { date: t(), by: who() });
+    return toast("All ticked.");
+  }
   if (b.id === "home") return (location.hash = "");
   if (b.id === "logBtn") return openLog();
   if (b.dataset.log) return openLog({ carId: b.dataset.log, kind: b.dataset.kind });
@@ -440,13 +490,17 @@ $("jobForm").addEventListener("submit", (ev) => {
   $("jobDlg").close(); toast("Saved.");
 });
 document.addEventListener("change", (ev) => {
+  if (ev.target.id === "vin" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, vin: ev.target.value.trim().toUpperCase() });
+  }
   if (ev.target.id === "replace" && UI.view) {
     const cfg = store.get(`cars/${UI.view}`) || {};
     store.set(`cars/${UI.view}`, { ...cfg, replaceMonthly: num(ev.target.value) });
   }
 });
 store.onStatus(() => showBack());
-store.subscribe(() => { if (!document.querySelector("dialog[open]") && document.activeElement?.id !== "replace") render(); });
+store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin"].includes(document.activeElement?.id)) render(); });
 onWhimsy(() => render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 </script>
