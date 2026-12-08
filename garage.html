@@ -123,6 +123,29 @@ dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(-
 .check{display:flex;gap:8px;align-items:center;font-size:14px}
 .sheet .foot{display:flex;justify-content:space-between;gap:8px;padding:4px 0 0;border:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:999px;font-size:14px;z-index:50;max-width:calc(100% - 32px);text-align:center}
+/* The owner's manual (js/manual.js, js/manual-file.js) */
+.msearch{display:flex;gap:8px}
+.msearch input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.facts .r{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid var(--rule);padding:8px 0;cursor:pointer}
+.facts .r:first-child{border-top:0}
+.facts .r span:last-child{text-align:right;font-weight:600}
+.facts .r .find{color:var(--green);font-weight:600}
+.hit .snip{font-size:13px;color:var(--muted);display:block;margin-top:2px}
+mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
+.pg{font-family:var(--display);font-size:18px;min-width:44px;text-align:center;flex:none}
+progress{width:100%;accent-color:var(--green)}
+dialog#pageDlg{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;margin:0}
+dialog#pageDlg[open]{display:flex;flex-direction:column}
+.pbar{display:flex;gap:6px;align-items:center;padding:10px max(12px, env(safe-area-inset-left, 0px));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pbar .t{flex:1 1 calc(100% - 64px);min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar .btn{min-height:40px;padding:0 10px}
+.pbar #pgZoom{margin-left:auto}
+.pscroll{flex:1;overflow:auto;background:var(--bg);-webkit-overflow-scrolling:touch}
+.pwrap{position:relative;margin:12px auto;box-shadow:0 1px 6px rgb(0 0 0 / .15);background:#fff;width:max-content}
+.pwrap canvas{display:block}
+.pwrap .hl{position:absolute;background:rgb(217 173 85 / .35);border-radius:2px;pointer-events:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pwrap canvas{filter:invert(.88) hue-rotate(180deg)}}
+:root[data-theme="dark"] .pwrap canvas{filter:invert(.88) hue-rotate(180deg)}
 </style>
 <div class="wrap">
   <header>
@@ -182,6 +205,18 @@ dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(-
     <button class="btn primary" type="submit">Save</button>
   </form>
 </dialog>
+<dialog id="pageDlg" aria-labelledby="pageH">
+  <div class="pbar">
+    <button class="btn quiet" type="button" data-close aria-label="Close the manual">✕</button>
+    <span class="t" id="pageH">Manual</span>
+    <button class="btn quiet" type="button" id="pgPrev" aria-label="Previous page">‹</button>
+    <span class="pg num" id="pgNo"></span>
+    <button class="btn quiet" type="button" id="pgNext" aria-label="Next page">›</button>
+    <button class="btn quiet" type="button" id="pgZoom" aria-pressed="false">Zoom</button>
+    <button class="btn" type="button" id="pgMark" aria-pressed="false">Bookmark</button>
+  </div>
+  <div class="pscroll" id="pgScroll"><div class="pwrap" id="pgWrap"><canvas id="pgCanvas"></canvas></div></div>
+</dialog>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -194,12 +229,15 @@ import { moves, onWhimsy } from "./js/whimsy.js";
 import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
 import { whoFrom } from "./js/clubhouse.js";
 import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg, recalls, recallUrl, parseRecalls } from "./js/garage.js";
+import { SOURCES, FACTS, prepare, search, chapterOf, bookmarks } from "./js/manual.js";
+import * as Manual from "./js/manual-file.js";
 
 const store = openStore("garage");
 mountShell("garage");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
-const UI = { view: null, logCar: "accord", kind: "service", jobs: new Set(), who: null, job: null, fresh: new Set() };
+const UI = { view: null, logCar: "accord", kind: "service", jobs: new Set(), who: null, job: null, fresh: new Set(),
+  manuals: {}, adding: {}, index: {}, q: {}, found: {}, page: null };
 let userId = null;
 currentUser().then((u) => { userId = u?.id || null; render(); }).catch(() => {});
 const savedWho = () => { try { return localStorage.getItem("clubhouse:who"); } catch { return null; } };
@@ -360,6 +398,8 @@ function renderCar(c) {
         ${s.state === "ask" || s.state === "new" ? `<span class="small" style="color:var(--green);font-weight:600">Log it</span>` : tag(s)}</li>`).join("")}</ul>
       <div class="foot small muted">Intervals are starting points to check against the manual. Tap a job to change one.</div></section>
 
+    ${manualCard(c)}
+
     ${recallCard(c)}
 
     <section class="card pad"><div class="head"><h3>Last 12 months</h3></div>
@@ -488,6 +528,96 @@ function openJob(ref) {
   $("jobDlg").showModal();
 }
 
+
+// ---------- The owner's manual ----------
+// The PDF stays on this device (js/manual-file.js); the search is js/manual.js; bookmarks are shared (manual/<car>/<page>).
+const hl = (text, words) => {
+  let out = esc(text);
+  for (const w of [...words].sort((a, b) => b.length - a.length)) {
+    out = out.replace(new RegExp(`(^|[^a-z0-9>])(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[a-z0-9]*)`, "gi"), "$1<mark>$2</mark>");
+  }
+  return out;
+};
+async function loadManuals() {
+  if (!Manual.supported()) return;
+  UI.manuals = await Manual.summary(CARS.map((c) => c.id));
+  render();
+}
+async function indexFor(c) {
+  if (!UI.index[c]) { const m = await Manual.get(c); UI.index[c] = m ? prepare(m.pages, m.sections) : null; }
+  return UI.index[c];
+}
+async function runSearch(c, q) {
+  UI.q[c] = q;
+  const idx = await indexFor(c);
+  UI.found[c] = q.trim() && idx ? { ...search(idx, q), sections: idx.sections } : null;
+  render();
+}
+function manualCard(c) {
+  const S = SOURCES[c], kept = UI.manuals[c], adding = UI.adding[c], marks = bookmarks(store, c), F = UI.found[c];
+  const get = S.pdf ? `<a class="btn" href="${S.pdf}" target="_blank" rel="noopener">Get Honda's PDF</a>` : `<a class="btn" href="${S.page}" target="_blank" rel="noopener">Open subaru.com</a>`;
+  const addBtn = (txt, cls = "btn primary") => `<label class="${cls}">${txt}<input type="file" accept="application/pdf,.pdf" class="sr" data-manual-add="${c}"></label>`;
+  const facts = FACTS[c].map((f) => `<div class="r" role="button" tabindex="0" data-fact="${c}" data-q="${esc(f.q)}"><span>${esc(f.label)}${f.src ? ` <span class="small muted">${esc(f.src)}</span>` : ""}</span>
+    <span>${f.value ? esc(f.value) : `<span class="find">${kept ? "Find it" : "In the manual"}</span>`}</span></div>`).join("");
+  const results = F ? (F.hits.length
+    ? `${F.corrected ? `<p class="small muted">Searched for “${esc(F.corrected)}”.</p>` : ""}<ul class="list" style="margin:0 -16px">${F.hits.slice(0, 12).map((h) => `<li class="tap hit" data-page="${c}/${h.page}"><span class="pg num">${h.page}</span>
+        <span class="what"><b>${esc(h.heading || chapterOf(F.sections, h.page) || "Page " + h.page)}</b><span class="snip">${hl(h.snippet, F.words)}</span></span></li>`).join("")}</ul>`
+    : `<p class="small muted">Nothing in the manual for that. Try fewer words, or the manual's own (“tire” rather than “tyre” works too).</p>`) : "";
+  return `<section class="card"><div class="pad">
+    <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages, on this device` : ""}</span></div>
+    ${adding ? `<p class="small">${adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>Opening the PDF…`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
+    : kept ? `<form class="msearch" data-msearch="${c}" role="search"><input id="mq" type="search" enterkeyhint="search" placeholder="Ask it: check engine light, fuses…" value="${esc(UI.q[c] || "")}" aria-label="Search the manual"><button class="btn" type="submit">Search</button></form>${results}`
+    : `<p class="small muted">${esc(S.how)} It stays on this device: nothing is uploaded, and search works with no signal.</p>
+       <div class="chips">${get}${Manual.supported() ? addBtn("Add the PDF") : ""}</div>`}
+    </div>
+    ${marks.length ? `<div class="pad" style="border-top:1px solid var(--rule);gap:4px"><h3>Bookmarks</h3><ul class="list" style="margin:0 -16px">${marks.map((b) => `<li class="tap" data-page="${c}/${b.page}"><span class="pg num">${b.page}</span><span class="what"><b>${esc(b.label || "Page " + b.page)}</b><span class="small muted">${esc(b.by || "")}</span></span></li>`).join("")}</ul></div>` : ""}
+    <div class="pad facts" style="border-top:1px solid var(--rule);gap:0"><h3 style="margin-bottom:6px">Quick facts</h3>${facts}</div>
+    ${kept && !adding ? `<div class="foot small muted">${esc(S.title)}. ${get.replace('class="btn"', 'class="x"')} · ${addBtn("Replace", "x")} · <button class="x" type="button" data-manual-del="${c}">Remove from this device</button></div>` : ""}
+  </section>`;
+}
+async function addManual(c, file) {
+  UI.adding[c] = { done: 0, total: 0 }; render();
+  try {
+    const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); });
+    delete UI.adding[c]; UI.index[c] = null; UI.found[c] = null;
+    await loadManuals();
+    toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan." : `In the glovebox: ${r.count} pages, ready to search.`);
+  } catch (err) {
+    delete UI.adding[c]; render();
+    toast(err?.message?.length < 90 ? err.message : "That PDF wouldn't open.");
+  }
+}
+
+// The page viewer: one page at a time, the search words highlighted, Prev/Next and a shared bookmark.
+async function showPage(c, n) {
+  const kept = UI.manuals[c];
+  if (!kept) return toast("Add the PDF on this device to open its pages.");
+  UI.page = { c, n: Math.max(1, Math.min(n, kept.count)), zoom: UI.page?.c === c ? UI.page.zoom : false };
+  const dlg = $("pageDlg");
+  if (!dlg.open) dlg.showModal();
+  paintPage();
+}
+async function paintPage() {
+  const { c, n, zoom } = UI.page, kept = UI.manuals[c], mark = store.get(`manual/${c}/${n}`);
+  const idx = UI.index[c], chapter = idx ? chapterOf(idx.sections, n) : null;
+  $("pageH").textContent = chapter || `${car(c).name} manual`;
+  $("pgNo").textContent = n;
+  $("pgPrev").disabled = n <= 1; $("pgNext").disabled = n >= kept.count;
+  $("pgMark").setAttribute("aria-pressed", String(!!mark)); $("pgMark").textContent = mark ? "Bookmarked" : "Bookmark";
+  $("pgZoom").setAttribute("aria-pressed", String(zoom));
+  const wrap = $("pgWrap"), width = Math.min($("pgScroll").clientWidth - 24, 900) * (zoom ? 2 : 1);
+  wrap.querySelectorAll(".hl").forEach((x) => x.remove());
+  try {
+    await Manual.draw(c, n, $("pgCanvas"), Math.max(200, width));
+    const words = UI.found[c]?.words || [];
+    for (const b of await Manual.boxes(c, n, words)) {
+      const el = document.createElement("i"); el.className = "hl";
+      Object.assign(el.style, { left: b.left * 100 + "%", top: b.top * 100 + "%", width: b.width * 100 + "%", height: b.height * 100 + "%" });
+      wrap.append(el);
+    }
+  } catch (err) { toast(err.message || "That page wouldn't draw."); }
+}
+
 // ---------- Wiring ----------
 function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
 function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
@@ -495,7 +625,12 @@ function render() { showBack(); route(); UI.view ? renderCar(UI.view) : renderHo
 window.addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 
 document.addEventListener("click", (ev) => {
-  const b = ev.target.closest("button, li.tap"); if (!b) return;
+  const b = ev.target.closest("button, li.tap, [data-fact]"); if (!b) return;
+  if (b.dataset.fact) {
+    const c = b.dataset.fact;
+    if (!UI.manuals[c]) return toast("Add the PDF to search it.");
+    return runSearch(c, b.dataset.q);
+  }
   if (b.dataset.close != null) return b.closest("dialog").close();
   if (b.dataset.car) return (location.hash = "car=" + b.dataset.car);
   if (b.dataset.goto) return (location.hash = "car=" + b.dataset.goto);
@@ -510,6 +645,20 @@ document.addEventListener("click", (ev) => {
     return toast("All ticked.");
   }
   if (b.id === "home") return (location.hash = "");
+  if (b.dataset.page) { const [c, n] = b.dataset.page.split("/"); return showPage(c, Number(n)); }
+  if (b.id === "pgPrev" && UI.page) { UI.page.n--; $("pgScroll").scrollTo(0, 0); return paintPage(); }
+  if (b.id === "pgNext" && UI.page) { UI.page.n++; $("pgScroll").scrollTo(0, 0); return paintPage(); }
+  if (b.id === "pgZoom" && UI.page) { UI.page.zoom = !UI.page.zoom; return paintPage(); }
+  if (b.id === "pgMark" && UI.page) {
+    const { c, n } = UI.page, k = `manual/${c}/${n}`;
+    if (store.get(k)) { store.remove(k); toast("Bookmark taken out."); }
+    else { const label = $("pageH").textContent; store.set(k, { label: label.endsWith(" manual") ? "" : label, by: who(), at: new Date().toISOString() }); toast("Bookmarked, for both of you."); }
+    return paintPage();
+  }
+  if (b.dataset.manualDel) {
+    const c = b.dataset.manualDel;
+    return Manual.remove(c).then(() => { UI.index[c] = null; UI.found[c] = null; return loadManuals(); }).then(() => toast("Taken off this device. Bookmarks stay."));
+  }
   if (b.id === "logBtn") return openLog();
   if (b.dataset.log) return openLog({ carId: b.dataset.log, kind: b.dataset.kind });
   if (b.dataset.job) {
@@ -536,6 +685,17 @@ document.addEventListener("click", (ev) => {
   if (b.id === "jobReset") { store.remove(`intervals/${J.c}/${J.j}`); $("jobDlg").close(); return toast("Back to the default."); }
 });
 $("logForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveLog(); });
+document.addEventListener("submit", (ev) => {
+  const f = ev.target.closest("[data-msearch]"); if (!f) return;
+  ev.preventDefault(); $("mq").blur(); runSearch(f.dataset.msearch, $("mq").value);
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.dataset?.fact) ev.target.click(); });
+document.addEventListener("change", (ev) => {
+  const c = ev.target.dataset?.manualAdd; if (!c) return;
+  const file = ev.target.files?.[0]; ev.target.value = "";
+  if (file) addManual(c, file);
+});
+$("pageDlg").addEventListener("close", () => { UI.page = null; });
 $("logReceipt").addEventListener("change", (ev) => { const files = [...ev.target.files].slice(0, 3); ev.target.value = ""; if (files.length) readReceipt(files); });
 $("jobForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
@@ -556,7 +716,8 @@ document.addEventListener("change", (ev) => {
   }
 });
 store.onStatus(() => showBack());
-store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin"].includes(document.activeElement?.id)) render(); });
+store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin", "mq"].includes(document.activeElement?.id)) render(); });
+loadManuals();
 onWhimsy(() => render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 </script>

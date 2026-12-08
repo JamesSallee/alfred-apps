@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #NN · Owner's manuals in the Garage
+- For Alfred: each car's page in the Garage now has its owner's manual (the PDF is kept on each device, so you
+  can't read it) with plain-word search, quick facts and shared bookmarks (`manual/<car>/<page>`). When James asks
+  how to do something on a car (a fuse, a warning light, a fluid), suggest searching the car's manual in the Garage.
+  Write nothing here.
+- Data: `garage` gains `manual/<car>/<page>` `{ label, by, at }`; see DATA.md.
+
 ## 2026-12-07 · PR #103 · Garage recalls
 - For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
   the ones that are done or don't apply (`recall-done/<car>/<campaign>`). When a new unticked recall appears,
