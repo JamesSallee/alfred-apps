@@ -14,6 +14,8 @@
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
 // w_gap, w_before_buy, w_style, w_occasion, w_fit_photo, w_look, w_selfie, w_find. They share the same budget and usage log.
 // The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending.
+// The Garage (shared with the household, like the Larder; see garage.ts) adds g_receipt: a service invoice or parts
+// receipt read into the Log sheet's fields.
 //
 // Every paid call is logged in public.ai_usage and refused once the household's monthly cap is reached.
 // Secrets: ANTHROPIC_API_KEY (required), LARDER_MODEL (default claude-sonnet-5-5), LARDER_MONTHLY_CAP_USD (default 10),
@@ -23,6 +25,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { wardrobeHandlers } from "./wardrobe.ts";
 import { feedHandlers } from "./feed.ts";
+import { garageHandlers } from "./garage.ts";
 
 const MODEL = Deno.env.get("LARDER_MODEL") || "claude-sonnet-5-5";
 // Find it, the buying list and the style brief run a few times a month and gain most from a stronger model
@@ -215,6 +218,7 @@ const HANDLERS: Record<string, Handler> = {
   ...wardrobe,
   ...Object.fromEntries(SMART_ACTIONS.map((a) => [a, smartWardrobe[a]])),
   ...feedHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
+  ...garageHandlers({ ask, parseJson, photoOf, fail }),
   async suggest(b, guard) {
     guard();
     const cookbook = Array.isArray(b.cookbook) ? b.cookbook.slice(0, 60) : [];
