@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #109 · The morning note's outfit on the dressing board
+- For Alfred: in the morning note, give the Outfit section a `pieces` list with the `wardrobe` piece ids of the outfit
+  (from `pieces/<id>`; the words stay in `items` as now), and a `swap` list for any change of clothes later in the day.
+  Use ids only, never invent one; leave `pieces` out if you're not sure. Replace the morning-note task's prompt
+  to do this. The Wardrobe shows those pieces with photos, and Dress me counts them as seen.
+- Data: `alfred` `outbox/<date>` sections gain `pieces` and `swap`; see DATA.md.
+
 ## 2026-12-08 · PR #108 · "Dress me" follows the variety rule
 - For Alfred: "Dress me" now uses your morning-note variety rule, and counts a piece as seen when it was worn, was
   the first Dress me outfit of a day, or was a second outfit James liked (👍) or put on the board (`boarded: true`).
