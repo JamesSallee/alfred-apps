@@ -18,6 +18,14 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-07 · PR #102 · The Garage
+- For Alfred: there's a new shared room, the Garage, for both cars (the Accord and the Forester). Read `garage` for
+  what's due: a job is due after its miles or months since it was last logged, "soon" inside 500 miles or 14 days.
+  Mention due or soon jobs in the morning note and the Sunday plan, and offer a slot when one needs a garage. You may
+  log a mileage James tells you (`log/<id>`, `kind: "odo"`, `by: "Alfred"`); write nothing else. It's shared with
+  Maggie: no bulk edits or deletes. The old "Garage tab in the Errand Book" brief is done by this room.
+- Data: new app `garage` (`log/*`, `intervals/*`, `snooze/*`, `unknown/*`, `milestones/*`, `cars/*`); see DATA.md.
+
 ## 2026-12-07 · PR #99 · Sunday Shutdown retired
 - For Alfred: the Sunday Shutdown room is gone. Stop reading `shutdowns/<latest>` before the Sunday plan and stop
   pointing James to the room. Ask for the Work Load Profile in the chat, and do the week's look back yourself from

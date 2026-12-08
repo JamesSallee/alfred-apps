@@ -54,6 +54,7 @@ import { ymd } from "./js/dates.js";
 import { iconSvg } from "./js/icons.js";
 import { room, HOUSEHOLD } from "./js/registry.js";
 import { ticksFor, weekOf } from "./js/clubhouse.js";
+import { doorFigure } from "./js/garage.js";
 
 mountShell(null);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
@@ -72,8 +73,12 @@ const LINES = {
     const t = ymd(new Date()), n = Object.keys(ticksFor((k) => s.get(k), t)).length;
     return `${weekOf(t, s.get("settings") || {}).title} · ${n} of 3 today`;
   },
+  garage(s) {
+    const f = doorFigure(s);
+    return f ? `${f.v} · ${f.c}` : "Both cars";
+  },
 };
-const NAMES = { larder: "The Larder", clubhouse: "The Good Girl Clubhouse" };
+const NAMES = { larder: "The Larder", clubhouse: "The Good Girl Clubhouse", garage: "The Garage" };
 
 function render() {
   document.getElementById("rooms").innerHTML = HOUSEHOLD.map((id) => `

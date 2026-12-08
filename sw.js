@@ -1,10 +1,10 @@
 // Offline support: always fetch the latest pages when online, fall back to the cache when not.
 // Database traffic (supabase.co) is never cached; the sync layer handles offline edits.
-const CACHE = "alfred-v84";
+const CACHE = "alfred-v86";
 // The Reading Room keeps offline copies in its own caches (js/reading-offline.js); a new version mustn't wipe them.
 const PICS = "alfred-reading-pics";
-const SHELL = ["./", "index.html", "console.html", "console.webmanifest", "ledger.html", "focus.html", "larder.html", "larder.webmanifest", "desk.html", "wardrobe.html", "wardrobe.webmanifest", "clubhouse.html", "clubhouse.webmanifest", "maggie.html", "maggie.webmanifest", "training.html", "todo.html", "podcast.html", "reading.html", "followup.html", "wend.html",
-  "css/base.css", "js/sync.js", "js/registry.js", "js/ui.js", "js/dates.js", "js/shell.js", "js/icons.js", "js/compat-db.js", "js/rooms.js", "js/study.js", "js/focus-core.js", "js/money.js", "js/fx-sky.js", "js/fx-aquarium.js", "js/vendor/study-aquarium.js", "js/fx-automaton.js", "js/fx-motion.js", "js/whimsy.js", "js/whimsy-data.js", "js/fx-study-scene.js", "js/reading.js", "js/reading-offline.js", "js/people.js", "js/people-import.js", "js/mara.js", "js/clubhouse.js", "js/calendar.js", "js/calendar-ticks.js", "js/console-day.js", "js/search.js", "js/config.js", "js/vendor/supabase-2.45.4.js", "manifest.webmanifest", "icon.svg"];
+const SHELL = ["./", "index.html", "console.html", "console.webmanifest", "ledger.html", "focus.html", "larder.html", "larder.webmanifest", "desk.html", "wardrobe.html", "wardrobe.webmanifest", "clubhouse.html", "clubhouse.webmanifest", "garage.html", "garage.webmanifest", "maggie.html", "maggie.webmanifest", "training.html", "todo.html", "podcast.html", "reading.html", "followup.html", "wend.html",
+  "css/base.css", "js/sync.js", "js/registry.js", "js/ui.js", "js/dates.js", "js/shell.js", "js/icons.js", "js/compat-db.js", "js/rooms.js", "js/study.js", "js/focus-core.js", "js/money.js", "js/fx-sky.js", "js/fx-aquarium.js", "js/vendor/study-aquarium.js", "js/fx-automaton.js", "js/fx-motion.js", "js/whimsy.js", "js/whimsy-data.js", "js/fx-study-scene.js", "js/reading.js", "js/reading-offline.js", "js/people.js", "js/people-import.js", "js/mara.js", "js/clubhouse.js", "js/garage.js", "js/calendar.js", "js/calendar-ticks.js", "js/console-day.js", "js/search.js", "js/config.js", "js/vendor/supabase-2.45.4.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

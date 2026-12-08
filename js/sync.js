@@ -58,7 +58,7 @@ const stores = new Map();
 
 // Apps whose rows can be shared with a household member (see supabase/larder.sql; one household_members row per app):
 // a member reads and writes the owner's rows; everyone else uses their own.
-const SHARED_APPS = new Set(["larder", "clubhouse"]);
+const SHARED_APPS = new Set(["larder", "clubhouse", "garage"]);
 
 /** Open (or reuse) the synced store for one app. */
 export function openStore(app, { shared = SHARED_APPS.has(app) } = {}) {
