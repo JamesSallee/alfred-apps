@@ -7,7 +7,7 @@ What changed in the rooms that Alfred needs to know about. Newest first.
 One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.
 
 ```
-## YYYY-MM-DD · PR #NN · short title
+## YYYY-MM-DD · PR #106 · short title
 - For Alfred: what changed for him, in plain words: what to read, what he may now write, what to stop doing.
 - Data: apps/keys/fields added or changed (details in DATA.md).
 ```
@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · Owner's manuals in the Garage
+## 2026-12-08 · PR #106 · Owner's manuals in the Garage
 - For Alfred: each car's page in the Garage now has its owner's manual (the PDF is kept on each device, so you
   can't read it) with plain-word search, quick facts and shared bookmarks (`manual/<car>/<page>`). When James asks
   how to do something on a car (a fuse, a warning light, a fluid), suggest searching the car's manual in the Garage.

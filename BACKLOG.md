@@ -7,7 +7,7 @@ picks them up. Nothing here is approved to build until its **Status** says so: i
 
 ```
 ### Short title
-- Status: idea | approved (date, by James) | building (PR #NN) | parked
+- Status: idea | approved (date, by James) | building (PR #106) | parked
 - Why: what James wants it to do for him, in his words where possible.
 - What: the behaviour, room by room.
 - Data: new or changed apps/keys/fields (these must land in DATA.md with the PR).
@@ -138,7 +138,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
-- **Owner's manuals in the Garage** (PR #NN, 8 Dec 2026). Each car's page: get the official PDF (Honda's direct link; subaru.com for the Forester), add it once per device (kept in IndexedDB, never uploaded), search it in plain words as the old Accord app did, open a page with the words highlighted, shared bookmarks, and quick facts (the Accord's checked values; the Forester's are searches until filled in).
+- **Owner's manuals in the Garage** (PR #106, 8 Dec 2026). Each car's page: get the official PDF (Honda's direct link; subaru.com for the Forester), add it once per device (kept in IndexedDB, never uploaded), search it in plain words as the old Accord app did, open a page with the words highlighted, shared bookmarks, and quick facts (the Accord's checked values; the Forester's are searches until filled in).
 - **The Garage** (PR #102, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Recalls followed (PR #103), then receipt photos (PR #104). Next steps, not built: Accord guides and warning lights.
 - **More figures on the Study's "This week" card** (PR #101, 8 Dec 2026). Workout days (of 7: a Peloton class or a hand tick in the Ledger, a day counts once), pieces read and writing minutes join focus minutes and habit ticks; the Workout habit row below the card goes, as the figure covers it. No data change.
 - **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.
