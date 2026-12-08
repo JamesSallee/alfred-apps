@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #NN · "Dress me" follows the variety rule
+- For Alfred: "Dress me" now uses your morning-note variety rule, and counts a piece as seen when it was worn, was
+  the first Dress me outfit of a day, or was a second outfit James liked (👍) or put on the board (`boarded: true`).
+  When you choose the morning note's outfit, read `wardrobe` `outfits/<date>` for the last 14 days and count them the
+  same way, so the two never contradict each other.
+- Data: `wardrobe` `outfits/<date>` outfits gain `boarded`; see DATA.md.
+
 ## 2026-12-07 · PR #103 · Garage recalls
 - For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
   the ones that are done or don't apply (`recall-done/<car>/<campaign>`). When a new unticked recall appears,

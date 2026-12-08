@@ -425,6 +425,7 @@ import { openStore, supabase, currentUser } from "./js/sync.js";
 import { mirrorSoon } from "./js/rooms.js";
 import { moves } from "./js/whimsy.js";
 import { ymd, today, addDays, daysBetween } from "./js/dates.js";
+import { varietyBrief } from "./js/wardrobe-variety.js";
 
 // Private to its owner: "wardrobe" is not one of sync.js's shared apps.
 const store = openStore("wardrobe");
@@ -634,6 +635,8 @@ const occasions = () => store.list("occasions/").map(({ key, value }) => ({ id: 
 const settings = () => store.get("settings") || {};
 const setSettings = (patch) => store.set("settings", { ...settings(), ...patch });
 const lastWorn = (p) => (p.wears || []).at(-1) || null;
+/** The morning note's outfit for a day, as piece ids (none until the note names pieces). */
+const noteOutfitOn = () => [];
 const wearable = (p) => WEARABLE.has(p.verdict || "Fits");
 
 /** The rail as compact lines for Claude: id | name | category | colour | formality | size | verdict | wears | last worn | styles. */
@@ -996,11 +999,15 @@ $("dress-go").onclick = async () => {
   dressing = true; dressErr = null; renderOutfits();
   try {
     await loadWeather();
-    const recent = pieces().filter((p) => lastWorn(p) && daysUntil(lastWorn(p)) > -4).map((p) => `${p.id} (${lastWorn(p)})`).join(", ");
+    // The variety rule: what's resting (worn or suggested lately), pairings to avoid, and whether to bring back
+    // something unseen for a month. `recent` keeps the old one-line form for a function not yet redeployed.
+    const v = varietyBrief(pieces().filter(wearable), today(), (d) => store.get("outfits/" + d), noteOutfitOn);
+    const recent = v.resting.map((r) => `${r.id} (seen ${r.seen.slice(5)}, free ${r.free.slice(5)})`).join(", ");
+    const variety = { resting: v.resting.map((r) => `${r.id} until ${r.free}`), pairs: v.pairs, unseen: v.wantUnseen ? v.unseen : [] };
     // The style goes first in the note, so his own words are what gets clipped if it runs long.
     const st = styleOf(dayStyle);
     const note = [st ? `Style: ${st.name} (${st.blurb}) Use pieces tagged ${st.name}; borrow others only if an outfit needs it.` : "", $("today-note").value.trim()].filter(Boolean).join(" ");
-    const res = await ai("w_outfit", { ...aboutMe(), rail: railLines(wearable), weather: wxText(wxFor(today())), level: dayLevel, note, recent });
+    const res = await ai("w_outfit", { ...aboutMe(), rail: railLines(wearable), weather: wxText(wxFor(today())), level: dayLevel, note, recent, ...variety });
     // The pick was made from descriptions; before showing it, Alfred looks at the photos of his first choice.
     const top = res.outfits?.[0], ps = (top?.piece_ids || []).map(piece).filter(Boolean);
     if (ps.length >= 2) {
@@ -1054,7 +1061,9 @@ function renderOutfits() {
     store.set("outfits/" + today(), cur);
   }));
   box.querySelectorAll("[data-board]").forEach((b) => (b.onclick = () => {
-    const x = o.outfits[+b.dataset.board];
+    const n = +b.dataset.board, x = o.outfits[n];
+    // Putting a suggestion on the board counts it as seen for the variety rule.
+    if (!x.boarded) { const cur = store.get("outfits/" + today()); cur.outfits[n] = { ...cur.outfits[n], boarded: true }; store.set("outfits/" + today(), cur); }
     board = { slots: assignSlots(x.piece_ids || []), level: o.level || dayLevel, style: o.style || null, lookId: x.lookId || null };
     saveBoard(); go("looks");
   }));

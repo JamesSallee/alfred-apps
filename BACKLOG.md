@@ -42,24 +42,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - For Alfred: nothing to do; outfit suggestions and "Does this work?" just see better photos.
 - Open questions: a plain background or hanger guide on the camera screen?
 
-### Wardrobe: "Dress me" stops repeating outfits
-- Status: approved (8 Dec 2026, by James)
-- Why: "I want more variety from my wardrobe selections." The morning note now follows a variety rule; James wants
-  the same rule in "Dress me".
-- What: `w_outfit` gets the rule the morning note uses (since 8 Dec): no repeat of a shirt or top within 7 days, a
-  jumper or other layer within 4 days, trousers or jeans within 3 days; shoes, belt and coat may repeat; never the
-  same top-and-trousers pairing twice in 14 days; about once a week bring in a piece unseen for a month or more. If
-  the rules can't be met from what fits, repeat the least recently used piece and say in a few words which gap caused
-  it (for example "only two smart jumpers on the rail").
-  "Recent" should come from more than logged wears, which are rarely logged: also count pieces in the last 14 days of
-  `outfits/<date>` suggestions and of the morning note's outfit (see the next brief). Today the page sends only pieces
-  whose last logged wear was in the past 4 days (`recent` in `wardrobe.html`).
-- Data: no new keys if the page builds `recent` from existing rows. If the prompt in `larder-ai/wardrobe.ts` changes,
-  that's an edge-function deploy (needs James's OK).
-- For Alfred: nothing new to read; "Dress me" and the morning note now agree on what counts as a repeat.
-- Open questions: should a suggestion he didn't wear count as a repeat (the morning note counts it, since wears are
-  rarely logged)?
-
 ### Wardrobe: the morning note's outfit on the dressing board
 - Status: approved (8 Dec 2026, by James)
 - Why: "I want the morning note's outfit suggestion to be on the dressing board so I can see what pieces are being
@@ -138,6 +120,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **"Dress me" stops repeating outfits** (PR #NN, 8 Dec 2026). The morning note's variety rule now runs in the page (`js/wardrobe-variety.js`) and goes to `w_outfit`. "Seen" counts logged wears, the first Dress me outfit, any other outfit he liked or put on the board, and (once the next brief lands) the morning note's outfit. The prompt half needs a `larder-ai` deploy.
 - **The Garage** (PR #102, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Recalls followed (PR #103), then receipt photos (PR #104). Next steps, not built: Accord guides and warning lights, the owner's manual.
 - **More figures on the Study's "This week" card** (PR #101, 8 Dec 2026). Workout days (of 7: a Peloton class or a hand tick in the Ledger, a day counts once), pieces read and writing minutes join focus minutes and habit ticks; the Workout habit row below the card goes, as the figure covers it. No data change.
 - **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.
