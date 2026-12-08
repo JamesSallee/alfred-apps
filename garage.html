@@ -265,7 +265,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const UI = { view: null, logCar: "accord", kind: "service", jobs: new Set(), who: null, job: null, fresh: new Set(),
   manuals: {}, adding: {}, index: {}, q: {}, found: {}, page: null };
 let userId = null;
-currentUser().then((u) => { userId = u?.id || null; render(); }).catch(() => {});
+currentUser().then((u) => { userId = u?.id || null; render(); syncManuals(); }).catch(() => {});
 const savedWho = () => { try { return localStorage.getItem("clubhouse:who"); } catch { return null; } };
 const who = () => whoFrom({ userId, ownerId: store.ownerId, saved: savedWho() }) || "";
 const t = () => ymd(new Date());
@@ -578,6 +578,7 @@ async function loadManuals() {
   if (!Manual.supported()) return;
   UI.manuals = await Manual.summary(CARS.map((c) => c.id));
   render();
+  syncManuals();
 }
 async function indexFor(c) {
   if (!UI.index[c]) { const m = await Manual.get(c); UI.index[c] = m ? prepare(m.pages, m.sections) : null; }
@@ -600,28 +601,60 @@ function manualCard(c) {
         <span class="what"><b>${esc(h.heading || chapterOf(F.sections, h.page) || "Page " + h.page)}</b><span class="snip">${hl(h.snippet, F.words)}</span></span></li>`).join("")}</ul>`
     : `<p class="small muted">Nothing in the manual for that. Try fewer words, or the manual's own (“tire” rather than “tyre” works too).</p>`) : "";
   return `<section class="card"><div class="pad">
-    <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages, on this device` : ""}</span></div>
-    ${adding ? `<p class="small">${adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>Opening the PDF…`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
+    <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages${store.get(`manual-file/${c}`) ? ", in the Study" : ", on this device"}` : ""}</span></div>
+    ${adding ? `<p class="small">${adding.up ? `<span class="busy"></span>Putting it in the Study for your other devices…` : adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>${adding.from ? "Fetching it from the Study…" : "Opening the PDF…"}`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
     : kept ? `<form class="msearch" data-msearch="${c}" role="search"><input id="mq" type="search" enterkeyhint="search" placeholder="Ask it: check engine light, fuses…" value="${esc(UI.q[c] || "")}" aria-label="Search the manual"><button class="btn" type="submit">Search</button></form>${results}`
-    : `<p class="small muted">${esc(S.how)} It stays on this device: nothing is uploaded, and search works with no signal.</p>
+    : `${UI.fetchErr?.[c] && store.get(`manual-file/${c}`) ? `<p class="small">${esc(UI.fetchErr[c])}</p><button class="btn" type="button" data-manual-fetch="${c}">Try again</button>` : ""}
+       <p class="small muted">${esc(S.how)} Add it once: it goes in the Study's private storage, every device that signs in gets a copy, and search works with no signal.</p>
        <div class="chips">${get}${Manual.supported() ? addBtn("Add the PDF") : ""}</div>`}
     </div>
     ${marks.length ? `<div class="pad" style="border-top:1px solid var(--rule);gap:4px"><h3>Bookmarks</h3><ul class="list" style="margin:0 -16px">${marks.map((b) => `<li class="tap" data-page="${c}/${b.page}"><span class="pg num">${b.page}</span><span class="what"><b>${esc(b.label || "Page " + b.page)}</b><span class="small muted">${esc(b.by || "")}</span></span></li>`).join("")}</ul></div>` : ""}
     <div class="pad facts" style="border-top:1px solid var(--rule);gap:0"><h3 style="margin-bottom:6px">Quick facts</h3>${facts}</div>
-    ${kept && !adding ? `<div class="foot small muted">${esc(S.title)}. ${get.replace('class="btn"', 'class="x"')} · ${addBtn("Replace", "x")} · <button class="x" type="button" data-manual-del="${c}">Remove from this device</button></div>` : ""}
+    ${kept && !adding ? `<div class="foot small muted">${esc(S.title)}. ${get.replace('class="btn"', 'class="x"')} · ${addBtn("Replace", "x")} · <button class="x" type="button" data-manual-del="${c}">${store.get(`manual-file/${c}`) ? "Remove from the Study" : "Remove"}</button></div>` : ""}
   </section>`;
 }
+// Adding a PDF reads it here, then puts one copy in the Study's Storage and says so in `manual-file/<car>`; every other
+// signed-in device in the household sees that row and fetches the copy (syncManuals).
+const owner = () => store.ownerId; // the household's owner once sync has worked it out; null when signed out
 async function addManual(c, file) {
   UI.adding[c] = { done: 0, total: 0 }; render();
+  const at = new Date().toISOString();
   try {
-    const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); });
+    const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); }, at);
+    UI.adding[c] = { up: true }; render();
+    let shared = false, why = "";
+    if (!owner() || !navigator.onLine) why = !owner() ? "Sign in to share it with your other devices." : "It'll need a signal to reach your other devices: add it again then.";
+    else {
+      try { await Manual.upload(owner(), c, file); shared = true; }
+      catch (err) { why = err.message; }
+    }
+    if (shared) store.set(`manual-file/${c}`, { name: file.name, size: file.size, count: r.count, at, by: who() });
     delete UI.adding[c]; UI.index[c] = null; UI.found[c] = null;
     await loadManuals();
-    toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan." : `In the glovebox: ${r.count} pages, ready to search.`);
+    toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan."
+      : shared ? `In the Study: ${r.count} pages, on every device that signs in.` : `On this device only. ${why}`);
   } catch (err) {
     delete UI.adding[c]; render();
     toast(err?.message?.length < 90 ? err.message : "That PDF wouldn't open.");
   }
+}
+// Fetch a manual the Study has and this device doesn't (or has an older copy of). One car at a time.
+let syncing = false;
+async function syncManuals() {
+  if (syncing || !Manual.supported() || !navigator.onLine || !owner()) return;
+  syncing = true;
+  try {
+    for (const C of CARS) {
+      const c = C.id, row = store.get(`manual-file/${c}`), mine = UI.manuals[c];
+      if (!row?.at || UI.adding[c] || UI.fetchErr?.[c] || (mine && mine.remoteAt === row.at)) continue;
+      UI.adding[c] = { done: 0, total: 0, from: true }; render();
+      try {
+        await Manual.fetchShared(owner(), c, row.name, row.at, (done, total) => { UI.adding[c] = { done, total, from: true }; render(); });
+        UI.index[c] = null; UI.found[c] = null; delete UI.adding[c];
+        UI.manuals = await Manual.summary(CARS.map((x) => x.id)); render();
+      } catch (err) { delete UI.adding[c]; UI.fetchErr = { ...UI.fetchErr, [c]: err.message }; render(); }
+    }
+  } finally { syncing = false; }
 }
 
 // The page viewer: one page at a time, the search words highlighted, Prev/Next and a shared bookmark.
@@ -764,8 +797,15 @@ document.addEventListener("click", (ev) => {
   }
   if (b.dataset.manualDel) {
     const c = b.dataset.manualDel;
-    return Manual.remove(c).then(() => { UI.index[c] = null; UI.found[c] = null; return loadManuals(); }).then(() => toast("Taken off this device. Bookmarks stay."));
+    const shared = !!store.get(`manual-file/${c}`);
+    if (shared && !navigator.onLine) return toast("Removing it from the Study needs a signal.");
+    return (shared ? Manual.removeShared(owner(), c) : Promise.resolve())
+      .then(() => { if (shared) store.remove(`manual-file/${c}`); return Manual.remove(c); })
+      .then(() => { UI.index[c] = null; UI.found[c] = null; return loadManuals(); })
+      .then(() => toast(shared ? "Taken out of the Study and off this device. Bookmarks stay." : "Taken off this device. Bookmarks stay."))
+      .catch(() => toast("Couldn't remove it just now. Try again in a moment."));
   }
+  if (b.dataset.manualFetch) { UI.fetchErr = { ...UI.fetchErr, [b.dataset.manualFetch]: null }; return syncManuals(); }
   if (b.id === "logBtn") return openLog();
   if (b.dataset.log) return openLog({ carId: b.dataset.log, kind: b.dataset.kind });
   if (b.dataset.job) {
@@ -840,6 +880,8 @@ document.addEventListener("change", (ev) => {
 store.onStatus(() => showBack());
 store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin", "mq", "lq", "roadside"].includes(document.activeElement?.id)) render(); });
 loadManuals();
+store.subscribe(() => syncManuals());
+window.addEventListener("online", () => syncManuals());
 onWhimsy(() => render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 </script>

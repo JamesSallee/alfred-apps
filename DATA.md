@@ -199,7 +199,8 @@ Car ids are `accord` and `forester`. Dates `YYYY-MM-DD`, odometer in miles, mone
 | `cars/<car>` | `{ replaceMonthly, vin, roadside }` | What a replacement would cost a month, for Keep or replace; the VIN, typed in the room, for the recall check link; the roadside assistance number, for the Roadside card's call button. Never copy the VIN or the number anywhere else. |
 | `recalls/<car>` | `{ at, items: [{ campaign, component, summary, consequence, remedy, date, parkIt }] }` | NHTSA's recall list for the car's make, model and year, fetched by the page when a week old. Covers every car of that model year, so not all apply. |
 | `recall-done/<car>/<campaign>` | `{ date, by }` | A recall ticked done (or not applying to this car). |
-| `manual/<car>/<page>` | `{ label, by, at }` | A bookmarked page of the car's owner's manual (`page` is the PDF page). `label` is the chapter it sits in, or blank. The manual itself is not in the database: each device keeps its own copy of the PDF (IndexedDB, `js/manual-file.js`). |
+| `manual/<car>/<page>` | `{ label, by, at }` | A bookmarked page of the car's owner's manual (`page` is the PDF page). `label` is the chapter it sits in, or blank. |
+| `manual-file/<car>` | `{ name, size, count, at, by }` | The car's manual is in the Study: the PDF is in the private Storage bucket `garage` at `<owner id>/manuals/<car>.pdf` (supabase/garage.sql; the owner and household members of `garage` only). `count` is its pages; `at` when it was added or replaced, so each device fetches a new copy. Each device also keeps one in IndexedDB for offline search (`js/manual-file.js`). |
 
 A job is due after its miles or its months since it was last logged, whichever comes first, and "soon" inside
 500 miles or 14 days. The Errand Book shows due and soon jobs in a "From the Garage" card (read only; nothing is

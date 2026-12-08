@@ -1,6 +1,6 @@
 // The owner's manuals in the Garage: where to get each car's PDF, the quick facts, and the search.
-// The PDFs themselves never come into this repo (it's public, and they're Honda's and Subaru's): each device keeps
-// its own copy, added from the car's page (js/manual-file.js). Bookmarks are shared: `manual/<car>/<page>` in `garage`.
+// The PDFs themselves never come into this repo (it's public, and they're Honda's and Subaru's): one copy lives in the
+// Study's private Storage and each device keeps its own for offline search (js/manual-file.js). Bookmarks are shared: `manual/<car>/<page>` in `garage`.
 //
 // The search is the old Accord app's (accord-garage, ManualImporter.kt): plain questions become words, everyday
 // phrases become the manual's own words, each word may match a synonym or the start of a longer word, a misspelling
