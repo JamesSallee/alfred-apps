@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #NN · Wardrobe photo round
+- For Alfred: nothing to do. James may be retaking every Wardrobe photo over a few days; the Wardrobe shows his
+  progress. If he mentions it, `wardrobe` `settings.photoRound` holds the round; never write it.
+- Data: `wardrobe` `settings` gains `photoRound`; see DATA.md.
+
 ## 2026-12-07 · PR #103 · Garage recalls
 - For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
   the ones that are done or don't apply (`recall-done/<car>/<campaign>`). When a new unticked recall appears,

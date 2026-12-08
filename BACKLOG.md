@@ -24,24 +24,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### Wardrobe: a photo round to retake every picture
-- Status: approved (8 Dec 2026, by James: "reset the rail and take all new pictures"; he chose to keep the pieces and
-  retake the photos rather than wipe the rail)
-- Why: a fresh, consistent set of photos for the whole rail. Today a photo can only be replaced one piece at a time
-  from its sheet ("Replace photo").
-- What: a "Photo round" mode in the Wardrobe that steps through the rail one piece at a time (by number, or by
-  category so he can work drawer by drawer): show the piece's name, number and old photo, open the camera, save the
-  new photo as the sharp and thumbnail copies, then move to the next. Skip, "Gone" (sets the verdict to Donate or
-  Retire) and "Stop for now" buttons; progress is kept (for example "48 of 131 done") so the round can run over
-  several days. Pieces at the tailor can be skipped and offered again when collected. Nothing else on a piece changes:
-  number, tags, wears, notes and saved looks stay. Optional extra: after the new photo, offer a 1¢ re-tag for colour
-  only, never overwriting his own edits without asking.
-- Data: probably a `photoAt` (date of the current photo) on `pieces/<id>` so the round knows what's done, or a
-  `settings.photoRound` `{ started, done: [ids] }`. Old photos in Storage: overwrite or delete when replaced, so the
-  bucket doesn't fill up.
-- For Alfred: nothing to do; outfit suggestions and "Does this work?" just see better photos.
-- Open questions: a plain background or hanger guide on the camera screen?
-
 ### Wardrobe: "Dress me" stops repeating outfits
 - Status: approved (8 Dec 2026, by James)
 - Why: "I want more variety from my wardrobe selections." The morning note now follows a variety rule; James wants
@@ -138,6 +120,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **Wardrobe photo round** (PR #NN, 8 Dec 2026). "Retake the photos" on the rail walks through every piece (or one kind) with the old photo, a camera button, Skip, It's gone and Stop for now; progress shows as "48 of 131 done". Pieces at the tailor wait until collected. Tip card instead of a hanger guide (James's choice); no colour re-tag.
 - **The Garage** (PR #102, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Recalls followed (PR #103), then receipt photos (PR #104). Next steps, not built: Accord guides and warning lights, the owner's manual.
 - **More figures on the Study's "This week" card** (PR #101, 8 Dec 2026). Workout days (of 7: a Peloton class or a hand tick in the Ledger, a day counts once), pieces read and writing minutes join focus minutes and habit ticks; the Workout habit row below the card goes, as the figure covers it. No data change.
 - **Retire the Sunday Shutdown room** (PR #99, 7 Dec 2026). `plans/*` stays in `shutdown`; the page, postcards and week-in-figures went; old records kept as history.

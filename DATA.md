@@ -222,7 +222,7 @@ Never edit or delete other rows: this room is shared with Maggie.
 | `measures/<date>` | `{ chest, waist, hips, inseam, neck, sleeve, weight }` | Monthly measurements. |
 | `fit`, `style` | latest fit summary / style brief from Claude | |
 | `errands` | `{ <tailoring id>: <todo task id> }` | Joins tailoring jobs to Errand Book tasks. |
-| `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote }` | |
+| `settings` | `{ location, profile, sizes, sizesMine, remeasureDays, targetWeight, targetNote, photoRound }` | `photoRound` `{ started, cat, skipped: [ids], finished? }`: a round of retaking every photo. A piece is done when its `photo` (the time the photo was taken) is newer than `started`. |
 
 **Alfred:** check occasions when an event or trip is coming; nudge packing and tailoring pick-ups.
 
