@@ -18,6 +18,12 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #NN · Warning lights, roadside and the Minder
+- For Alfred: each car's page in the Garage now explains its warning lights and has roadside steps (flat tyre, jump
+  start, overheating). When James mentions a light on the dash, point him to the car's page; don't guess its
+  meaning. An Accord service may carry the Minder code it answered (`minder` on `log/<id>`). Write nothing here.
+- Data: `garage` `log/<id>` gains `minder`; `cars/<car>` gains `roadside` (a phone number; never copy it); see DATA.md.
+
 ## 2026-12-08 · PR #109 · The morning note's outfit on the dressing board
 - For Alfred: in the morning note, give the Outfit section a `pieces` list with the `wardrobe` piece ids of the outfit
   (from `pieces/<id>`; the words stay in `items` as now), and a `swap` list for any change of clothes later in the day.

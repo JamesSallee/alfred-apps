@@ -130,6 +130,18 @@ dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(-
 .facts .r:first-child{border-top:0}
 .facts .r span:last-child{text-align:right;font-weight:600}
 .facts .r .find{color:var(--green);font-weight:600}
+/* Warning lights and roadside (js/car-help.js) */
+.lamp{width:34px;height:30px;border-radius:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;line-height:1;text-align:center;letter-spacing:.02em;color:#fff;overflow:hidden;padding:2px}
+.lamp.red{background:#c0392b}.lamp.amber{background:#d98e04}.lamp.green{background:#2e8b57}.lamp.blue{background:#2f6fd0}
+details.lt{width:100%} details.lt summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+details.lt summary::-webkit-details-marker{display:none}
+details.lt .body{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px 40px;font-size:14px}
+details.lt ol li{display:list-item;padding:0;border:0}
+details.lt ol,details.rd ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.tag.stop{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.caution{font-size:13px;border-left:3px solid var(--brass);padding-left:8px}
+details.rd{border-top:1px solid var(--rule);padding:10px 16px} details.rd summary{cursor:pointer;font-weight:600}
+details.rd .body{display:flex;flex-direction:column;gap:8px;padding-top:8px;font-size:14px}
 .hit .snip{font-size:13px;color:var(--muted);display:block;margin-top:2px}
 mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
 .pg{font-family:var(--display);font-size:18px;min-width:44px;text-align:center;flex:none}
@@ -170,6 +182,7 @@ dialog#pageDlg[open]{display:flex;flex-direction:column}
       <div class="f"><label class="label" for="logDate">Date</label><input id="logDate" type="date" required></div>
       <div class="f"><label class="label" for="logOdo">Odometer</label><input id="logOdo" inputmode="numeric" autocomplete="off" required></div>
     </div>
+    <div class="f" data-for="service" id="minderBox"><label class="label" for="logMinder">Maintenance Minder code (optional)</label><input id="logMinder" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B13: ticks the jobs"><span class="small muted" id="minderSays"></span></div>
     <div class="f" data-for="service"><span class="label">What was done</span><div class="chips" id="logJobs"></div></div>
     <div class="grid2" data-for="service">
       <div class="f"><label class="label" for="logWhere">Where</label><input id="logWhere" placeholder="Blank if you did it" autocomplete="off"></div>
@@ -230,6 +243,7 @@ import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
 import { whoFrom } from "./js/clubhouse.js";
 import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg, recalls, recallUrl, parseRecalls } from "./js/garage.js";
 import { SOURCES, FACTS, prepare, search, chapterOf, bookmarks } from "./js/manual.js";
+import { URGENCY, findLights, ROADSIDE, ROADSIDE_EXTRA, minderItems, minderCode, minderJobs } from "./js/car-help.js";
 import * as Manual from "./js/manual-file.js";
 
 const store = openStore("garage");
@@ -398,6 +412,10 @@ function renderCar(c) {
         ${s.state === "ask" || s.state === "new" ? `<span class="small" style="color:var(--green);font-weight:600">Log it</span>` : tag(s)}</li>`).join("")}</ul>
       <div class="foot small muted">Intervals are starting points to check against the manual. Tap a job to change one.</div></section>
 
+    ${lightsCard(c)}
+
+    ${roadsideCard(c, cfg)}
+
     ${manualCard(c)}
 
     ${recallCard(c)}
@@ -429,6 +447,7 @@ function openLog({ carId = UI.view || UI.logCar, kind = "service", job = null } 
   const odo = odometer(entries(store, carId));
   $("logOdo").value = job ? "" : odo ? String(odo) : "";
   for (const i of ["logWhere", "logCost", "logGal", "logFuelCost", "logQt", "logNote"]) $(i).value = "";
+  $("logMinder").value = ""; $("minderSays").textContent = "";
   $("logFull").checked = true; $("logErr").hidden = true; $("logRcpt").textContent = "";
   paintLog();
   $("logDlg").showModal();
@@ -443,6 +462,7 @@ function paintLog() {
     + (showAll ? "" : `<button class="chip" type="button" id="moreJobs">More…</button>`);
   $("logWho").innerHTML = ["James", "Maggie"].map((n) => `<button class="chip" type="button" data-lwho="${n}" aria-pressed="${UI.who === n}">${n}</button>`).join("");
   document.querySelectorAll("#logForm [data-for]").forEach((el) => { el.hidden = el.dataset.for !== UI.kind; });
+  if (UI.logCar !== "accord") $("minderBox").hidden = true;
   if (!$("logRcpt").textContent) $("logRcpt").hidden = true;
 }
 const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, "")); return String(v).trim() && Number.isFinite(n) ? n : null; };
@@ -454,6 +474,7 @@ function saveLog() {
   const before = odometer(entries(store, c));
   const e = { car: c, kind: UI.kind, date, odo, by: UI.who || "", note: $("logNote").value.trim(), at: new Date().toISOString() };
   if (UI.kind === "service") Object.assign(e, { jobs: [...UI.jobs], where: $("logWhere").value.trim(), cost: num($("logCost").value) });
+  if (UI.kind === "service" && c === "accord" && minderCode($("logMinder").value)) e.minder = minderCode($("logMinder").value);
   if (UI.kind === "fuel") Object.assign(e, { gallons: num($("logGal").value), cost: num($("logFuelCost").value), full: $("logFull").checked });
   if (UI.kind === "oil") Object.assign(e, { quarts: num($("logQt").value) || 0 });
   const key = id();
@@ -618,6 +639,37 @@ async function paintPage() {
   } catch (err) { toast(err.message || "That page wouldn't draw."); }
 }
 
+
+// ---------- Warning lights and roadside ----------
+// js/car-help.js holds the words. Lights are filtered by what you can see ("red battery"); the urgent ones show first.
+function lightsCard(c) {
+  const q = UI.lq?.[c] || "", all = findLights(c, q), open = q || UI.lightsAll?.[c];
+  const shown = open ? all : all.filter((l) => l.urgency !== "info"), rest = all.length - shown.length;
+  const row = (l) => `<li><details class="lt"><summary><span class="lamp ${l.colour}" aria-hidden="true">${l.word ? esc(l.word.split(" ")[0].slice(0, 6)) : ""}</span>
+      <span class="what"><b>${esc(l.name)}</b><span class="small muted">${esc(l.looks || "")}</span></span><span class="tag ${l.urgency === "stop" ? "stop" : l.urgency === "check" ? "due" : ""}">${URGENCY[l.urgency]}</span></summary>
+    <div class="body"><p>${esc(l.meaning)}</p>${l.normal ? `<p class="small muted">Normal: ${esc(l.normal)}</p>` : ""}
+      <ol>${l.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${l.caution ? `<p class="caution">${esc(l.caution)}</p>` : ""}
+      <p class="small muted">${l.pages ? `Manual ${esc(l.pages)} · ` : ""}<button class="x" type="button" data-fact="${c}" data-q="${esc(l.q || l.name)}">Find it in the manual</button></p></div></details></li>`;
+  return `<section class="card" id="lights"><div class="pad" style="padding-bottom:6px"><div class="head"><h2>Warning lights</h2><span class="small muted">tap one for what to do</span></div>
+      <input id="lq" type="search" class="msearch-in" placeholder="red battery, skid, AWD…" value="${esc(q)}" aria-label="Find a warning light" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px">
+      ${c === "forester" ? `<p class="small muted">Find one by colour or shape. Written from Subaru's usual meanings for this model. "Find it in the manual" opens the exact page.</p>` : ""}</div>
+    ${shown.length ? `<ul class="list">${shown.map(row).join("")}</ul>` : `<p class="pad small muted" style="padding-top:0">No light matches that. Try its colour or one word.</p>`}
+    ${rest ? `<div class="foot"><button class="x" type="button" data-lights-all="${c}">Show the ${rest} reminder lights too</button></div>` : ""}</section>`;
+}
+function roadsideCard(c, cfg) {
+  const extra = ROADSIDE_EXTRA[c] || {}, tel = String(cfg.roadside || "").replace(/[^0-9+]/g, "");
+  return `<section class="card"><div class="pad" style="padding-bottom:8px"><div class="head"><h2>Roadside</h2><span class="small muted">works with no signal</span></div>
+      ${tel ? `<a class="btn primary" href="tel:${esc(tel)}">Call roadside assistance</a>` : ""}</div>
+    ${ROADSIDE.map((g) => `<details class="rd"><summary>${esc(g.title)}</summary><div class="body"><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      ${extra[g.id] ? `<p class="small"><b style="display:inline">${esc(car(c).name)}:</b> ${esc(extra[g.id])}</p>` : ""}${g.caution ? `<p class="caution">${esc(g.caution)}</p>` : ""}</div></details>`).join("")}
+    <div class="pad" style="border-top:1px solid var(--rule)"><div class="f"><label class="label" for="roadside">Roadside assistance number (stays in your data)</label>
+      <input id="roadside" inputmode="tel" autocomplete="off" value="${esc(cfg.roadside || "")}" placeholder="From the insurance card"></div></div></section>`;
+}
+function paintMinder() {
+  const items = minderItems($("logMinder").value);
+  $("minderSays").textContent = items.length ? items.map((m) => `${m.code}: ${m.title.toLowerCase()}`).join(" · ") : "";
+}
+
 // ---------- Wiring ----------
 function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
 function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
@@ -629,8 +681,9 @@ document.addEventListener("click", (ev) => {
   if (b.dataset.fact) {
     const c = b.dataset.fact;
     if (!UI.manuals[c]) return toast("Add the PDF to search it.");
-    return runSearch(c, b.dataset.q);
+    return runSearch(c, b.dataset.q).then(() => document.querySelector("[data-msearch]")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
+  if (b.dataset.lightsAll) { UI.lightsAll = { ...UI.lightsAll, [b.dataset.lightsAll]: true }; return render(); }
   if (b.dataset.close != null) return b.closest("dialog").close();
   if (b.dataset.car) return (location.hash = "car=" + b.dataset.car);
   if (b.dataset.goto) return (location.hash = "car=" + b.dataset.goto);
@@ -696,6 +749,17 @@ document.addEventListener("change", (ev) => {
   if (file) addManual(c, file);
 });
 $("pageDlg").addEventListener("close", () => { UI.page = null; });
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "lq" && UI.view) {
+    UI.lq = { ...UI.lq, [UI.view]: ev.target.value };
+    const at = ev.target.selectionStart; render();
+    const el = $("lq"); if (el) { el.focus(); el.setSelectionRange(at, at); }
+  }
+  if (ev.target.id === "logMinder") {
+    for (const j of minderJobs(ev.target.value)) UI.jobs.add(j);
+    paintLog(); paintMinder();
+  }
+});
 $("logReceipt").addEventListener("change", (ev) => { const files = [...ev.target.files].slice(0, 3); ev.target.value = ""; if (files.length) readReceipt(files); });
 $("jobForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
@@ -710,13 +774,17 @@ document.addEventListener("change", (ev) => {
     const cfg = store.get(`cars/${UI.view}`) || {};
     store.set(`cars/${UI.view}`, { ...cfg, vin: ev.target.value.trim().toUpperCase() });
   }
+  if (ev.target.id === "roadside" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, roadside: ev.target.value.trim() });
+  }
   if (ev.target.id === "replace" && UI.view) {
     const cfg = store.get(`cars/${UI.view}`) || {};
     store.set(`cars/${UI.view}`, { ...cfg, replaceMonthly: num(ev.target.value) });
   }
 });
 store.onStatus(() => showBack());
-store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin", "mq"].includes(document.activeElement?.id)) render(); });
+store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin", "mq", "lq", "roadside"].includes(document.activeElement?.id)) render(); });
 loadManuals();
 onWhimsy(() => render());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
