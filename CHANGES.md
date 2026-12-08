@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · The morning note's outfit on the dressing board
+## 2026-12-08 · PR #109 · The morning note's outfit on the dressing board
 - For Alfred: in the morning note, give the Outfit section a `pieces` list with the `wardrobe` piece ids of the outfit
   (from `pieces/<id>`; the words stay in `items` as now), and a `swap` list for any change of clothes later in the day.
   Use ids only, never invent one; leave `pieces` out if you're not sure. Replace the morning-note task's prompt
