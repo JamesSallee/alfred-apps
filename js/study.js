@@ -139,7 +139,7 @@ export function weekPlan(shutdown, now = new Date()) {
 /**
  * The Study's "This week" figures, Monday to today, from the rooms' own stores:
  *   ticks: Ledger habit ticks · per: ticks by habit id · days: days so far
- *   workouts: days with a Peloton class (as the Training door and the Workout habit count them)
+ *   workouts: days with a Peloton class or a Workout tick in the Ledger (a day counts once)
  *   read: Reading Room pieces marked read · focus: all focus minutes · writing: minutes of Writing sessions
  */
 export function weekFigures({ ledger, focus, training, reading }, now = new Date()) {
@@ -150,8 +150,10 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
   const inWeek = (t) => { const d = ymd(new Date(t)); return d >= from && d <= today; };
   const sessions = (focus?.list("log/") || []).map((x) => x.value).filter((e) => e?.k === "focus" && inWeek(e.t));
   const sum = (list) => list.reduce((a, e) => a + (Number(e.m) || 0), 0);
-  const workouts = new Set((training ? workoutsOf(training) : []).filter((w) => KIND(w.discipline) !== "other" && inWeek(w.start))
-    .map((w) => ymd(new Date(w.start)))).size;
+  const workoutDays = new Set((training ? workoutsOf(training) : []).filter((w) => KIND(w.discipline) !== "other" && inWeek(w.start))
+    .map((w) => ymd(new Date(w.start))));
+  days.forEach((d) => { if (ledger?.get("days/" + d)?.done?.workout) workoutDays.add(d); }); // a hand tick counts too
+  const workouts = workoutDays.size;
   const read = (reading?.list("items/") || []).map((x) => x.value).filter((it) => it?.readAt && inWeek(it.readAt)).length;
   return { days: days.length, ticks, per, workouts, read, focus: Math.round(sum(sessions)), writing: Math.round(sum(sessions.filter((e) => e.label === "Writing"))) };
 }

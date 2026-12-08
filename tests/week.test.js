@@ -14,6 +14,7 @@ test("the Study's week counts workout days, pieces read and writing minutes from
     "days/2026-11-08": { done: { walk: true } }, // last Sunday: not this week
     "days/2026-11-09": { done: { walk: true, workout: "strength" } },
     "days/2026-11-11": { done: { walk: true } },
+    "days/2026-11-12": { done: { workout: true } }, // a hand tick, no class: still a workout day
   });
   const focus = fakeStore({
     [`log/${at("2026-11-08T09:00:00")}`]: { k: "focus", label: "Writing", t: at("2026-11-08T09:00:00"), m: 60 },
@@ -35,9 +36,9 @@ test("the Study's week counts workout days, pieces read and writing minutes from
   });
   const W = weekFigures({ ledger, focus, training, reading }, now);
   assert.equal(W.days, 4);
-  assert.equal(W.ticks, 3);
-  assert.deepEqual(W.per, { walk: 2, workout: 1 });
-  assert.equal(W.workouts, 2);
+  assert.equal(W.ticks, 4);
+  assert.deepEqual(W.per, { walk: 2, workout: 2 });
+  assert.equal(W.workouts, 3); // Monday (class and tick, once), Wednesday (class), Thursday (tick)
   assert.equal(W.read, 1);
   assert.equal(W.focus, 70);
   assert.equal(W.writing, 45);
