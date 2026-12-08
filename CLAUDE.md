@@ -16,7 +16,8 @@ project that reads and fills the rooms' data. The two never talk directly: they 
    needs no line.
 3. **No DATA.md update, no merge.** `node --test` checks that every app in `DATA_APPS` has a section in DATA.md.
 4. **Work comes from [BACKLOG.md](BACKLOG.md).** Alfred writes briefs there when James asks him for a feature. Pick
-   one up, build it, and when it merges move its entry to "Done" with the PR number.
+   one up and build it. In the build PR, move the brief to "Done" with its PR number (open the PR, then add the
+   number); never a separate PR afterwards.
 5. **Shared data needs care.** `larder` and `clubhouse` are shared with another person: never migrate, bulk-edit or
    delete their rows without James saying so.
 
