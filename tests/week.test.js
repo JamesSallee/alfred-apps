@@ -1,0 +1,49 @@
+import "./setup.js";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fakeStore } from "./setup.js";
+
+const { weekFigures } = await import("../js/study.js");
+
+// Thursday 12 November 2026: the week runs Monday 9th to today.
+const now = new Date("2026-11-12T15:00:00");
+const at = (s) => new Date(s).getTime();
+
+test("the Study's week counts workout days, pieces read and writing minutes from Monday to today", () => {
+  const ledger = fakeStore({
+    "days/2026-11-08": { done: { walk: true } }, // last Sunday: not this week
+    "days/2026-11-09": { done: { walk: true, workout: "strength" } },
+    "days/2026-11-11": { done: { walk: true } },
+  });
+  const focus = fakeStore({
+    [`log/${at("2026-11-08T09:00:00")}`]: { k: "focus", label: "Writing", t: at("2026-11-08T09:00:00"), m: 60 },
+    [`log/${at("2026-11-10T09:00:00")}`]: { k: "focus", label: "Writing", t: at("2026-11-10T09:00:00"), m: 45 },
+    [`log/${at("2026-11-11T09:00:00")}`]: { k: "focus", label: "Admin", t: at("2026-11-11T09:00:00"), m: 25 },
+    [`log/${at("2026-11-11T20:00:00")}`]: { k: "breathe", label: "Writing", t: at("2026-11-11T20:00:00"), m: 10 },
+  });
+  const training = fakeStore({
+    "workouts/a": { id: "a", discipline: "strength", start: "2026-11-09T07:00:00" },
+    "workouts/b": { id: "b", discipline: "yoga", start: "2026-11-09T19:00:00" }, // same day: one workout day
+    "workouts/c": { id: "c", discipline: "cycling", class_id: "x", start: "2026-11-11T07:00:00" },
+    "workouts/d": { id: "d", discipline: "outdoor", start: "2026-11-10T07:00:00" }, // not a counted class
+    "workouts/e": { id: "e", discipline: "strength", start: "2026-11-06T07:00:00" }, // last week
+  });
+  const reading = fakeStore({
+    "items/1": { kind: "read", title: "One", readAt: "2026-11-10T12:00:00.000Z" },
+    "items/2": { kind: "read", title: "Two", readAt: "2026-11-04T12:00:00.000Z" },
+    "items/3": { kind: "read", title: "Three" },
+  });
+  const W = weekFigures({ ledger, focus, training, reading }, now);
+  assert.equal(W.days, 4);
+  assert.equal(W.ticks, 3);
+  assert.deepEqual(W.per, { walk: 2, workout: 1 });
+  assert.equal(W.workouts, 2);
+  assert.equal(W.read, 1);
+  assert.equal(W.focus, 70);
+  assert.equal(W.writing, 45);
+});
+
+test("an empty week is all noughts", () => {
+  const W = weekFigures({ ledger: fakeStore(), focus: fakeStore(), training: fakeStore(), reading: fakeStore() }, now);
+  assert.deepEqual({ ...W, per: undefined }, { days: 4, ticks: 0, per: undefined, workouts: 0, read: 0, focus: 0, writing: 0 });
+});

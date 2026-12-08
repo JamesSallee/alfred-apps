@@ -121,4 +121,4 @@ When a brief merges, move it to **Done** with the PR number and add the "For Alf
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
-- (none yet)
+- **More figures on the Study's "This week" card** (PR #NN, 8 Dec 2026). Workout days (of 7), pieces read and writing minutes join focus minutes and habit ticks; the Workout habit row below the card goes, as the figure covers it. No data change.

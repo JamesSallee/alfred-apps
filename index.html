@@ -71,7 +71,10 @@ html.w-scene .sky{height:150px}
 
 .week{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .week h2{font-size:19px}
-.week .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.week .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
+@media (min-width:600px){.week .stats{grid-template-columns:repeat(5,1fr)}}
+.week .big span{font-size:inherit;color:inherit}
+.week .big .of{font-family:var(--body);font-size:13px;color:var(--muted)}
 .week .stat{display:flex;flex-direction:column;gap:2px}
 .week .big{font-family:var(--display);font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
 .week .sm{font-size:12.5px;color:var(--muted)}
@@ -127,8 +130,11 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
   <section class="week" id="week" aria-labelledby="weekh" hidden>
     <h2 id="weekh">This week</h2>
     <div class="stats">
-      <div class="stat"><span class="big" id="wk-ticks">0</span><span class="sm">habit ticks</span></div>
+      <div class="stat"><span class="big"><span id="wk-workouts">0</span><span class="of"> of 7</span></span><span class="sm">workouts</span></div>
+      <div class="stat"><span class="big" id="wk-read">0</span><span class="sm">pieces read</span></div>
+      <div class="stat"><span class="big" id="wk-writing">0</span><span class="sm">writing minutes</span></div>
       <div class="stat"><span class="big" id="wk-focus">0</span><span class="sm">focus minutes</span></div>
+      <div class="stat"><span class="big" id="wk-ticks">0</span><span class="sm">habit ticks</span></div>
     </div>
     <ul id="wk-habits"></ul>
   </section>
@@ -156,7 +162,7 @@ import { ymd } from "./js/dates.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { doorFigures } from "./js/rooms.js";
-import { greeting, todaysNote } from "./js/study.js";
+import { greeting, todaysNote, weekFigures } from "./js/study.js";
 import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
 import { mountSky } from "./js/fx-sky.js";
@@ -248,26 +254,20 @@ document.getElementById("rooms").addEventListener("click", (e) => {
   Object.values(stores).forEach(s => s.subscribe(schedule));
 }
 
-// ---------- This week (Monday to today), read from the synced stores ----------
+// ---------- This week (Monday to today), read from the synced stores (js/study.js weekFigures) ----------
 {
-  const today = new Date(); today.setHours(0,0,0,0);
-  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const days = []; for (let d = new Date(monday); d <= today; d.setDate(d.getDate()+1)) days.push(ymd(d));
-  const ledger = openStore("ledger"), focus = openStore("focus");
+  const stores = { ledger: openStore("ledger"), focus: openStore("focus"), training: openStore("training"), reading: openStore("reading") };
   function renderWeek() {
-    const habits = ledger.list("habits/").map(x => ({ id: x.key.slice(7), ...x.value }))
+    const habits = stores.ledger.list("habits/").map(x => ({ id: x.key.slice(7), ...x.value }))
       .filter(h => h.active !== false).sort((a,b) => (Number(a.order)||0) - (Number(b.order)||0));
-    let ticks = 0; const per = {};
-    days.forEach(d => { const done = ledger.get("days/" + d)?.done || {}; Object.keys(done).forEach(id => { ticks++; per[id] = (per[id]||0) + 1; }); });
-    const since = monday.getTime();
-    const mins = focus.list("log/").map(x => x.value).filter(e => e.k === "focus" && e.t >= since).reduce((a,e) => a + (e.m||0), 0);
-    document.getElementById("wk-ticks").textContent = ticks;
-    document.getElementById("wk-focus").textContent = mins;
-    document.getElementById("wk-habits").innerHTML = habits.filter(h => h.kind !== "weekly").slice(0, 8)
-      .map(h => `<li><span>${esc(h.name || "Habit")}</span><span>${per[h.id]||0} of ${days.length}</span></li>`).join("");
-    document.getElementById("week").hidden = !(habits.length || mins);
+    const W = weekFigures(stores);
+    for (const k of ["workouts", "read", "writing", "focus", "ticks"]) document.getElementById("wk-" + k).textContent = W[k];
+    // The workout habit is already the "of 7" figure above, so it isn't listed twice.
+    document.getElementById("wk-habits").innerHTML = habits.filter(h => h.kind !== "weekly" && h.id !== "workout").slice(0, 8)
+      .map(h => `<li><span>${esc(h.name || "Habit")}</span><span>${W.per[h.id]||0} of ${W.days}</span></li>`).join("");
+    document.getElementById("week").hidden = !(habits.length || W.focus || W.workouts || W.read);
   }
-  [ledger, focus].forEach(s => s.subscribe(renderWeek));
+  Object.values(stores).forEach(s => s.subscribe(renderWeek));
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
