@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · "Dress me" follows the variety rule
+## 2026-12-08 · PR #108 · "Dress me" follows the variety rule
 - For Alfred: "Dress me" now uses your morning-note variety rule, and counts a piece as seen when it was worn, was
   the first Dress me outfit of a day, or was a second outfit James liked (👍) or put on the board (`boarded: true`).
   When you choose the morning note's outfit, read `wardrobe` `outfits/<date>` for the last 14 days and count them the
