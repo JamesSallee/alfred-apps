@@ -19,6 +19,11 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink-stamp:#9fb8d8}}
 :root[data-theme="dark"]{--ink-stamp:#9fb8d8}
 [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label.btn{cursor:pointer;position:relative}
+.busy{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.busy{animation:none}}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 72px}
@@ -136,6 +141,8 @@ dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(-
     <div class="head"><h2 id="logH">Log</h2><button class="x" type="button" data-close>Cancel</button></div>
     <div class="seg" id="logCar"></div>
     <div class="chips" id="logKind" role="group" aria-label="What happened"></div>
+    <label class="btn" data-for="service" id="rcptBtn">Read it from a receipt photo <input type="file" accept="image/*" multiple class="sr" id="logReceipt"></label>
+    <p class="small muted" id="logRcpt" data-for="service" hidden></p>
     <div class="grid2">
       <div class="f"><label class="label" for="logDate">Date</label><input id="logDate" type="date" required></div>
       <div class="f"><label class="label" for="logOdo">Odometer</label><input id="logOdo" inputmode="numeric" autocomplete="off" required></div>
@@ -180,7 +187,7 @@ dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(-
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
-import { openStore, currentUser } from "./js/sync.js";
+import { openStore, currentUser, supabase } from "./js/sync.js";
 import { homeFor } from "./js/registry.js";
 import { ymd } from "./js/dates.js";
 import { moves, onWhimsy } from "./js/whimsy.js";
@@ -382,7 +389,7 @@ function openLog({ carId = UI.view || UI.logCar, kind = "service", job = null } 
   const odo = odometer(entries(store, carId));
   $("logOdo").value = job ? "" : odo ? String(odo) : "";
   for (const i of ["logWhere", "logCost", "logGal", "logFuelCost", "logQt", "logNote"]) $(i).value = "";
-  $("logFull").checked = true; $("logErr").hidden = true;
+  $("logFull").checked = true; $("logErr").hidden = true; $("logRcpt").textContent = "";
   paintLog();
   $("logDlg").showModal();
 }
@@ -396,6 +403,7 @@ function paintLog() {
     + (showAll ? "" : `<button class="chip" type="button" id="moreJobs">More…</button>`);
   $("logWho").innerHTML = ["James", "Maggie"].map((n) => `<button class="chip" type="button" data-lwho="${n}" aria-pressed="${UI.who === n}">${n}</button>`).join("");
   document.querySelectorAll("#logForm [data-for]").forEach((el) => { el.hidden = el.dataset.for !== UI.kind; });
+  if (!$("logRcpt").textContent) $("logRcpt").hidden = true;
 }
 const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, "")); return String(v).trim() && Number.isFinite(n) ? n : null; };
 function saveLog() {
@@ -418,6 +426,53 @@ function saveLog() {
     return toast(MILESTONE_LINES[m.big ? "big" : "small"](car(c).name, m.miles));
   }
   toast(UI.kind === "service" ? "In the book." : UI.kind === "fuel" ? "Fill-up logged." : "Logged.");
+}
+
+// ---------- Reading a receipt ----------
+// Up to 3 photos of a service invoice or a parts receipt, read by Claude (larder-ai, g_receipt; the household's
+// shared monthly budget). It only fills the fields in: nothing is saved until someone taps Save.
+async function photoPayload(file, longEdge = 2000) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) throw new Error("That photo wouldn't open.");
+  const scale = Math.min(1, longEdge / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { image: c.toDataURL("image/jpeg", 0.82).split(",")[1], media_type: "image/jpeg" };
+}
+async function ai(action, body) {
+  if (!navigator.onLine) throw new Error("You're offline. Reading a receipt needs a connection.");
+  if (!(await currentUser().catch(() => null))) throw new Error("Sign in first (tap the status pill at the bottom).");
+  const { data, error } = await supabase.functions.invoke("larder-ai", { body: { action, ...body } });
+  if (error) {
+    let msg = "The receipt reader couldn't be reached. Try again in a moment.";
+    try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* keep the plain message */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function readReceipt(files) {
+  const note = $("logRcpt"), c = UI.logCar;
+  note.hidden = false; note.innerHTML = `<span class="busy"></span>Reading the receipt…`;
+  try {
+    const res = await ai("g_receipt", {
+      images: await Promise.all(files.map((f) => photoPayload(f))),
+      car: car(c).full,
+      jobs: JOBS[c].filter((j) => j.id !== "other").map((j) => ({ id: j.id, name: j.name })),
+    });
+    if (res.date) $("logDate").value = res.date;
+    if (res.odometer) $("logOdo").value = String(res.odometer);
+    if (res.shop) $("logWhere").value = res.shop;
+    if (res.total != null) $("logCost").value = String(res.total);
+    UI.jobs = new Set([...UI.jobs, ...(res.jobs || [])]);
+    if (res.other) UI.jobs.add("other");
+    const extra = [res.other, res.parts].filter(Boolean).join(" · ");
+    if (extra && !$("logNote").value) $("logNote").value = extra.slice(0, 140);
+    paintLog();
+    const missing = [!res.date && "the date", !res.odometer && "the mileage"].filter(Boolean);
+    note.hidden = false;
+    note.textContent = `Filled in from the receipt: check it before saving.${missing.length ? ` It didn't show ${missing.join(" or ")}.` : ""}${res.cost ? ` (${money(res.cost)} of this month's $${Number(res.cap || 0).toFixed(0)} reading budget)` : ""}`;
+  } catch (err) { note.hidden = false; note.textContent = err.message; }
 }
 
 // ---------- A job: interval, put off, don't know ----------
@@ -481,6 +536,7 @@ document.addEventListener("click", (ev) => {
   if (b.id === "jobReset") { store.remove(`intervals/${J.c}/${J.j}`); $("jobDlg").close(); return toast("Back to the default."); }
 });
 $("logForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveLog(); });
+$("logReceipt").addEventListener("change", (ev) => { const files = [...ev.target.files].slice(0, 3); ev.target.value = ""; if (files.length) readReceipt(files); });
 $("jobForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const { c, j } = UI.job, def = JOBS[c].find((x) => x.id === j);
