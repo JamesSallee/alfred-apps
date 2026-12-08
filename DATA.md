@@ -191,12 +191,12 @@ Car ids are `accord` and `forester`. Dates `YYYY-MM-DD`, odometer in miles, mone
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `log/<id>` | `{ car, kind: "service" \| "fuel" \| "odo" \| "oil", date, odo, by, note, at }` plus, for a service, `{ jobs: [jobId], where, cost }` (`where` blank = DIY); a fill-up, `{ gallons, cost, full }`; an oil top-up, `{ quarts }` | Everything that happened to a car. The highest `odo` is the car's odometer; the past year's readings give miles a day. |
+| `log/<id>` | `{ car, kind: "service" \| "fuel" \| "odo" \| "oil", date, odo, by, note, at }` plus, for a service, `{ jobs: [jobId], where, cost, minder }` (`minder`: the Accord's Maintenance Minder code, e.g. `"B13"`, when one was typed) (`where` blank = DIY); a fill-up, `{ gallons, cost, full }`; an oil top-up, `{ quarts }` | Everything that happened to a car. The highest `odo` is the car's odometer; the past year's readings give miles a day. |
 | `intervals/<car>/<job>` | `{ miles, months }` (either may be null) | An interval changed from the default in `js/garage.js`. |
 | `snooze/<car>/<job>` | `{ until, by }` | A job put off: hidden from Coming up and the Errand Book until then. Logging the job clears it. |
 | `unknown/<car>/<job>` | `{ at }` | "Don't know when it was last done": stops the room asking. Logging the job clears it. |
 | `milestones/<car>/<miles>` | `{ car, miles, date, by }` | A round 10,000 passed, stamped in the service book. |
-| `cars/<car>` | `{ replaceMonthly, vin }` | What a replacement would cost a month, for Keep or replace; the VIN, typed in the room, for the recall check link. Never copy the VIN anywhere else. |
+| `cars/<car>` | `{ replaceMonthly, vin, roadside }` | What a replacement would cost a month, for Keep or replace; the VIN, typed in the room, for the recall check link; the roadside assistance number, for the Roadside card's call button. Never copy the VIN or the number anywhere else. |
 | `recalls/<car>` | `{ at, items: [{ campaign, component, summary, consequence, remedy, date, parkIt }] }` | NHTSA's recall list for the car's make, model and year, fetched by the page when a week old. Covers every car of that model year, so not all apply. |
 | `recall-done/<car>/<campaign>` | `{ date, by }` | A recall ticked done (or not applying to this car). |
 | `manual/<car>/<page>` | `{ label, by, at }` | A bookmarked page of the car's owner's manual (`page` is the PDF page). `label` is the chapter it sits in, or blank. The manual itself is not in the database: each device keeps its own copy of the PDF (IndexedDB, `js/manual-file.js`). |
@@ -208,7 +208,7 @@ written to `todo`).
 **Alfred:** mention a recall that isn't ticked once, when it first appears, and suggest the VIN check; never nag about one. Read the due and soon jobs (or ask James to look at the Garage) for the morning note and the Sunday
 plan, e.g. "Forester: tyre rotation due; the Accord's oil in about 590 miles." Suggest a slot for a job that needs
 a garage visit. May write a `log/<id>` with `kind: "odo"` when James tells him a mileage, with `by: "Alfred"`.
-Bookmarks (`manual/*`) say which pages James or Maggie found useful; when he asks how to do something on a car, he can be pointed to the car's page in the Garage to search its manual. Alfred can't read the manual itself.
+Bookmarks (`manual/*`) say which pages James or Maggie found useful; when he asks how to do something on a car, he can be pointed to the car's page in the Garage to search its manual. Alfred can't read the manual itself. Warning lights, roadside steps and the Minder codes are words in `js/car-help.js`, not data.
 Never edit or delete other rows: this room is shared with Maggie.
 
 ### `wardrobe`: the Wardrobe

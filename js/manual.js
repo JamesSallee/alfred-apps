@@ -22,8 +22,8 @@ export const SOURCES = {
 };
 
 /**
- * Quick facts. `value` and `src` only where they were checked against the manual (the Accord's, by the old app,
- * printed page numbers); the rest are a search away once the PDF is in. `q` is the search a tap runs.
+ * Quick facts. `value` only where it was read from the manual: the Accord's by the old app (printed page numbers), the
+ * Forester's from the 2015 manual's Specifications chapter ("Specs", non-turbo 2.5i). The rest are a search away. `q` is the search a tap runs.
  */
 const F = (label, q, value = "", src = "") => ({ label, q, value, src });
 export const FACTS = {
@@ -44,16 +44,21 @@ export const FACTS = {
     F("Maintenance Minder", "maintenance minder"),
   ],
   forester: [
-    F("Engine oil", "engine oil"),
-    F("Oil capacity", "engine oil capacity"),
-    F("CVT fluid", "cvt fluid"),
-    F("Differential oil", "differential gear oil"),
-    F("Coolant", "coolant"),
-    F("Tyre pressure", "tire inflation pressure"),
+    F("Engine oil", "engine oil", "0W-20 synthetic", "Specs"),
+    F("Oil with filter", "engine oil capacity", "5.1 US qt (4.8 L)", "Specs"),
+    F("Fuel", "fuel octane", "Regular 87, 15.9 gal tank", "Specs"),
+    F("CVT fluid", "cvt fluid", "Subaru's own (ask the dealer)", "Specs"),
+    F("Rear differential oil", "differential gear oil", "75W-90, GL-5", "Specs"),
+    F("Coolant", "coolant", "Subaru Super Coolant", "Specs"),
+    F("Brake fluid", "brake fluid", "DOT 3 or DOT 4", "Specs"),
+    F("Tyre pressure, cold", "tire inflation pressure", "On the driver's door-jamb label"),
+    F("Tyre size", "tire size", "P225/60R17 98H", "Specs"),
+    F("Spare", "temporary spare tire", "60 psi, T145/80D17", "Specs"),
+    F("Wheel nut torque", "wheel nut tightening torque", "89 lbf·ft (120 N·m)", "Specs"),
+    F("Spark plugs", "spark plug", "NGK SILZKAR7B11", "Specs"),
+    F("Battery", "battery", "55D23L", "Specs"),
     F("Maintenance schedule", "maintenance schedule"),
-    F("Warning lights", "warning indicator lights"),
     F("Fuses", "fuse"),
-    F("Jump starting", "jump starting"),
   ],
 };
 
