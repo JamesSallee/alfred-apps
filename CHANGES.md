@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-08 · PR #107 · Wardrobe photo round
+- For Alfred: nothing to do. James may be retaking every Wardrobe photo over a few days; the Wardrobe shows his
+  progress. If he mentions it, `wardrobe` `settings.photoRound` holds the round; never write it.
+  The round also asks "Still fits?" of each piece, so expect many fresh fit verdicts (`fitCheck.via: "photo round"`);
+  when James talks about buying clothes, the pieces now marked Too big or Too small are the gaps to plan around.
+- Data: `wardrobe` `settings` gains `photoRound`; see DATA.md.
+
 ## 2026-12-08 · PR #106 · Owner's manuals in the Garage
 - For Alfred: each car's page in the Garage now has its owner's manual (the PDF is kept on each device, so you
   can't read it) with plain-word search, quick facts and shared bookmarks (`manual/<car>/<page>`). When James asks

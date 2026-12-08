@@ -191,6 +191,8 @@ a fit verdict on every piece, a tailoring list, and a buying plan that waits on 
 - **Photos.** Each piece's 480 px thumbnail goes to a private Storage bucket (`wardrobe/<user id>/<piece id>.jpg`),
   readable only by its owner, and is cached on the device so the rail works offline. The bigger photo sent to
   Claude for tagging is not kept.
+- **Photo round.** "Retake the photos" on the rail steps through every piece (or one kind) to replace its photo,
+  over as many sittings as it takes. New photos overwrite the old ones in Storage.
 - **Claude.** The `w_*` actions live in `supabase/functions/larder-ai/wardrobe.ts` and share the Larder's key,
   usage log and monthly cap. Household members can't call them.
 - **Looks.** The dressing board lays pieces from the rail on a figure (coat, jacket, shirt, tie, trousers, belt,
