@@ -185,6 +185,28 @@ Mara's training. Keys from `clubhouse.html` / `js/clubhouse.js`; no rows yet at 
 
 **Alfred:** read for Mara's monthly review. Write only when James asks.
 
+### `garage`: the Garage (shared with the household)
+Both cars: the Accord and the Forester. Written from `garage.html`; job lists, intervals and the sums in `js/garage.js`.
+Car ids are `accord` and `forester`. Dates `YYYY-MM-DD`, odometer in miles, money in dollars.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `log/<id>` | `{ car, kind: "service" \| "fuel" \| "odo" \| "oil", date, odo, by, note, at }` plus, for a service, `{ jobs: [jobId], where, cost }` (`where` blank = DIY); a fill-up, `{ gallons, cost, full }`; an oil top-up, `{ quarts }` | Everything that happened to a car. The highest `odo` is the car's odometer; the past year's readings give miles a day. |
+| `intervals/<car>/<job>` | `{ miles, months }` (either may be null) | An interval changed from the default in `js/garage.js`. |
+| `snooze/<car>/<job>` | `{ until, by }` | A job put off: hidden from Coming up and the Errand Book until then. Logging the job clears it. |
+| `unknown/<car>/<job>` | `{ at }` | "Don't know when it was last done": stops the room asking. Logging the job clears it. |
+| `milestones/<car>/<miles>` | `{ car, miles, date, by }` | A round 10,000 passed, stamped in the service book. |
+| `cars/<car>` | `{ replaceMonthly }` | What a replacement would cost a month, for Keep or replace. |
+
+A job is due after its miles or its months since it was last logged, whichever comes first, and "soon" inside
+500 miles or 14 days. The Errand Book shows due and soon jobs in a "From the Garage" card (read only; nothing is
+written to `todo`).
+
+**Alfred:** read the due and soon jobs (or ask James to look at the Garage) for the morning note and the Sunday
+plan, e.g. "Forester: tyre rotation due; the Accord's oil in about 590 miles." Suggest a slot for a job that needs
+a garage visit. May write a `log/<id>` with `kind: "odo"` when James tells him a mileage, with `by: "Alfred"`.
+Never edit or delete other rows: this room is shared with Maggie.
+
 ### `wardrobe`: the Wardrobe
 
 | Key | Shape | Why / notes |

@@ -7,6 +7,7 @@ import { openStore, supabase } from "./sync.js";
 
 import { pad, ymd, parse, addDays, mondayOf, daysBetween } from "./dates.js";
 import { readingFigure } from "./reading.js";
+import { doorFigure as garageFigure } from "./garage.js";
 export { pad, ymd, addDays, mondayOf }; // the rooms import these from here
 
 // ---------- Training ----------
@@ -270,7 +271,7 @@ const shortDate = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", 
 export function doorFigures(stores) {
   const t = ymd(new Date());
   const out = {};
-  const { ledger, focus, larder, desk, training, wardrobe, todo, podcast, reading } = stores;
+  const { ledger, focus, larder, desk, training, wardrobe, todo, podcast, reading, garage } = stores;
   if (ledger) {
     const daily = activeHabits(ledger).filter((h) => h.kind !== "weekly");
     const done = ledger.get(`days/${t}`)?.done || {};
@@ -316,5 +317,6 @@ export function doorFigures(stores) {
       : open.length ? { v: String(open.length), c: "in progress" } : null;
   }
   if (reading) out.reading = readingFigure(reading);
+  if (garage) out.garage = garageFigure(garage, t);
   return out;
 }

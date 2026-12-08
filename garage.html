@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="manifest" href="garage.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<script src="js/vendor/supabase-2.45.4.js"></script>
+<title>The Garage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<style>
+/* The Garage: both cars, shared with Maggie. The two cars up top, one Log button, what's coming up across both,
+   the service book, and a page per car (jobs, this year's costs, keep or replace). Logic in js/garage.js. */
+:root{--ink-stamp:#3d5a80}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink-stamp:#9fb8d8}}
+:root[data-theme="dark"]{--ink-stamp:#9fb8d8}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 72px}
+button,input,select{font:inherit;color:inherit}
+:is(button,a,input,select,summary):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.wrap{max-width:var(--w-read);margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header .t{display:flex;flex-direction:column;gap:4px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.voice{color:var(--muted)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);min-width:0}
+.pad{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2{font-size:var(--t-lg)} .card h3{font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:15px}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.btn.quiet{background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.num{font-variant-numeric:tabular-nums}
+
+/* The two cars */
+.cars{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.car{padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:var(--r-card);cursor:pointer}
+.car .name{display:flex;align-items:center;gap:8px;font-weight:700}
+.odo{font-family:var(--display);font-size:24px;line-height:1.1;display:flex;align-items:baseline;gap:5px}
+.odo small{font-family:var(--body);font-size:12px;color:var(--muted)}
+.next{font-size:13px;border-top:1px solid var(--rule);padding-top:6px;color:var(--muted)}
+.next b{display:block;font-size:14px;color:var(--ink);font-weight:600}
+.add{color:var(--green);font-weight:600;font-size:14px}
+
+/* Rolling odometer (touch "odometer"): each digit is a strip of 0–9 that slides to its place. */
+.drums{display:inline-flex;overflow:hidden;height:1.1em;line-height:1.1em}
+.drum{display:inline-block;height:1.1em;overflow:hidden}
+.drum i{display:flex;flex-direction:column;font-style:normal;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.drum i span{height:1.1em}
+@media (prefers-reduced-motion: reduce){.drum i{transition:none}}
+
+/* Lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:11px 16px;border-top:1px solid var(--rule)}
+.list li:first-child{border-top:0}
+.list li.tap{cursor:pointer}
+.what{flex:1;min-width:0}
+.what b{display:block;font-weight:600}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.due{background:var(--brass-soft);border-color:var(--brass);color:var(--brass-ink)}
+.tag.soon{background:var(--green-soft);border-color:var(--green-soft);color:var(--ink)}
+.bar{height:6px;border-radius:99px;background:var(--rule);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+.bar i.due{background:var(--brass)}
+.foot{padding:10px 16px 12px;border-top:1px solid var(--rule)}
+.x{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:4px}
+
+/* The service book. With "stamps" on, each service is an ink stamp; round-number miles get a brass one. */
+.book{display:flex;flex-direction:column;gap:0}
+.book .entry{display:flex;flex-direction:column;padding:10px 16px;border-top:1px solid var(--rule)}
+.book .entry .yr{display:none}
+.book .entry b{font-weight:600}
+.book .entry .jobs{font-size:13px;color:var(--muted)}
+html.w-stamps .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start;gap:12px;padding:6px 16px 16px}
+html.w-stamps .book .entry{border:2px solid var(--ink-stamp);outline:1px solid var(--ink-stamp);outline-offset:2px;border-radius:6px;padding:8px 10px;color:var(--ink-stamp);
+  transform:rotate(var(--tilt,0deg));display:flex;flex-direction:column;gap:2px;margin:4px;background:transparent}
+html.w-stamps .book .entry .yr{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+html.w-stamps .book .entry b{font-family:var(--display);font-weight:400;font-size:17px;line-height:1.1}
+html.w-stamps .book .entry .jobs{font-size:12.5px;line-height:1.3;color:inherit}
+html.w-stamps .book .entry.mile{border-color:var(--brass);outline-color:var(--brass);color:var(--brass-ink);border-radius:50%;aspect-ratio:1;align-items:center;justify-content:center;text-align:center;max-width:150px}
+html.w-stamps .book .entry.fresh{animation:stamp .35s ease-out both}
+@keyframes stamp{from{opacity:0;transform:rotate(var(--tilt,0deg)) scale(1.35)}to{opacity:1;transform:rotate(var(--tilt,0deg)) scale(1)}}
+@media (prefers-reduced-motion: reduce){html.w-stamps .book .entry.fresh{animation:none}}
+
+/* One car */
+.big{font-family:var(--display);font-size:40px;line-height:1.1}
+.rows .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.kr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kr div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kr b{font-family:var(--display);font-weight:400;font-size:22px;display:block}
+.meter{height:10px;border-radius:99px;background:var(--rule);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brass)}
+
+/* Sheets */
+dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(--ink);width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px)}
+.sheet{padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:10px;font-weight:600;display:flex;gap:8px;justify-content:center;align-items:center;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f input,.f select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.sheet .foot{display:flex;justify-content:space-between;gap:8px;padding:4px 0 0;border:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:999px;font-size:14px;z-index:50;max-width:calc(100% - 32px);text-align:center}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <a class="back" href="./" id="back">← Alfred's Study</a>
+      <span class="eyebrow" data-today></span>
+      <h1>The Garage</h1>
+      <p class="voice" id="line"></p>
+    </div>
+  </header>
+  <main id="main" class="wrap" style="padding:0"></main>
+</div>
+
+<dialog id="logDlg" aria-labelledby="logH">
+  <form class="sheet" method="dialog" id="logForm">
+    <div class="head"><h2 id="logH">Log</h2><button class="x" type="button" data-close>Cancel</button></div>
+    <div class="seg" id="logCar"></div>
+    <div class="chips" id="logKind" role="group" aria-label="What happened"></div>
+    <div class="grid2">
+      <div class="f"><label class="label" for="logDate">Date</label><input id="logDate" type="date" required></div>
+      <div class="f"><label class="label" for="logOdo">Odometer</label><input id="logOdo" inputmode="numeric" autocomplete="off" required></div>
+    </div>
+    <div class="f" data-for="service"><span class="label">What was done</span><div class="chips" id="logJobs"></div></div>
+    <div class="grid2" data-for="service">
+      <div class="f"><label class="label" for="logWhere">Where</label><input id="logWhere" placeholder="Blank if you did it" autocomplete="off"></div>
+      <div class="f"><label class="label" for="logCost">Cost ($)</label><input id="logCost" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="grid2" data-for="fuel">
+      <div class="f"><label class="label" for="logGal">Gallons</label><input id="logGal" inputmode="decimal" autocomplete="off"></div>
+      <div class="f"><label class="label" for="logFuelCost">Cost ($)</label><input id="logFuelCost" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <label class="check" data-for="fuel"><input type="checkbox" id="logFull" checked> Filled to the top</label>
+    <div class="f" data-for="oil"><label class="label" for="logQt">Quarts added</label><input id="logQt" inputmode="decimal" autocomplete="off"></div>
+    <div class="f"><label class="label" for="logNote">Note</label><input id="logNote" autocomplete="off" placeholder="Anything worth remembering"></div>
+    <div class="f"><span class="label">Who</span><div class="chips" id="logWho"></div></div>
+    <p class="small muted" id="logErr" hidden></p>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</dialog>
+
+<dialog id="jobDlg" aria-labelledby="jobH">
+  <form class="sheet" method="dialog" id="jobForm">
+    <div class="head"><h2 id="jobH">Job</h2><button class="x" type="button" data-close>Close</button></div>
+    <p class="small muted" id="jobSub"></p>
+    <div class="grid2">
+      <div class="f"><label class="label" for="jobMiles">Every … miles</label><input id="jobMiles" inputmode="numeric" autocomplete="off" placeholder="none"></div>
+      <div class="f"><label class="label" for="jobMonths">or … months</label><input id="jobMonths" inputmode="numeric" autocomplete="off" placeholder="none"></div>
+    </div>
+    <div class="chips">
+      <button class="chip" type="button" id="jobLog">Log it now</button>
+      <button class="chip" type="button" id="jobSnooze">Put off 2 weeks</button>
+      <button class="chip" type="button" id="jobUnknown">Don't know when it was last done</button>
+      <button class="chip" type="button" id="jobReset">Back to the default</button>
+    </div>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { esc, byId as $ } from "./js/ui.js";
+import { mountShell } from "./js/shell.js";
+import { openStore, currentUser } from "./js/sync.js";
+import { homeFor } from "./js/registry.js";
+import { ymd } from "./js/dates.js";
+import { moves, onWhimsy } from "./js/whimsy.js";
+import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
+import { whoFrom } from "./js/clubhouse.js";
+import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg } from "./js/garage.js";
+
+const store = openStore("garage");
+mountShell("garage");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+const UI = { view: null, logCar: "accord", kind: "service", jobs: new Set(), who: null, job: null, fresh: new Set() };
+let userId = null;
+currentUser().then((u) => { userId = u?.id || null; render(); }).catch(() => {});
+const savedWho = () => { try { return localStorage.getItem("clubhouse:who"); } catch { return null; } };
+const who = () => whoFrom({ userId, ownerId: store.ownerId, saved: savedWho() }) || "";
+const t = () => ymd(new Date());
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const money = (n) => "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const short = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const ago = (day) => { const d = Math.round((Date.parse(t()) - Date.parse(day)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? new Date(day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) : short(day); };
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const dot = (c) => `<span class="dot" style="background:${car(c).colour}"></span>`;
+const plain = (name) => name.replace(/ \((.+)\)$/, ", $1");
+// What a service was: its jobs by name, with "Something else" replaced by the note when there is one.
+const jobsText = (e) => (e.jobs || []).map((j) => j === "other" && e.note ? e.note : plain(jobName(e.car, j))).join(", ") || e.note || "Service";
+let toastT;
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+
+// ---------- Rolling odometer (touch "odometer") ----------
+// Shows the last reading this device saw, then rolls the digits on to today's. Only when a car has gone further.
+const seenKey = (c) => `garage:seen:${c}`;
+const seen = (c) => { try { return Number(localStorage.getItem(seenKey(c))) || null; } catch { return null; } };
+function odoHtml(c, value) {
+  if (value == null) return `<span class="add">Add the mileage</span>`;
+  const from = seen(c);
+  const roll = moves("odometer") && from && from < value && String(from).length === String(value).length;
+  const shown = fmt(roll ? from : value);
+  return `<span class="drums" data-roll="${roll ? fmt(value) : ""}" data-car="${c}" aria-label="${fmt(value)} miles">${[...shown].map((ch) => /\d/.test(ch)
+    ? `<span class="drum"><i style="transform:translateY(-${ch}0%)">${"0123456789".split("").map((d) => `<span>${d}</span>`).join("")}</i></span>` : `<span>${ch}</span>`).join("")}</span><small>mi</small>`;
+}
+function rollOdometers() {
+  for (const el of document.querySelectorAll(".drums")) {
+    const to = el.dataset.roll, c = el.dataset.car;
+    const digits = to ? [...to] : null;
+    if (digits) requestAnimationFrame(() => requestAnimationFrame(() => {
+      const strips = el.querySelectorAll(".drum i"); let k = 0;
+      digits.forEach((ch) => { if (/\d/.test(ch)) strips[k++].style.transform = `translateY(-${ch}0%)`; });
+    }));
+    const v = odometer(entries(store, c));
+    if (v) try { localStorage.setItem(seenKey(c), String(v)); } catch { /* private mode */ }
+    el.dataset.roll = "";
+  }
+}
+
+// ---------- The Garage ----------
+function line(all) {
+  if (!store.list("log/").length) return GARAGE_LINES.empty;
+  const pick = (xs) => xs[new Date().getDate() % xs.length];
+  return all.some((s) => s.state === "due") ? pick(GARAGE_LINES.due) : all.some((s) => s.state === "soon") ? pick(GARAGE_LINES.soon) : pick(GARAGE_LINES.quiet);
+}
+const tag = (s) => s.state === "due" ? `<span class="tag due">Due</span>` : s.state === "soon" ? `<span class="tag soon">Soon</span>`
+  : Number.isFinite(s.away) ? `<span class="tag">${s.away < 60 ? Math.max(1, Math.round(s.away / 7)) + " wk" + (s.away >= 14 ? "s" : "") : Math.round(s.away / 30) + " mo"}</span>` : "";
+
+function renderHome() {
+  const up = comingUp(store, t());
+  $("line").textContent = line(up);
+  const ask = CARS.map((c) => ({ c, xs: jobStatus(store, c.id, t()).filter((s) => s.state === "ask") })).filter((x) => x.xs.length);
+  const book = serviceBook();
+  const lately = store.list("log/").map((x) => ({ id: x.key.slice(4), ...x.value })).filter((e) => e.kind !== "service")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.odo - a.odo).slice(0, 5);
+  $("main").innerHTML = `
+    <div class="cars">${CARS.map((c) => {
+      const odo = odometer(entries(store, c.id)), next = jobStatus(store, c.id, t()).find((s) => !s.snoozed && Number.isFinite(s.away));
+      return `<button class="car" type="button" data-car="${c.id}"><span class="name">${dot(c.id)}${esc(c.name)}</span>
+        <span class="odo num">${odoHtml(c.id, odo)}</span>
+        <span class="next">${next ? `<b>${esc(plain(next.job.name))}</b>${esc(whenText(next))}` : odo == null ? "Then log the last few jobs" : "Nothing due yet"}</span></button>`; }).join("")}
+    </div>
+    <button class="btn primary" type="button" id="logBtn">+ Log something</button>
+
+    ${up.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Coming up</h2><span class="small muted">both cars</span></div></div>
+      <ul class="list">${up.slice(0, 8).map((s) => `<li class="tap" data-job="${s.car}/${s.job.id}">${dot(s.car)}<span class="what"><b>${esc(plain(s.job.name))}</b><span class="small muted">${esc(car(s.car).name)} · ${esc(whenText(s))}</span></span>${tag(s)}</li>`).join("")}</ul>
+      <div class="foot small muted">Anything marked Due or Soon is also in the Errand Book.</div></section>` : ""}
+
+    ${ask.map(({ c, xs }) => `<section class="card pad"><h3>${esc(c.name)}: when were these last done?</h3>
+      <p class="small muted">The ones that matter at this mileage. Tap one to log it, with the date and mileage if you have them.</p>
+      <div class="chips">${xs.map((s) => `<button class="chip" type="button" data-job="${c.id}/${s.job.id}">${esc(plain(s.job.name))}</button>`).join("")}</div></section>`).join("")}
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Service book</h2><span class="small muted">both cars</span></div></div>
+      ${book.length ? `<div class="book">${book.slice(0, 12).join("")}</div>` : `<p class="pad small muted" style="padding-top:0">Every service you log goes in here.</p>`}</section>
+
+    ${lately.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><h2>Lately</h2></div><ul class="list">${lately.map(lateRow).join("")}</ul></section>` : ""}`;
+  rollOdometers();
+}
+
+// Services and round-number miles, newest first, as stamps (or plain rows with the touch off).
+function serviceBook(carId = null) {
+  const svc = store.list("log/").map((x) => ({ id: x.key.slice(4), ...x.value })).filter((e) => e.kind === "service" && (!carId || e.car === carId));
+  const miles = store.list("milestones/").map((x) => ({ ...x.value, key: x.key })).filter((m) => !carId || m.car === carId);
+  const all = [...svc.map((e) => ({ at: e.date, odo: e.odo, e })), ...miles.map((m) => ({ at: m.date, odo: m.miles, m }))]
+    .sort((a, b) => b.at.localeCompare(a.at) || b.odo - a.odo);
+  const tilt = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * 0.8; };
+  return all.map(({ e, m }) => m
+    ? `<div class="entry mile" style="--tilt:${tilt(m.key)}deg"><span class="yr">${esc(car(m.car).name)}</span><b>${fmt(m.miles)}</b><span class="jobs">miles · ${esc(short(m.date))}</span></div>`
+    : `<div class="entry${UI.fresh.has(e.id) ? " fresh" : ""}" style="--tilt:${tilt(e.id)}deg"><span class="yr">${esc(car(e.car).name)} · ${esc(e.date.slice(0, 4))}</span>
+        <b>${esc(short(e.date))} · ${fmt(e.odo)}</b><span class="jobs">${esc(jobsText(e))}${e.where ? ` · ${esc(e.where)}` : " · DIY"}${e.cost ? ` · ${money(e.cost)}` : ""}</span></div>`);
+}
+function lateRow(e) {
+  const m = e.kind === "fuel" ? mpg(entries(store, e.car))[e.id] : null;
+  const what = e.kind === "fuel" ? `Fill-up · ${e.gallons ? `${e.gallons} gal` : ""}${m ? ` · ${m.toFixed(1)} mpg` : ""}`
+    : e.kind === "oil" ? `Oil top-up · ${e.quarts} qt` : `Mileage · ${fmt(e.odo)}`;
+  return `<li>${dot(e.car)}<span class="what"><b>${esc(what)}</b><span class="small muted">${esc(car(e.car).name)} · ${esc(ago(e.date))}${e.by ? ` · ${esc(e.by)}` : ""}</span></span>${e.cost ? `<span class="num small">${money(e.cost)}</span>` : ""}</li>`;
+}
+
+// ---------- One car ----------
+function renderCar(c) {
+  const C = car(c), log = entries(store, c), odo = odometer(log), last = log[log.length - 1];
+  const jobs = jobStatus(store, c, t()), y = yearCosts(log, t()), cfg = store.get(`cars/${c}`) || {};
+  const k = keepOrReplace(log, cfg.replaceMonthly, t());
+  $("line").textContent = C.full + ".";
+  const bar = (s) => {
+    if (s.state === "ask" || s.state === "new") return "";
+    const usedM = s.miles && s.milesLeft != null ? 1 - s.milesLeft / s.miles : 0;
+    const usedT = s.months && s.dueDate ? 1 - (Date.parse(s.dueDate) - Date.parse(t())) / (s.months * 30.4 * 864e5) : 0;
+    const p = Math.max(0, Math.min(1, Math.max(usedM, usedT)));
+    return `<div class="bar"><i class="${s.state === "due" ? "due" : ""}" style="width:${Math.round(p * 100)}%"></i></div>`;
+  };
+  const every = (s) => [s.miles && `every ${fmt(s.miles)} mi`, s.months && `${s.miles ? "or " : "every "}${s.months} months`].filter(Boolean).join(" ") + (s.custom ? " (yours)" : "");
+  $("main").innerHTML = `
+    <button class="back" type="button" id="home" style="background:none;border:0;padding:0;text-align:left">← Garage</button>
+    <div class="head"><h2 style="font-size:28px">${dot(c)} ${esc(C.name)}</h2></div>
+    <section class="card pad"><span class="label">Odometer</span>
+      <span class="big num">${odo == null ? "—" : fmt(odo)}</span>
+      <span class="small muted">${last ? `About ${Math.round(milesPerDay(log, t()))} miles a day lately · last read ${esc(ago(last.date))}${last.by ? ` by ${esc(last.by)}` : ""}` : "Log a reading to start."}</span>
+      <button class="btn" type="button" data-log="${c}" data-kind="odo">Update the mileage</button></section>
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><h2>Jobs</h2></div>
+      <ul class="list">${jobs.map((s) => `<li class="tap" data-job="${c}/${s.job.id}"><span class="what"><b>${esc(plain(s.job.name))}</b>
+        <span class="small muted">${esc(every(s))}${s.last ? ` · last ${fmt(s.last.odo)}` : ""}${s.snoozed ? ` · put off to ${esc(short(s.snoozed))}` : ""}</span>${bar(s)}</span>
+        ${s.state === "ask" || s.state === "new" ? `<span class="small" style="color:var(--green);font-weight:600">Log it</span>` : tag(s)}</li>`).join("")}</ul>
+      <div class="foot small muted">Intervals are starting points to check against the manual. Tap a job to change one.</div></section>
+
+    <section class="card pad"><div class="head"><h3>Last 12 months</h3></div>
+      <div class="rows"><div class="r"><span>Repairs and services</span><b class="num">${money(y.repairs)}</b></div>
+      <div class="r"><span>Fuel</span><b class="num">${money(y.fuel)}</b></div>
+      <div class="r"><span>Average</span><b class="num">${y.mpg ? y.mpg.toFixed(1) + " mpg" : "—"}</b></div></div></section>
+
+    <section class="card pad"><h3>Keep or replace?</h3>
+      ${k ? `<div class="kr"><div><span class="small muted">Repairs, a month</span><b class="num">${money(Math.round(k.perMonth))}</b><span class="small muted">${money(k.repairs)} over ${k.months} month${k.months === 1 ? "" : "s"}</span></div>
+        <div><span class="small muted">A replacement, a month</span><b class="num">${k.monthly ? money(k.monthly) : "—"}</b><span class="small muted">${k.monthly ? "your figure" : "add your figure below"}</span></div></div>
+        ${k.share != null ? `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(k.share * 100))}%"></i></div>
+        <p class="small muted">Repairs are running at ${Math.round(k.share * 100)}% of what a replacement would cost. ${k.months < 6 ? "Early days: a few more months will make this steadier." : ""}</p>` : ""}`
+      : `<p class="small muted">Once a few repairs are logged, this puts them beside what a replacement would cost each month.</p>`}
+      <div class="f"><label class="label" for="replace">A replacement would cost about ($ a month)</label><input id="replace" inputmode="decimal" value="${esc(cfg.replaceMonthly ?? "")}" placeholder="450"></div></section>
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><h2>History</h2></div>
+      ${log.length ? `<ul class="list">${[...log].reverse().slice(0, 30).map((e) => `<li><span class="what"><b>${esc(e.kind === "service" ? jobsText(e) : e.kind === "fuel" ? "Fill-up" : e.kind === "oil" ? `Oil top-up · ${e.quarts} qt` : "Mileage")}</b>
+        <span class="small muted">${esc(short(e.date))} · ${fmt(e.odo)} mi${e.by ? ` · ${esc(e.by)}` : ""}${e.note ? ` · ${esc(e.note)}` : ""}</span></span>${e.cost ? `<span class="num small">${money(e.cost)}</span>` : ""}<button class="x" type="button" data-del="${e.id}">Remove</button></li>`).join("")}</ul>`
+      : `<p class="pad small muted" style="padding-top:0">Nothing logged yet.</p>`}</section>`;
+}
+
+// ---------- The Log sheet ----------
+const KINDS = [["service", "Service"], ["fuel", "Fill-up"], ["odo", "Mileage"], ["oil", "Oil top-up"]];
+function openLog({ carId = UI.view || UI.logCar, kind = "service", job = null } = {}) {
+  UI.logCar = carId; UI.kind = kind; UI.jobs = new Set(job ? [job] : []); UI.who = who();
+  $("logDate").value = t();
+  const odo = odometer(entries(store, carId));
+  $("logOdo").value = job ? "" : odo ? String(odo) : "";
+  for (const i of ["logWhere", "logCost", "logGal", "logFuelCost", "logQt", "logNote"]) $(i).value = "";
+  $("logFull").checked = true; $("logErr").hidden = true;
+  paintLog();
+  $("logDlg").showModal();
+}
+function paintLog() {
+  $("logCar").innerHTML = CARS.map((c) => `<button type="button" data-lcar="${c.id}" aria-pressed="${UI.logCar === c.id}">${dot(c.id)}${esc(c.name)}</button>`).join("");
+  $("logKind").innerHTML = KINDS.map(([k, n]) => `<button class="chip" type="button" data-kind-pick="${k}" aria-pressed="${UI.kind === k}">${n}</button>`).join("");
+  const common = COMMON[UI.logCar], rest = JOBS[UI.logCar].map((j) => j.id).filter((j) => !common.includes(j));
+  const showAll = UI.allJobs || [...UI.jobs].some((j) => rest.includes(j));
+  const ids = showAll ? [...common, ...rest] : common;
+  $("logJobs").innerHTML = ids.map((j) => `<button class="chip" type="button" data-jpick="${j}" aria-pressed="${UI.jobs.has(j)}">${esc(plain(jobName(UI.logCar, j)))}</button>`).join("")
+    + (showAll ? "" : `<button class="chip" type="button" id="moreJobs">More…</button>`);
+  $("logWho").innerHTML = ["James", "Maggie"].map((n) => `<button class="chip" type="button" data-lwho="${n}" aria-pressed="${UI.who === n}">${n}</button>`).join("");
+  document.querySelectorAll("#logForm [data-for]").forEach((el) => { el.hidden = el.dataset.for !== UI.kind; });
+}
+const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, "")); return String(v).trim() && Number.isFinite(n) ? n : null; };
+function saveLog() {
+  const c = UI.logCar, odo = num($("logOdo").value), date = $("logDate").value;
+  const err = (m) => { $("logErr").textContent = m; $("logErr").hidden = false; };
+  if (!date || odo == null) return err("A date and the odometer, please.");
+  if (UI.kind === "service" && !UI.jobs.size) return err("Tick what was done.");
+  const before = odometer(entries(store, c));
+  const e = { car: c, kind: UI.kind, date, odo, by: UI.who || "", note: $("logNote").value.trim(), at: new Date().toISOString() };
+  if (UI.kind === "service") Object.assign(e, { jobs: [...UI.jobs], where: $("logWhere").value.trim(), cost: num($("logCost").value) });
+  if (UI.kind === "fuel") Object.assign(e, { gallons: num($("logGal").value), cost: num($("logFuelCost").value), full: $("logFull").checked });
+  if (UI.kind === "oil") Object.assign(e, { quarts: num($("logQt").value) || 0 });
+  const key = id();
+  store.set("log/" + key, e);
+  if (UI.kind === "service") { UI.fresh.add(key); for (const j of UI.jobs) { store.remove(`snooze/${c}/${j}`); store.remove(`unknown/${c}/${j}`); } }
+  $("logDlg").close();
+  const m = milestone(before, odo);
+  if (m && !store.get(`milestones/${c}/${m.miles}`)) {
+    store.set(`milestones/${c}/${m.miles}`, { car: c, miles: m.miles, date, by: e.by });
+    return toast(MILESTONE_LINES[m.big ? "big" : "small"](car(c).name, m.miles));
+  }
+  toast(UI.kind === "service" ? "In the book." : UI.kind === "fuel" ? "Fill-up logged." : "Logged.");
+}
+
+// ---------- A job: interval, put off, don't know ----------
+function openJob(ref) {
+  const [c, j] = ref.split("/"); UI.job = { c, j };
+  const s = jobStatus(store, c, t()).find((x) => x.job.id === j);
+  $("jobH").textContent = plain(jobName(c, j));
+  $("jobSub").textContent = `${car(c).name} · ${s ? whenText(s) : ""}`;
+  $("jobMiles").value = s?.miles ?? ""; $("jobMonths").value = s?.months ?? "";
+  $("jobUnknown").hidden = !(s && s.state === "ask");
+  $("jobReset").hidden = !s?.custom;
+  $("jobSnooze").hidden = !(s && (s.state === "due" || s.state === "soon"));
+  $("jobDlg").showModal();
+}
+
+// ---------- Wiring ----------
+function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
+function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
+function render() { showBack(); route(); UI.view ? renderCar(UI.view) : renderHome(); }
+window.addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button, li.tap"); if (!b) return;
+  if (b.dataset.close != null) return b.closest("dialog").close();
+  if (b.dataset.car) return (location.hash = "car=" + b.dataset.car);
+  if (b.id === "home") return (location.hash = "");
+  if (b.id === "logBtn") return openLog();
+  if (b.dataset.log) return openLog({ carId: b.dataset.log, kind: b.dataset.kind });
+  if (b.dataset.job) {
+    const [c, j] = b.dataset.job.split("/"), s = jobStatus(store, c, t()).find((x) => x.job.id === j);
+    return s && (s.state === "ask" || s.state === "new") && b.tagName === "BUTTON" ? openLog({ carId: c, job: j }) : openJob(b.dataset.job);
+  }
+  if (b.dataset.lcar) { UI.logCar = b.dataset.lcar; UI.jobs.clear(); UI.allJobs = false; const o = odometer(entries(store, UI.logCar)); $("logOdo").value = o ? String(o) : ""; return paintLog(); }
+  if (b.dataset.kindPick) { UI.kind = b.dataset.kindPick; return paintLog(); }
+  if (b.dataset.jpick) { UI.jobs.has(b.dataset.jpick) ? UI.jobs.delete(b.dataset.jpick) : UI.jobs.add(b.dataset.jpick); return paintLog(); }
+  if (b.id === "moreJobs") { UI.allJobs = true; return paintLog(); }
+  if (b.dataset.lwho) {
+    UI.who = b.dataset.lwho;
+    try { localStorage.setItem("clubhouse:who", UI.who); } catch { /* private mode */ }
+    return paintLog();
+  }
+  if (b.dataset.del) {
+    store.remove("log/" + b.dataset.del);
+    return toast("Removed.");
+  }
+  const J = UI.job;
+  if (b.id === "jobLog") { $("jobDlg").close(); return openLog({ carId: J.c, job: J.j }); }
+  if (b.id === "jobSnooze") { const d = new Date(); d.setDate(d.getDate() + 14); store.set(`snooze/${J.c}/${J.j}`, { until: ymd(d), by: who() }); $("jobDlg").close(); return toast("Put off for a fortnight."); }
+  if (b.id === "jobUnknown") { store.set(`unknown/${J.c}/${J.j}`, { at: t() }); $("jobDlg").close(); return toast("Noted. It'll wait until you log one."); }
+  if (b.id === "jobReset") { store.remove(`intervals/${J.c}/${J.j}`); $("jobDlg").close(); return toast("Back to the default."); }
+});
+$("logForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveLog(); });
+$("jobForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const { c, j } = UI.job, def = JOBS[c].find((x) => x.id === j);
+  const miles = num($("jobMiles").value), months = num($("jobMonths").value);
+  if (miles === def.miles && months === def.months) store.remove(`intervals/${c}/${j}`);
+  else store.set(`intervals/${c}/${j}`, { miles, months });
+  $("jobDlg").close(); toast("Saved.");
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "replace" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, replaceMonthly: num(ev.target.value) });
+  }
+});
+store.onStatus(() => showBack());
+store.subscribe(() => { if (!document.querySelector("dialog[open]") && document.activeElement?.id !== "replace") render(); });
+onWhimsy(() => render());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+</script>

@@ -71,3 +71,16 @@ export function pickSurprise(date = new Date(), { gameDay = false } = {}) {
 
 /** Whether a calendar day ({ events: [{ title }] }) has a Dolphins game. All Dolphins games are James's. */
 export const isGameDay = (calDoc) => !!calDoc?.events?.some((e) => /\bdolphins\b/i.test(e.title || ""));
+
+/** The Garage's opening line (shared with the household: general, never a score). Picked by what's waiting. */
+export const GARAGE_LINES = {
+  empty: "Two cars, no history yet. Start with what the odometers say.",
+  quiet: ["Both cars in good order. Nothing needs a spanner this month.", "All quiet in the Garage. The kettle's on.", "Nothing due. The tyres are pleased with themselves."],
+  soon: ["One or two things coming up. No rush, just on the radar.", "A little something on the horizon. Plenty of time."],
+  due: ["Something's waiting on the bench. Whenever suits.", "A job or two ready when you are. The car won't mind a weekend."],
+};
+/** Stamped in the service book when a car passes a round number (js/garage.js milestone). */
+export const MILESTONE_LINES = {
+  small: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. Noted in the book.`,
+  big: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. A respectable innings, and still going.`,
+};
