@@ -42,23 +42,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - For Alfred: nothing to do; outfit suggestions and "Does this work?" just see better photos.
 - Open questions: a plain background or hanger guide on the camera screen?
 
-### Wardrobe: the morning note's outfit on the dressing board
-- Status: approved (8 Dec 2026, by James)
-- Why: "I want the morning note's outfit suggestion to be on the dressing board so I can see what pieces are being
-  referred to." The note names pieces in words only.
-- What: when the Wardrobe opens on a day the morning note suggested an outfit, the dressing board (or a "This
-  morning's note" card above it) shows those pieces with their photos and numbers, ready for "I'm wearing this",
-  "Does this work?" or a swap. A chore or evening swap the note names can show as a second, smaller line. The email
-  could link straight to it (`wardrobe.html#board` or similar).
-- Data: the note must give piece ids, not just names. Suggested shape: the Outfit section in `alfred` `outbox/<date>`
-  gains `pieces: [<piece id>, ...]` (and `swap: [<piece id>, ...]` for a change of clothes), so Alfred keeps writing
-  only his own rows. Alternative: Alfred writes `wardrobe` `outfits/<date>` with `from: "note"`, which would widen his
-  write permissions and needs James's say-so. Whichever lands goes in DATA.md.
-- For Alfred: once built, the morning note task writes the piece ids alongside the Outfit line (Alfred replaces the
-  scheduled task's prompt after the CHANGES.md line appears).
-- Open questions: should the board fill itself on opening, or show a "Put this morning's outfit on the board" button
-  so it doesn't clear what he'd laid out?
-
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
@@ -120,6 +103,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **The morning note's outfit on the dressing board** (PR #NN, 8 Dec 2026). The note's Outfit section carries `pieces` and `swap` (piece ids) in Alfred's own `outbox/<date>`; the Wardrobe shows "This morning's note" with photos and numbers on Today and above the board, with "I'm wearing this" and a "Put this morning's outfit on the board" button (James's choice: never fills the board by itself). The email gets a "See the pieces" link (`alfred-mail` deploy).
 - **"Dress me" stops repeating outfits** (PR #108, 8 Dec 2026). The morning note's variety rule now runs in the page (`js/wardrobe-variety.js`) and goes to `w_outfit`. "Seen" counts logged wears, the first Dress me outfit, any other outfit he liked or put on the board, and (once the next brief lands) the morning note's outfit. The prompt half needs a `larder-ai` deploy.
 - **The Garage** (PR #102, 7 Dec 2026). Replaces the "Garage tab in the Errand Book" idea: its own shared room for both cars, with due jobs shown in the Errand Book. Recalls followed (PR #103), then receipt photos (PR #104). Next steps, not built: Accord guides and warning lights, the owner's manual.
 - **More figures on the Study's "This week" card** (PR #101, 8 Dec 2026). Workout days (of 7: a Peloton class or a hand tick in the Ledger, a day counts once), pieces read and writing minutes join focus minutes and habit ticks; the Workout habit row below the card goes, as the figure covers it. No data change.

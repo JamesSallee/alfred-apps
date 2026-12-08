@@ -4,7 +4,8 @@
 // POST { action: "send", key: "outbox/<YYYY-MM-DD>" }  with x-cron-secret
 //     Reads that row (app "alfred"), renders it in the Study's look and sends it through Resend.
 //     Writes sentAt and the Resend id (or the error) back onto the row.
-//     Row value: { subject, preheader?, greeting?, sections: [{ heading, items: [string | { text, followup? }] }], signoff? }
+//     Row value: { subject, preheader?, greeting?, sections: [{ heading, items: [string | { text, followup? }], pieces?, swap? }], signoff? }
+//     A section with `pieces` (Wardrobe piece ids: the day's outfit) gets a "See the pieces" link to the Wardrobe.
 //     An item with `followup` (a followups/<id> id such as "f-will") gets Done / Drop / In 3 days links.
 // POST { action: "tap", f: <followup id>, a: "done"|"drop"|"later", s: <signature> }
 //     From followup.html, which the email's buttons open. Each link is signed with the cron secret, so only
@@ -39,6 +40,7 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const PAGE = "https://jamessallee.github.io/alfred-apps/followup.html";
+const WARDROBE = "https://jamessallee.github.io/alfred-apps/wardrobe.html#looks";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 const plusDays = (iso: string, n: number) => {
@@ -76,7 +78,7 @@ Deno.serve(async (req) => {
 // ---------- Sending ----------
 
 type Item = string | { text: string; followup?: string };
-type Note = { subject: string; preheader?: string; greeting?: string; sections?: { heading: string; items: Item[] }[]; signoff?: string };
+type Note = { subject: string; preheader?: string; greeting?: string; sections?: { heading: string; items: Item[]; pieces?: string[] }[]; signoff?: string };
 
 async function send(db: SupabaseClient, cfg: { owner: string; cron: string }, key: string) {
   const { data: row, error } = await db.from("app_data").select("value")
@@ -131,6 +133,8 @@ async function render(n: Note, links: (id: string) => Promise<Record<string, str
       }
       rows += `<tr><td style="padding:9px 0;border-top:1px solid ${C.line};font:15px/1.5 ${SANS};color:${C.ink}">${esc(t)}${extra}</td></tr>`;
     }
+    // An outfit section that names Wardrobe pieces links to them, laid out with photos above the dressing board.
+    if (Array.isArray(s.pieces) && s.pieces.length) rows += `<tr><td style="padding:2px 0 6px">${btn(WARDROBE, "See the pieces")}</td></tr>`;
     body += `<tr><td style="padding:18px 24px 4px"><div style="font:600 11px ${SANS};letter-spacing:.12em;text-transform:uppercase;color:${C.brassInk}">${esc(s.heading)}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">${rows}</table></td></tr>`;
   }

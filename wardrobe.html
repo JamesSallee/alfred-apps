@@ -197,6 +197,8 @@ nav.tabs svg{width:22px;height:22px}
 .hero .init{font-family:var(--display);font-size:40px;color:var(--muted)}
 .hero .expand{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .hero .expand svg{width:18px;height:18px}
+.note-outfit{border-color:var(--brass)}
+.note-outfit .small-strip .piece{width:64px}
 /* the full-screen viewer */
 .lb{position:fixed;inset:0;z-index:10001;background:#000;color:#fff;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
 .lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
@@ -269,6 +271,7 @@ nav.tabs svg{width:22px;height:22px}
     </div>
     <label class="sr" for="today-note">Anything else?</label>
     <input type="text" id="today-note" placeholder="Anything else? (e.g. lots of walking, dinner out)">
+    <div id="note-outfit-today"></div>
     <button class="btn primary big stack" type="button" id="dress-go">Dress me, Alfred <span class="cost">about 3¢, with a second look at the photos</span></button>
     <div id="today-body" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="card pad" id="selfie-card">
@@ -317,6 +320,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="row"><h1>The dressing board</h1><button class="linkbtn" type="button" id="board-clear">Clear</button></div>
       <span class="muted small">Tap a slot to try something on. Only pieces that fit are offered.</span>
     </header>
+    <div id="note-outfit-looks"></div>
     <div id="board"></div>
     <div id="board-style"></div>
     <div class="chips" id="board-levels"></div>
@@ -635,8 +639,19 @@ const occasions = () => store.list("occasions/").map(({ key, value }) => ({ id: 
 const settings = () => store.get("settings") || {};
 const setSettings = (patch) => store.set("settings", { ...settings(), ...patch });
 const lastWorn = (p) => (p.wears || []).at(-1) || null;
-/** The morning note's outfit for a day, as piece ids (none until the note names pieces). */
-const noteOutfitOn = () => [];
+// The morning note (app "alfred", outbox/<date>) names its outfit by piece id in the section that carries `pieces`,
+// with `swap` for a change of clothes later (a chore, the evening). Alfred writes it; this page only reads it.
+const alfredStore = openStore("alfred");
+function noteOutfit(day = today()) {
+  const sec = (alfredStore.get("outbox/" + day)?.sections || []).find((x) => Array.isArray(x?.pieces) && x.pieces.length);
+  if (!sec) return null;
+  const ids = (list) => (Array.isArray(list) ? list : []).map(String).filter((id) => piece(id));
+  const words = (sec.items || []).map((it) => (typeof it === "string" ? it : it?.text || "")).filter(Boolean);
+  const out = { pieces: ids(sec.pieces), swap: ids(sec.swap), words };
+  return out.pieces.length ? out : null;
+}
+/** The morning note's outfit for a day, as piece ids, for the variety rule. */
+const noteOutfitOn = (day) => noteOutfit(day)?.pieces || [];
 const wearable = (p) => WEARABLE.has(p.verdict || "Fits");
 
 /** The rail as compact lines for Claude: id | name | category | colour | formality | size | verdict | wears | last worn | styles. */
@@ -915,10 +930,47 @@ function renderToday() {
     ...STYLES.filter((st) => st.id === dayStyle || fit.some((p) => hasStyle(p, st.id)))
       .map((st) => `<button class="chip" type="button" data-dstyle="${st.id}" aria-pressed="${st.id === dayStyle}">${esc(st.name)}</button>`)].join("");
   renderWeather();
+  renderNoteOutfit();
   renderOutfits();
   renderNotes();
   const worn = pieces().filter((p) => lastWorn(p) === today()).length;
   $("selfie-worn").textContent = worn ? `${plural(worn, "piece", "pieces")} logged today` : "";
+}
+/** "This morning's note": the pieces Alfred named, with photos and numbers, ready to wear or put on the board. */
+function renderNoteOutfit() {
+  const n = noteOutfit();
+  for (const where of ["today", "looks"]) {
+    const box = $("note-outfit-" + where); if (!box) continue;
+    if (!n) { box.innerHTML = ""; continue; }
+    const strip = (ids, small) => `<div class="strip${small ? " small-strip" : ""}">${ids.map(piece).map((p) => `<button class="piece" type="button" data-open="${esc(p.id)}">${thumbHtml(p)}<span class="cap"><span class="nm">${esc(p.name)}</span></span></button>`).join("")}</div>`;
+    const worn = n.pieces.every((id) => lastWorn(piece(id)) === today());
+    const onBoard = n.pieces.every((id) => Object.values(board.slots || {}).includes(id));
+    // Once it's on the board, the board shows it: above the board the card folds to one line.
+    if (where === "looks" && onBoard) {
+      box.innerHTML = `<div class="card pad note-outfit row"><span class="small">This morning's note is on the board.</span>${worn ? `<span class="badge">Wearing</span>` : ""}</div>`;
+      continue;
+    }
+    box.innerHTML = `<div class="card outfit note-outfit">
+      <div class="row"><span class="t">This morning's note</span>${worn ? `<span class="badge">Wearing</span>` : ""}</div>
+      ${n.words.length ? `<span class="small muted">${esc(n.words[0])}</span>` : ""}
+      ${strip(n.pieces)}
+      ${n.swap.length ? `<span class="small muted">Change later into:</span>${strip(n.swap, true)}` : ""}
+      <div class="chips">${worn ? "" : `<button class="btn primary sm" type="button" data-nwear>I'm wearing this</button>`}
+        ${onBoard ? (where === "today" ? `<button class="btn sm ghost" type="button" data-nlooks>On the board →</button>` : "")
+          : `<button class="btn sm ghost" type="button" data-nboard>Put this morning's outfit on the board</button>`}</div></div>`;
+    box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => pieceSheet(b.dataset.open)));
+    box.querySelector("[data-nwear]")?.addEventListener("click", () => wearToday(n.pieces));
+    box.querySelector("[data-nlooks]")?.addEventListener("click", () => go("looks"));
+    box.querySelector("[data-nboard]")?.addEventListener("click", () => {
+      const had = Object.values(board.slots || {}).filter(Boolean).length;
+      const prev = JSON.parse(JSON.stringify(board));
+      board = { slots: assignSlots(n.pieces), level: board.level || dayLevel, style: null, lookId: null };
+      saveBoard();
+      if (where === "today") go("looks"); else render();
+      if (had) toast("This morning's outfit is on the board.", () => { board = prev; saveBoard(); render(); });
+    });
+    hydratePhotos(box);
+  }
 }
 $("levels").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (b) { dayLevel = b.dataset.level; renderToday(); } });
 $("day-styles").addEventListener("click", (e) => { const b = e.target.closest("[data-dstyle]"); if (b) { dayStyle = b.dataset.dstyle || null; renderToday(); } });
@@ -1800,6 +1852,7 @@ const FIGURE = `<svg class="figure" viewBox="0 0 200 420" aria-hidden="true"><g 
   <path d="M66 182h68l-4 220c0 8-14 8-15 0l-15-170-15 170c-1 8-15 8-15 0z"/></g></svg>`;
 function renderLooks() {
   board.level ||= dayLevel || defaultLevel();
+  renderNoteOutfit();
   const slots = board.slots || {};
   const suit = slots.layer && piece(slots.layer)?.category === "Suit" ? piece(slots.layer) : null;
   $("board").innerHTML = `<div class="board">${FIGURE}<div class="bgrid">${SLOTS.map((sl) => {
@@ -2618,6 +2671,7 @@ if (/access_token=|error_description=/.test(location.hash) || new URLSearchParam
   if (/access_token=|error_description=/.test(location.hash)) history.replaceState(null, "", location.pathname + "#today");
 }
 store.subscribe(() => { if (!sheetOpen) render(); syncErrandsSoon(); });
+alfredStore.subscribe(() => { if (!sheetOpen && (view === "today" || view === "looks")) renderNoteOutfit(); });
 todo.subscribe(syncErrandsSoon);
 todo.onStatus(syncErrandsSoon);
 store.onStatus(async (st) => {

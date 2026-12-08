@@ -251,7 +251,7 @@ repeat. A top-and-trousers pairing waits 14 days. About once a week one piece un
 | Key | Shape | Why / notes |
 | --- | --- | --- |
 | `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days. |
-| `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error }` | The morning note; `alfred-mail` sends it and writes `sentAt`. |
+| `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error }` | The morning note; `alfred-mail` sends it and writes `sentAt`. `sections` is `[{ heading, items, pieces?, swap? }]`: the Outfit section carries `pieces` (the `wardrobe` piece ids of the day's outfit) and `swap` (ids for a change of clothes later, e.g. a chore or the evening). The Wardrobe shows them as "This morning's note", counts `pieces` as seen for the variety rule, and the email adds a "See the pieces" link. |
 | `calendar/<date>` | `{ day, events: [{ id, rid, title, start, end, allDay, alfred }], at }` | James's own primary-calendar events, yesterday to two weeks ahead, written every 5 minutes by `alfred-gtasks`. Days older than 14 are cleared. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. |
 | `watch/token` | `{ hash, created }` | Never touch. |
