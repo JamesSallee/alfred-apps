@@ -198,6 +198,7 @@ nav.tabs svg{width:22px;height:22px}
 .hero .expand{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .hero .expand svg{width:18px;height:18px}
 .round-hero{height:clamp(200px, 40vh, 440px)}
+.fitrow{display:flex;flex-direction:column;gap:6px}
 .round-card{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
 .round-card .row{justify-content:space-between}
 .round-card .bar{display:block;height:6px;border-radius:999px;background:color-mix(in srgb, var(--brass) 25%, transparent);overflow:hidden}
@@ -1378,6 +1379,16 @@ function roundState(r = round()) {
   const again = left.filter((p) => !atTailor(p.id) && skipped.has(p.id)).sort((a, b) => sk.indexOf(a.id) - sk.indexOf(b.id));
   return { scope, done, left, tailor, fresh, again, next: fresh[0] || null };
 }
+/** What the round's fit checks found, for the buying plan. */
+function fitTally(r) {
+  const since = ymd(new Date(r.started));
+  const checked = pieces().filter((p) => p.fitCheck?.via === "photo round" && p.fitCheck.date >= since);
+  if (!checked.length) return "";
+  const n = (v) => checked.filter((p) => p.verdict === v).length;
+  const parts = [["Fits", "still fit"], ["Tailor", "need the tailor"], ["Too big", "too big"], ["Too small", "too small"]]
+    .map(([v, w]) => [n(v), w]).filter(([k]) => k).map(([k, w]) => `${k} ${w}`);
+  return `<div class="card pad"><span class="small"><b>Fit, as you went:</b> ${esc(parts.join(", "))}. The buying plan works from these.</span></div>`;
+}
 function setRound(patch) { setSettings({ photoRound: { ...(round() || {}), ...patch } }); }
 
 function renderRoundBar() {
@@ -1421,7 +1432,7 @@ function roundSheet() {
   if (!p) {
     const waiting = s.tailor.length ? `<p class="small">${plural(s.tailor.length, "piece is", "pieces are")} at the tailor: ${esc(s.tailor.map((x) => (x.no ? `No. ${x.no} ` : "") + x.name).join(", "))}. They'll be offered when you collect them.</p>` : "";
     openSheet(`<h2>${s.left.length ? "That's all for now" : "Round finished"}</h2>
-      <p class="voice">${s.left.length ? `${tally}.` : `${plural(s.done.length, "new photo", "new photos")}. The rail looks the part.`}</p>${waiting}
+      <p class="voice">${s.left.length ? `${tally}.` : `${plural(s.done.length, "new photo", "new photos")}. The rail looks the part.`}</p>${waiting}${fitTally(r)}
       <div class="foot"><button class="btn primary" type="button" id="rd-close">Done</button></div>`, (panel) => {
       panel.querySelector("#rd-close").onclick = () => { if (!s.left.length) setRound({ finished: today() }); closeSheet(); };
     });
@@ -1433,6 +1444,8 @@ function roundSheet() {
     <span class="hero round-hero" style="cursor:default">${p.photo ? `<span class="init" data-old>${esc((p.name || "?").trim()[0] || "?")}</span>` : `<span class="init">No photo yet</span>`}</span>
     <span class="small muted">${esc([p.category, p.colour, p.size].filter(Boolean).join(" · "))}${p.photo ? " · the old photo" : ""}</span>
     <label class="btn primary big" style="cursor:pointer"><span id="rr-label">Take the new photo</span><input type="file" accept="image/*" capture="environment" class="sr" id="rr-photo"></label>
+    <div class="fitrow"><span class="small muted">Still fits?${p.fitCheck?.via === "photo round" && p.fitCheck.date >= ymd(new Date(r.started)) ? " · checked" : ""}</span>
+      <div class="chips">${["Fits", "Tailor", "Too big", "Too small"].map((v) => `<button class="chip" type="button" data-fit="${v}" aria-pressed="${(p.verdict || "Fits") === v}">${esc(vLabel(v))}</button>`).join("")}</div></div>
     <div class="two"><button class="btn" type="button" id="rr-skip">Skip for now</button><button class="btn" type="button" id="rr-gone">It's gone</button></div>
     <div id="rr-gone-box"></div>
     <div class="foot"><button class="btn ghost" type="button" id="rr-stop">Stop for now</button>
@@ -1449,6 +1462,17 @@ function roundSheet() {
         roundSheet();
       } catch (err) { panel.querySelector("#rr-label").textContent = "Take the new photo"; toast(err.message); }
     });
+    // While the piece is in his hands: a fit verdict for free, dated and weighed like any other fit check,
+    // so the buying plan sees what no longer fits. "Needs tailoring" puts it on the tailor list.
+    panel.querySelectorAll("[data-fit]").forEach((btn) => (btn.onclick = () => {
+      const cur = piece(p.id), v = btn.dataset.fit;
+      const np = { ...cur, verdict: v, fitCheck: { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: v, advice: "", via: "photo round" } };
+      savePiece(np);
+      const open = tailoring().find((x) => x.pieceId === p.id && x.status !== "Collected");
+      syncTailorEntry(np, open?.alteration || "", false);
+      panel.querySelectorAll("[data-fit]").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+      panel.querySelector(".fitrow .muted").textContent = "Still fits? · checked";
+    }));
     panel.querySelector("#rr-skip").onclick = () => {
       // A second skip of a skipped piece sends it to the back of the queue again.
       const sk = (round().skipped || []).filter((id) => id !== p.id);
