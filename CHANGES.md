@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · Manuals shared through the Study
+## 2026-12-08 · PR #111 · Manuals shared through the Study
 - For Alfred: a car's manual is now added once and reaches every signed-in device in the household; `manual-file/<car>`
   in `garage` says which cars have one. Nothing to do and nothing to write; you still can't read the PDF.
 - Data: `garage` gains `manual-file/<car>`; new private Storage bucket `garage` (supabase/garage.sql); see DATA.md.
