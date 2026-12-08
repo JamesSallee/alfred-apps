@@ -142,6 +142,11 @@ details.lt ol,details.rd ol{margin:0;padding-left:20px;display:flex;flex-directi
 .caution{font-size:13px;border-left:3px solid var(--brass);padding-left:8px}
 details.rd{border-top:1px solid var(--rule);padding:10px 16px} details.rd summary{cursor:pointer;font-weight:600}
 details.rd .body{display:flex;flex-direction:column;gap:8px;padding-top:8px;font-size:14px}
+details.rd .body,.guide{font-size:14px}
+.guide ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+.guide ol.steps b{display:block}
+.guide .checks{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.guide ul.plain{margin:0;padding-left:18px}
 .hit .snip{font-size:13px;color:var(--muted);display:block;margin-top:2px}
 mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
 .pg{font-family:var(--display);font-size:18px;min-width:44px;text-align:center;flex:none}
@@ -211,6 +216,7 @@ dialog#pageDlg[open]{display:flex;flex-direction:column}
     </div>
     <div class="chips">
       <button class="chip" type="button" id="jobLog">Log it now</button>
+      <button class="chip" type="button" id="jobGuide">How to do it</button>
       <button class="chip" type="button" id="jobSnooze">Put off 2 weeks</button>
       <button class="chip" type="button" id="jobUnknown">Don't know when it was last done</button>
       <button class="chip" type="button" id="jobReset">Back to the default</button>
@@ -230,6 +236,12 @@ dialog#pageDlg[open]{display:flex;flex-direction:column}
   </div>
   <div class="pscroll" id="pgScroll"><div class="pwrap" id="pgWrap"><canvas id="pgCanvas"></canvas></div></div>
 </dialog>
+<dialog id="guideDlg" aria-labelledby="guideH">
+  <div class="sheet guide">
+    <div class="head"><h2 id="guideH">Guide</h2><button class="x" type="button" data-close>Close</button></div>
+    <div id="guideBody" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</dialog>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -243,7 +255,7 @@ import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
 import { whoFrom } from "./js/clubhouse.js";
 import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg, recalls, recallUrl, parseRecalls } from "./js/garage.js";
 import { SOURCES, FACTS, prepare, search, chapterOf, bookmarks } from "./js/manual.js";
-import { URGENCY, findLights, ROADSIDE, ROADSIDE_EXTRA, minderItems, minderCode, minderJobs } from "./js/car-help.js";
+import { SAFETY, GUIDES, guideFor, URGENCY, findLights, ROADSIDE, ROADSIDE_EXTRA, minderItems, minderCode, minderJobs } from "./js/car-help.js";
 import * as Manual from "./js/manual-file.js";
 
 const store = openStore("garage");
@@ -416,6 +428,8 @@ function renderCar(c) {
 
     ${roadsideCard(c, cfg)}
 
+    ${guidesCard(c)}
+
     ${manualCard(c)}
 
     ${recallCard(c)}
@@ -545,6 +559,7 @@ function openJob(ref) {
   $("jobMiles").value = s?.miles ?? ""; $("jobMonths").value = s?.months ?? "";
   $("jobUnknown").hidden = !(s && s.state === "ask");
   $("jobReset").hidden = !s?.custom;
+  $("jobGuide").hidden = !guideFor(c, j);
   $("jobSnooze").hidden = !(s && (s.state === "due" || s.state === "soon"));
   $("jobDlg").showModal();
 }
@@ -670,6 +685,34 @@ function paintMinder() {
   $("minderSays").textContent = items.length ? items.map((m) => `${m.code}: ${m.title.toLowerCase()}`).join(" · ") : "";
 }
 
+
+// ---------- How-to guides ----------
+const mins = (m) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : `${m} min`;
+const stars = (d) => "●".repeat(d) + "○".repeat(Math.max(0, 4 - d));
+function guidesCard(c) {
+  const gs = GUIDES[c] || [];
+  return `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>How-to guides</h2><span class="small muted">${gs.length} jobs you can do</span></div></div>
+    <ul class="list">${gs.map((g) => `<li class="tap" data-guide="${c}/${g.id}"><span class="what"><b>${esc(g.title)}</b><span class="small muted">${mins(g.minutes)} · <span aria-label="difficulty ${g.difficulty} of 4">${stars(g.difficulty)}</span></span></span>
+      <span class="tag ${g.safety === "amber" ? "due" : g.safety === "red" ? "stop" : ""}">${SAFETY[g.safety]}</span></li>`).join("")}</ul></section>`;
+}
+function openGuide(c, id) {
+  const g = (GUIDES[c] || []).find((x) => x.id === id); if (!g) return;
+  UI.guide = { c, g };
+  const loggable = g.jobIds.filter((j) => JOBS[c].some((x) => x.id === j));
+  $("guideH").textContent = g.title;
+  $("guideBody").innerHTML = `<p class="small muted">${esc(car(c).name)} · ${mins(g.minutes)} · ${SAFETY[g.safety]}</p><p>${esc(g.summary)}</p>
+    ${g.tools?.length ? `<div><span class="label">Tools</span><ul class="plain">${g.tools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${g.parts?.length ? `<div><span class="label">Parts</span><ul class="plain">${g.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <ol class="steps">${g.steps.map((st) => `<li><b>${esc(st.title)}</b>${esc(st.body)}
+      ${st.substeps?.length ? `<ul class="plain small muted">${st.substeps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${st.checks?.length ? `<div class="checks">${st.checks.map((x) => `<label class="check"><input type="checkbox"> ${esc(x)}</label>`).join("")}</div>` : ""}
+      ${st.caution ? `<p class="caution" style="margin-top:6px">${esc(st.caution)}</p>` : ""}
+      ${st.manualQuery ? `<button class="x" type="button" data-guide-q="${esc(st.manualQuery)}">Find it in the manual</button>` : ""}
+      ${(st.videos || []).map((v) => `<a class="x" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.label)}</a>`).join(" ")}</li>`).join("")}</ol>
+    ${loggable.length ? `<button class="btn primary" type="button" id="guideLog">Done: log it</button>` : ""}`;
+  $("guideDlg").showModal(); $("guideBody").scrollTop = 0;
+}
+
 // ---------- Wiring ----------
 function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
 function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
@@ -682,6 +725,17 @@ document.addEventListener("click", (ev) => {
     const c = b.dataset.fact;
     if (!UI.manuals[c]) return toast("Add the PDF to search it.");
     return runSearch(c, b.dataset.q).then(() => document.querySelector("[data-msearch]")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  if (b.dataset.guide) { const [c, id] = b.dataset.guide.split("/"); return openGuide(c, id); }
+  if (b.id === "jobGuide") { $("jobDlg").close(); const gd = guideFor(UI.job.c, UI.job.j); return gd && openGuide(UI.job.c, gd.id); }
+  if (b.id === "guideLog" && UI.guide) {
+    const { c, g } = UI.guide; $("guideDlg").close();
+    openLog({ carId: c }); g.jobIds.filter((j) => JOBS[c].some((x) => x.id === j)).forEach((j) => UI.jobs.add(j)); return paintLog();
+  }
+  if (b.dataset.guideQ && UI.guide) {
+    const c = UI.guide.c; $("guideDlg").close();
+    if (!UI.manuals[c]) return toast("Add the manual's PDF on this car's page to search it.");
+    return runSearch(c, b.dataset.guideQ).then(() => document.querySelector("[data-msearch]")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
   if (b.dataset.lightsAll) { UI.lightsAll = { ...UI.lightsAll, [b.dataset.lightsAll]: true }; return render(); }
   if (b.dataset.close != null) return b.closest("dialog").close();

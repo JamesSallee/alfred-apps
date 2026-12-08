@@ -39,3 +39,18 @@ test("a Minder code is read in any order and ticks real Accord jobs", () => {
   const ids = new Set(JOBS.accord.map((j) => j.id));
   for (const j of minderJobs("AB12345")) assert.ok(ids.has(j), j);
 });
+
+test("guides have steps and point at real jobs, and the common ones are found from a job", async () => {
+  const { GUIDES, guideFor, SAFETY } = await import("../js/car-help.js");
+  for (const c of CARS) {
+    const jobs = new Set(JOBS[c.id].map((j) => j.id));
+    for (const g of GUIDES[c.id]) {
+      assert.ok(g.title && g.summary && g.steps.length && SAFETY[g.safety], `${c.id} ${g.id}`);
+      for (const s of g.steps) assert.ok(s.title && s.body, `${c.id} ${g.id} step`);
+      assert.ok(g.jobIds.some((j) => jobs.has(j)) || ["tpms", "headlight_bulb"].includes(g.id), `${c.id} ${g.id} jobs`);
+    }
+  }
+  assert.equal(guideFor("accord", "oil_filter").id, "oil_change");
+  assert.equal(guideFor("forester", "cabin_filter").id, "cabin_filter");
+  assert.equal(guideFor("forester", "cvt_fluid"), null);
+});

@@ -18,10 +18,11 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #110 · Warning lights, roadside and the Minder
+## 2026-12-08 · PR #110 · Warning lights, roadside, the Minder and how-to guides
 - For Alfred: each car's page in the Garage now explains its warning lights and has roadside steps (flat tyre, jump
   start, overheating). When James mentions a light on the dash, point him to the car's page; don't guess its
-  meaning. An Accord service may carry the Minder code it answered (`minder` on `log/<id>`). Write nothing here.
+  meaning. If he asks how to do a job himself, the car's page has a how-to guide for the common ones (oil, filters,
+  wipers, tyres, brakes and more for the Accord). An Accord service may carry the Minder code it answered (`minder` on `log/<id>`). Write nothing here.
 - Data: `garage` `log/<id>` gains `minder`; `cars/<car>` gains `roadside` (a phone number; never copy it); see DATA.md.
 
 ## 2026-12-08 · PR #109 · The morning note's outfit on the dressing board

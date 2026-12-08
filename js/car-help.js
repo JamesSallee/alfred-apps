@@ -834,3 +834,1012 @@ export function minderItems(code) {
 export const minderCode = (code) => minderItems(code).map((m) => m.code).sort((a, b) => (/\d/.test(a) ? 1 : 0) - (/\d/.test(b) ? 1 : 0) || a.localeCompare(b)).join("");
 /** The Garage jobs a Minder code covers. */
 export const minderJobs = (code) => [...new Set(minderItems(code).flatMap((m) => m.jobs))];
+
+// ---------- How-to guides ----------
+// The Accord's are the old Accord app's (Tutorials.kt), written for the 2.4 litre with a five-speed automatic. The
+// Forester's are shorter and lean on its manual for figures. `jobIds` tie a guide to the Garage's jobs, so a job's
+// sheet can offer it. safety: green (DIY), amber (with care), red (leave it to a garage).
+export const SAFETY = { green: "DIY", amber: "With care", red: "Garage job" };
+export const GUIDES = {
+  accord: [
+    {
+      "id": "oil_change",
+      "title": "Oil and filter change",
+      "jobIds": [
+        "oil_change",
+        "oil_filter"
+      ],
+      "difficulty": 2,
+      "minutes": 45,
+      "safety": "green",
+      "summary": "Drain the oil, replace the filter and drain-plug washer, refill, and reset the Maintenance Minder. Log every top-up afterwards; this engine is known for oil consumption.",
+      "tools": [
+        "17 mm wrench or socket",
+        "Oil filter wrench",
+        "Drain pan",
+        "Funnel",
+        "Torque wrench",
+        "Ramps or jack and stands",
+        "Gloves and rags"
+      ],
+      "parts": [
+        "SAE 5W-20 engine oil (confirm in Quick facts)",
+        "Oil filter for the 2.4L K24",
+        "New drain-plug crush washer"
+      ],
+      "steps": [
+        {
+          "caution": "Exhaust parts stay hot long after the engine stops.",
+          "title": "Warm up, then cool slightly",
+          "body": "Run the engine a few minutes so the oil drains easily, then let it sit so nothing is hot enough to burn you."
+        },
+        {
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone.",
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under."
+        },
+        {
+          "substeps": [
+            "Commonly quoted torque: 29 lbf·ft (39 N·m); confirm in Quick facts"
+          ],
+          "checks": [
+            "New washer fitted",
+            "Plug torqued"
+          ],
+          "title": "Drain",
+          "body": "Set the pan under the drain plug, loosen it with the 17 mm wrench, and let the oil drain fully. Fit a new crush washer and reinstall the plug."
+        },
+        {
+          "checks": [
+            "Old gasket came off with the filter",
+            "New filter hand-tight"
+          ],
+          "title": "Replace the filter",
+          "body": "Unscrew the old filter, wipe the mounting face, and smear fresh oil on the new filter's gasket. Screw it on by hand until the gasket touches, then about three-quarters of a turn more."
+        },
+        {
+          "checks": [
+            "No leaks at plug or filter",
+            "Level at the upper mark"
+          ],
+          "manualQuery": "engine oil capacity",
+          "title": "Refill and check",
+          "body": "Lower the car, fill through the oil cap, start the engine for a minute, check for leaks, shut off, wait a few minutes and check the dipstick. Top up to the upper mark."
+        },
+        {
+          "manualQuery": "Maintenance Minder reset",
+          "title": "Reset the Minder",
+          "body": "Reset the Maintenance Minder oil life to 100% following the owner's manual, then log the change."
+        }
+      ]
+    },
+    {
+      "id": "engine_air_filter",
+      "title": "Engine air filter",
+      "jobIds": [
+        "engine_air_filter"
+      ],
+      "difficulty": 1,
+      "minutes": 10,
+      "safety": "green",
+      "summary": "Swap the paper element in the air box. Minder sub-item 2.",
+      "tools": [
+        "Screwdriver (if the lid uses screws)",
+        "Shop vacuum or rag"
+      ],
+      "parts": [
+        "Engine air filter for the 2.4L"
+      ],
+      "steps": [
+        {
+          "title": "Open the air box",
+          "body": "Release the clips or screws on the air box lid and lift it enough to reach the filter."
+        },
+        {
+          "checks": [
+            "Box clean",
+            "New filter seated all round"
+          ],
+          "title": "Swap the element",
+          "body": "Note which way the old filter sits, lift it out, wipe or vacuum loose debris from the box, and set the new filter in the same way."
+        },
+        {
+          "checks": [
+            "Lid sealed"
+          ],
+          "title": "Close up",
+          "body": "Refit the lid evenly so the seal isn't pinched, and refasten every clip or screw."
+        }
+      ]
+    },
+    {
+      "id": "cabin_filter",
+      "title": "Cabin air filter",
+      "jobIds": [
+        "cabin_filter"
+      ],
+      "difficulty": 1,
+      "minutes": 15,
+      "safety": "green",
+      "summary": "Replace the dust and pollen filter behind the glovebox. Minder sub-item 2.",
+      "tools": [
+        "Flashlight"
+      ],
+      "parts": [
+        "Cabin air filter for the 2008 Accord"
+      ],
+      "steps": [
+        {
+          "manualQuery": "dust and pollen filter",
+          "title": "Lower the glovebox",
+          "body": "Empty the glovebox, release its stops or damper so it swings down past its normal open position."
+        },
+        {
+          "checks": [
+            "Airflow direction noted"
+          ],
+          "title": "Remove the old filter",
+          "body": "Unclip the filter cover and slide the old filter out. Note the airflow arrow."
+        },
+        {
+          "checks": [
+            "Arrow matches",
+            "Glovebox back on its stops"
+          ],
+          "title": "Fit the new filter",
+          "body": "Slide the new filter in with the arrow the same way, refit the cover and raise the glovebox back into place."
+        }
+      ]
+    },
+    {
+      "id": "wipers",
+      "title": "Wiper blades",
+      "jobIds": [
+        "wipers"
+      ],
+      "difficulty": 1,
+      "minutes": 10,
+      "safety": "green",
+      "summary": "Replace both front blades. Record the sizes in Quick facts the first time.",
+      "tools": {},
+      "parts": [
+        "Driver and passenger wiper blades (sizes in Quick facts or the manual)"
+      ],
+      "steps": [
+        {
+          "caution": "A bare arm can crack the windshield if it springs back.",
+          "title": "Lift the arm",
+          "body": "Lift the wiper arm off the glass. Lay a towel on the windshield in case the arm snaps back."
+        },
+        {
+          "manualQuery": "wiper blade",
+          "title": "Remove the old blade",
+          "body": "Press the release tab and slide the blade down off the hook."
+        },
+        {
+          "checks": [
+            "Both blades clicked in",
+            "Wipers sweep cleanly"
+          ],
+          "title": "Fit the new blade",
+          "body": "Slide the new blade onto the hook until it clicks, lower the arm, and repeat on the other side."
+        }
+      ]
+    },
+    {
+      "id": "tire_rotation",
+      "title": "Tire rotation",
+      "jobIds": [
+        "tire_rotation"
+      ],
+      "difficulty": 2,
+      "minutes": 45,
+      "safety": "green",
+      "summary": "Rotate the tires in the pattern the manual shows and measure tread on each corner. Minder sub-item 1.",
+      "tools": [
+        "Jack and 2 jack stands",
+        "Lug wrench or breaker bar",
+        "Torque wrench",
+        "Tread depth gauge",
+        "Tire pressure gauge"
+      ],
+      "parts": {},
+      "steps": [
+        {
+          "manualQuery": "tire rotation",
+          "title": "Check the pattern",
+          "body": "Look up the rotation pattern in the owner's manual before lifting anything."
+        },
+        {
+          "title": "Loosen the lug nuts",
+          "body": "With the wheels on the ground, break each lug nut loose a half turn."
+        },
+        {
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone.",
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under."
+        },
+        {
+          "checks": [
+            "Tread measured on all four"
+          ],
+          "title": "Measure and swap",
+          "body": "Measure tread depth on each tire as it comes off and note it, then move each wheel to its new corner."
+        },
+        {
+          "substeps": [
+            "Commonly quoted lug torque: 80 lbf·ft (108 N·m); confirm in Quick facts"
+          ],
+          "checks": [
+            "Lugs torqued",
+            "Pressures set"
+          ],
+          "manualQuery": "tire pressure",
+          "title": "Torque and set pressure",
+          "body": "Snug the nuts in a star pattern, lower the car, then torque in a star pattern. Set pressures to the door-jamb label."
+        }
+      ]
+    },
+    {
+      "id": "rear_brakes",
+      "title": "Rear brake pads: inspect and replace",
+      "jobIds": [
+        "rear_brakes"
+      ],
+      "difficulty": 3,
+      "minutes": 90,
+      "safety": "amber",
+      "summary": "This generation is known for early rear pad wear. Measure both pads on each side every inspection; the inner and outer pads can wear unevenly.",
+      "tools": [
+        "Jack and stands",
+        "Lug wrench",
+        "Socket set",
+        "Caliper piston wind-back tool",
+        "Brake cleaner",
+        "Pad thickness gauge or ruler",
+        "Torque wrench"
+      ],
+      "parts": [
+        "Rear brake pads",
+        "Brake hardware kit (clips)",
+        "Brake grease for slide pins",
+        "Rotors if below minimum or badly scored"
+      ],
+      "steps": [
+        {
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone.",
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under."
+        },
+        {
+          "title": "Remove the wheel",
+          "body": "Remove the rear wheel and look at both pads through the caliper, inner and outer."
+        },
+        {
+          "checks": [
+            "Inner measured",
+            "Outer measured"
+          ],
+          "title": "Measure",
+          "body": "Measure the friction material on the inner and outer pads and log the thinnest. Replace if close to the wear indicator."
+        },
+        {
+          "caution": "Never let the caliper hang on the brake hose.",
+          "title": "Remove the caliper",
+          "body": "Remove the caliper's lower slide bolt, swing the caliper up or remove it, and take out the pads and clips. Support the caliper; don't hang it by the hose."
+        },
+        {
+          "checks": [
+            "Piston fully retracted"
+          ],
+          "title": "Retract the piston",
+          "body": "If the piston won't push straight back, it's the screw-in type used with a built-in parking brake: turn it clockwise with a wind-back tool while pressing."
+        },
+        {
+          "checks": [
+            "Slide pins move freely",
+            "Caliper bolts tight"
+          ],
+          "title": "Fit new pads",
+          "body": "Clean the bracket, fit the new clips, grease the slide pins lightly, fit the pads and refit the caliper."
+        },
+        {
+          "checks": [
+            "Pedal firm",
+            "Fluid level OK"
+          ],
+          "caution": "Don't drive until the pedal is firm.",
+          "title": "Before driving",
+          "body": "Pump the brake pedal until it's firm, check the fluid level, and bed the pads in with several gentle stops."
+        }
+      ]
+    },
+    {
+      "id": "front_brakes",
+      "title": "Front brake pads: inspect and replace",
+      "jobIds": [
+        "front_brakes"
+      ],
+      "difficulty": 3,
+      "minutes": 75,
+      "safety": "amber",
+      "summary": "Inspect and replace the front pads.",
+      "tools": [
+        "Jack and stands",
+        "Lug wrench",
+        "Socket set",
+        "C-clamp or piston press",
+        "Brake cleaner",
+        "Torque wrench"
+      ],
+      "parts": [
+        "Front brake pads",
+        "Hardware clips",
+        "Brake grease for slide pins"
+      ],
+      "steps": [
+        {
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone.",
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under."
+        },
+        {
+          "checks": [
+            "Pads measured"
+          ],
+          "title": "Measure",
+          "body": "Remove the wheel, measure inner and outer pads and log the thinnest."
+        },
+        {
+          "caution": "Never let the caliper hang on the brake hose.",
+          "title": "Remove the caliper",
+          "body": "Remove the slide bolts and lift the caliper off; support it so it doesn't hang on the hose."
+        },
+        {
+          "checks": [
+            "Piston back",
+            "Reservoir not overflowing"
+          ],
+          "title": "Press the piston",
+          "body": "Press the piston back with a C-clamp and an old pad. Watch the brake fluid reservoir so it doesn't overflow."
+        },
+        {
+          "checks": [
+            "Caliper bolts tight"
+          ],
+          "title": "Fit new pads",
+          "body": "Fit the new clips and pads, grease the slide pins lightly and refit the caliper."
+        },
+        {
+          "checks": [
+            "Pedal firm"
+          ],
+          "caution": "Don't drive until the pedal is firm.",
+          "title": "Before driving",
+          "body": "Pump the pedal until firm and bed the pads in with gentle stops."
+        }
+      ]
+    },
+    {
+      "id": "battery",
+      "title": "Battery test and replacement",
+      "jobIds": [
+        "battery"
+      ],
+      "difficulty": 1,
+      "minutes": 30,
+      "safety": "green",
+      "summary": "Check resting voltage with a multimeter, and replace the battery in the right order. Have the radio code ready first.",
+      "tools": [
+        "Multimeter",
+        "10 mm wrench",
+        "Terminal brush",
+        "Battery hold-down socket"
+      ],
+      "parts": [
+        "Battery (group size in Quick facts)"
+      ],
+      "steps": [
+        {
+          "substeps": [
+            "About 12.6 V: fully charged",
+            "About 12.4 V: partly charged",
+            "Below about 12.2 V: low; charge it and retest"
+          ],
+          "checks": [
+            "Voltage logged"
+          ],
+          "title": "Test",
+          "body": "With the car off for a few hours, measure across the terminals."
+        },
+        {
+          "checks": [
+            "Radio code to hand"
+          ],
+          "manualQuery": "anti-theft radio code",
+          "title": "Before replacing",
+          "body": "Make sure you have the radio's anti-theft code; the factory radio will ask for it."
+        },
+        {
+          "caution": "Negative off first, so a wrench touching the body can't short the battery.",
+          "title": "Remove",
+          "body": "Disconnect the negative (−) terminal first, then the positive (+). Remove the hold-down and lift the battery out."
+        },
+        {
+          "checks": [
+            "Hold-down tight",
+            "Terminals tight"
+          ],
+          "title": "Install",
+          "body": "Clean the terminals, set the new battery in, fit the hold-down, then connect positive (+) first and negative (−) last."
+        },
+        {
+          "manualQuery": "clock",
+          "title": "After",
+          "body": "Enter the radio code and reset the clock."
+        }
+      ]
+    },
+    {
+      "id": "headlight_bulb",
+      "title": "Headlight bulb",
+      "jobIds": [
+        "bulbs"
+      ],
+      "difficulty": 2,
+      "minutes": 20,
+      "safety": "green",
+      "summary": "Replace a low or high beam bulb from behind the headlight housing.",
+      "tools": [
+        "Flashlight",
+        "Gloves"
+      ],
+      "parts": [
+        "Bulb (number in Quick facts or the manual)"
+      ],
+      "steps": [
+        {
+          "manualQuery": "bulb replacement",
+          "title": "Find the bulb number",
+          "body": "Check the bulb chart before buying."
+        },
+        {
+          "title": "Reach the bulb",
+          "body": "Open the hood and reach behind the headlight housing; on some sides you may need to move a reservoir or duct aside."
+        },
+        {
+          "caution": "Skin oil on halogen glass shortens its life.",
+          "title": "Swap",
+          "body": "Unplug the connector, twist the bulb counter-clockwise and pull it out. Fit the new bulb without touching its glass, twist to lock, reconnect."
+        },
+        {
+          "checks": [
+            "Low beam works",
+            "High beam works"
+          ],
+          "title": "Test",
+          "body": "Turn the lights on and check both beams."
+        }
+      ]
+    },
+    {
+      "id": "spark_plugs",
+      "title": "Spark plugs",
+      "jobIds": [
+        "spark_plugs"
+      ],
+      "difficulty": 2,
+      "minutes": 60,
+      "safety": "green",
+      "summary": "Replace all four iridium plugs on the K24. Minder sub-item 4, and on the 100,000-mile catch-up list.",
+      "tools": [
+        "Spark plug socket with extension",
+        "10 mm socket",
+        "Torque wrench",
+        "Compressed air or a brush"
+      ],
+      "parts": [
+        "4 spark plugs (part number in the owner's manual)"
+      ],
+      "steps": [
+        {
+          "caution": "Cold engine only.",
+          "title": "Engine cold",
+          "body": "Work on a cold engine; aluminum threads are easy to damage when hot."
+        },
+        {
+          "checks": [
+            "Coil order noted"
+          ],
+          "title": "Remove the coils",
+          "body": "Remove the plastic engine cover if fitted, unplug each coil, remove its 10 mm bolt and pull the coil straight up."
+        },
+        {
+          "title": "Clean and remove",
+          "body": "Blow debris out of each well before removing the plug, then unscrew the plug."
+        },
+        {
+          "manualQuery": "spark plug",
+          "checks": [
+            "Started by hand",
+            "Torqued to spec"
+          ],
+          "title": "Install new plugs",
+          "body": "Check the part number and gap against the manual (iridium plugs come pre-gapped; don't bend the electrode). Thread each plug by hand, then torque to spec."
+        },
+        {
+          "checks": [
+            "Smooth idle",
+            "No warning lights"
+          ],
+          "title": "Refit coils and test",
+          "body": "Refit coils and bolts, reconnect, and start the engine. It should idle smoothly with no check engine light."
+        }
+      ]
+    },
+    {
+      "id": "valve_clearance",
+      "title": "Valve clearance",
+      "jobIds": [
+        "valve_clearance"
+      ],
+      "difficulty": 4,
+      "minutes": 150,
+      "safety": "amber",
+      "summary": "Check and adjust valve clearance with feeler gauges on a cold engine. Specs come from Honda's service information, not the owner's manual. A shop job if you're not comfortable turning the engine to TDC.",
+      "tools": [
+        "Feeler gauges",
+        "Valve adjusting tool or screwdriver and wrench",
+        "Socket set",
+        "Torque wrench"
+      ],
+      "parts": [
+        "Valve cover gasket set"
+      ],
+      "steps": [
+        {
+          "caution": "Measured warm, the numbers are meaningless.",
+          "title": "Engine cold",
+          "body": "Leave the car overnight; clearances are specified cold."
+        },
+        {
+          "title": "Remove the valve cover",
+          "body": "Remove the coils and the valve cover bolts, and lift the cover off."
+        },
+        {
+          "title": "Set cylinder 1 to TDC",
+          "body": "Turn the crankshaft clockwise by hand until cylinder 1 is at top dead center on its compression stroke, using the timing marks."
+        },
+        {
+          "checks": [
+            "Intake checked",
+            "Exhaust checked",
+            "Locknuts tight"
+          ],
+          "title": "Measure and adjust",
+          "body": "Slide the feeler gauge between rocker and valve; loosen the locknut, adjust until the gauge drags slightly, hold and tighten the locknut. Repeat for each cylinder in firing order."
+        },
+        {
+          "checks": [
+            "No leaks",
+            "Quiet idle"
+          ],
+          "title": "Close up",
+          "body": "Fit the new gasket, refit the cover and coils, and start the engine. Listen for ticking."
+        }
+      ]
+    },
+    {
+      "id": "coolant",
+      "title": "Coolant drain and fill",
+      "jobIds": [
+        "coolant"
+      ],
+      "difficulty": 2,
+      "minutes": 60,
+      "safety": "amber",
+      "summary": "Drain and refill with Honda Long Life Antifreeze/Coolant Type 2, then bleed the air out. Minder sub-item 5.",
+      "tools": [
+        "Drain pan",
+        "Funnel (a spill-free funnel helps)",
+        "Pliers"
+      ],
+      "parts": [
+        "Honda Long Life Antifreeze/Coolant Type 2, premixed (capacity in the manual)"
+      ],
+      "steps": [
+        {
+          "caution": "Opening a hot radiator cap can spray scalding coolant.",
+          "title": "Engine cold",
+          "body": "Only open the cooling system cold."
+        },
+        {
+          "checks": [
+            "Drain closed"
+          ],
+          "title": "Drain",
+          "body": "Set the pan under the radiator, open the drain plug and remove the radiator cap to let it drain fully. Close the drain."
+        },
+        {
+          "manualQuery": "coolant",
+          "title": "Fill",
+          "body": "Fill the radiator slowly to the base of the filler neck, and the reservoir to MAX."
+        },
+        {
+          "checks": [
+            "No more bubbles",
+            "Cap on"
+          ],
+          "title": "Bleed air",
+          "body": "With the cap off and heater on full, run the engine until the fan cycles, topping up as the level drops and bubbles stop. Fit the cap."
+        },
+        {
+          "checks": [
+            "Level OK cold"
+          ],
+          "title": "Recheck",
+          "body": "Check the reservoir level after the next cold start and top up if needed."
+        }
+      ]
+    },
+    {
+      "id": "atf",
+      "title": "Automatic transmission fluid",
+      "jobIds": [
+        "atf"
+      ],
+      "difficulty": 2,
+      "minutes": 45,
+      "safety": "green",
+      "summary": "Drain and refill with Honda ATF DW-1. One drain-and-fill replaces part of the fluid; many owners repeat it two or three times a few hundred miles apart.",
+      "tools": [
+        "3/8-inch drive ratchet (for the square drain plug)",
+        "Drain pan",
+        "Long funnel",
+        "Torque wrench"
+      ],
+      "parts": [
+        "Honda ATF DW-1",
+        "New drain-plug washer"
+      ],
+      "steps": [
+        {
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone.",
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under."
+        },
+        {
+          "checks": [
+            "New washer",
+            "Plug tight"
+          ],
+          "manualQuery": "transmission fluid",
+          "title": "Drain",
+          "body": "Remove the transmission drain plug and let it drain. Fit a new washer and reinstall the plug."
+        },
+        {
+          "caution": "Use Honda DW-1, not universal ATF.",
+          "title": "Refill",
+          "body": "Measure what came out and add the same amount of DW-1 through the dipstick tube with a long funnel."
+        },
+        {
+          "checks": [
+            "Level within marks"
+          ],
+          "title": "Check the level",
+          "body": "Check on the dipstick the way the manual describes (engine warm, level ground) and adjust."
+        }
+      ]
+    },
+    {
+      "id": "tpms",
+      "title": "TPMS sensors",
+      "jobIds": [
+        "tpms_sensor"
+      ],
+      "difficulty": 2,
+      "minutes": 30,
+      "safety": "amber",
+      "summary": "This car has a pressure sensor inside each wheel. The originals are around 18 years old and their sealed batteries run down; a tire shop replaces them with the tire off the rim.",
+      "tools": {},
+      "parts": [
+        "TPMS sensors (one per wheel)",
+        "Valve service kits"
+      ],
+      "steps": [
+        {
+          "manualQuery": "tire pressure monitoring",
+          "title": "Confirm the warning",
+          "body": "A TPMS light that stays on with correct pressures, or flashes at start-up, usually points to a sensor fault rather than a leak."
+        },
+        {
+          "title": "Plan with your next tires",
+          "body": "Replacing sensors means unmounting tires, so doing it with a tire change saves labor."
+        },
+        {
+          "checks": [
+            "Light off after drive"
+          ],
+          "title": "Have them fitted",
+          "body": "A tire shop fits the sensors, rebalances and checks the system with a scan tool."
+        }
+      ]
+    }
+  ],
+  forester: [
+    {
+      "id": "oil_change",
+      "title": "Oil and filter change",
+      "jobIds": [
+        "oil_change"
+      ],
+      "difficulty": 2,
+      "minutes": 45,
+      "safety": "green",
+      "summary": "Drain the oil, change the filter and the drain-plug gasket, and refill with 0W-20 synthetic. On this engine the filter sits on top, so it's an easy one.",
+      "tools": [
+        "Socket for the drain plug",
+        "Oil filter wrench",
+        "Drain pan",
+        "Funnel",
+        "Torque wrench",
+        "Ramps or jack and stands",
+        "Gloves and rags"
+      ],
+      "parts": [
+        "0W-20 synthetic oil, about 5.1 US qt",
+        "Oil filter for the 2.5 litre FB25",
+        "New drain-plug gasket"
+      ],
+      "steps": [
+        {
+          "title": "Warm up, then cool slightly",
+          "body": "Run the engine a few minutes so the oil drains easily, then let it sit so nothing is hot enough to burn you.",
+          "caution": "Exhaust parts stay hot long after the engine stops."
+        },
+        {
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under.",
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone."
+        },
+        {
+          "title": "Drain",
+          "body": "Under the engine, find the oil drain plug (not the CVT's, which is further back). Loosen it, let the oil drain fully, fit a new gasket and refit the plug to the torque in the manual.",
+          "checks": [
+            "Right plug (engine oil, not CVT)",
+            "New gasket fitted",
+            "Plug torqued"
+          ],
+          "manualQuery": "engine oil replacing",
+          "caution": "Draining the CVT by mistake is an expensive error: if in doubt, check the manual's picture first."
+        },
+        {
+          "title": "Change the filter",
+          "body": "Unscrew the old filter from the top of the engine with rags underneath, wipe the mounting face, oil the new filter's gasket and screw it on by hand until it touches, then about three-quarters of a turn more.",
+          "checks": [
+            "Old gasket came off with the filter",
+            "New filter hand-tight"
+          ]
+        },
+        {
+          "title": "Refill and check",
+          "body": "Fill through the oil cap, start the engine for a minute, check for leaks, switch off, wait a few minutes and check the dipstick. Top up to the upper mark.",
+          "checks": [
+            "No leaks",
+            "Level at the upper mark"
+          ],
+          "manualQuery": "engine oil capacity"
+        }
+      ]
+    },
+    {
+      "id": "engine_air_filter",
+      "title": "Engine air filter",
+      "jobIds": [
+        "engine_air_filter"
+      ],
+      "difficulty": 1,
+      "minutes": 10,
+      "safety": "green",
+      "summary": "Swap the paper element in the air box. No tools needed on most years.",
+      "tools": [
+        "Rag or shop vacuum"
+      ],
+      "parts": [
+        "Engine air filter for the 2.5 litre FB25"
+      ],
+      "steps": [
+        {
+          "title": "Open the air box",
+          "body": "Release the clips on the air box lid and lift it enough to reach the filter.",
+          "manualQuery": "air cleaner element"
+        },
+        {
+          "title": "Swap the element",
+          "body": "Note which way the old filter sits, lift it out, wipe out loose debris, and set the new one in the same way.",
+          "checks": [
+            "Box clean",
+            "New filter seated all round"
+          ]
+        },
+        {
+          "title": "Close up",
+          "body": "Refit the lid evenly so the seal isn't pinched and refasten every clip.",
+          "checks": [
+            "Lid sealed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cabin_filter",
+      "title": "Cabin air filter",
+      "jobIds": [
+        "cabin_filter"
+      ],
+      "difficulty": 1,
+      "minutes": 15,
+      "safety": "green",
+      "summary": "Replace the pollen filter behind the glovebox.",
+      "tools": [
+        "None"
+      ],
+      "parts": [
+        "Cabin air filter for a 2014–2018 Forester"
+      ],
+      "steps": [
+        {
+          "title": "Lower the glovebox",
+          "body": "Empty the glovebox, then release its stops so it swings down past them.",
+          "manualQuery": "air filtration system"
+        },
+        {
+          "title": "Swap the filter",
+          "body": "Unclip the filter cover, slide the old filter out, and slide the new one in with the arrow pointing the way the manual shows.",
+          "checks": [
+            "Arrow the right way"
+          ]
+        },
+        {
+          "title": "Close up",
+          "body": "Refit the cover and the glovebox stops.",
+          "checks": [
+            "Glovebox closes properly"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wipers",
+      "title": "Wiper blades",
+      "jobIds": [
+        "wipers"
+      ],
+      "difficulty": 1,
+      "minutes": 10,
+      "safety": "green",
+      "summary": "Swap both front blades. Measure the old ones or look up the sizes before buying.",
+      "tools": [
+        "Towel"
+      ],
+      "parts": [
+        "Two front wiper blades (driver's longer)"
+      ],
+      "steps": [
+        {
+          "title": "Lift the arm",
+          "body": "Lift the arm off the glass and lay a towel on the windscreen in case it springs back."
+        },
+        {
+          "title": "Swap the blade",
+          "body": "Press the release tab, slide the old blade off the hook, and slide the new one on until it clicks.",
+          "checks": [
+            "Clicked in"
+          ]
+        },
+        {
+          "title": "Test",
+          "body": "Lower the arm gently and run the wipers with washer fluid.",
+          "checks": [
+            "Wipes clean, no chatter"
+          ],
+          "manualQuery": "wiper blades"
+        }
+      ]
+    },
+    {
+      "id": "tire_rotation",
+      "title": "Tyre rotation",
+      "jobIds": [
+        "tire_rotation"
+      ],
+      "difficulty": 2,
+      "minutes": 45,
+      "safety": "green",
+      "summary": "Swap front and back on each side, and check pressures and tread. On an AWD car, keeping all four tyres evenly worn matters more than on most.",
+      "tools": [
+        "Jack and two stands (or four)",
+        "Wheel-nut wrench",
+        "Torque wrench",
+        "Tyre pressure gauge",
+        "Tread depth gauge"
+      ],
+      "parts": [],
+      "steps": [
+        {
+          "title": "Check the pattern",
+          "body": "Front to back on the same side, unless the manual says otherwise for your tyres.",
+          "manualQuery": "tire rotation"
+        },
+        {
+          "title": "Loosen the nuts",
+          "body": "Crack each wheel nut loose while the car is still on the ground."
+        },
+        {
+          "title": "Lift the car safely",
+          "body": "Park on flat, solid ground, set the parking brake and chock the wheels that stay down. Lift only at the jack points the manual shows, then set jack stands before going under.",
+          "checks": [
+            "Parking brake on",
+            "Wheels chocked",
+            "Jack stands in place"
+          ],
+          "manualQuery": "jack points",
+          "caution": "Never work under the car on the jack alone."
+        },
+        {
+          "title": "Swap and tighten",
+          "body": "Move the wheels, snug the nuts in a star pattern, lower the car, then torque them to 89 lbf·ft in a star pattern.",
+          "checks": [
+            "All nuts torqued"
+          ]
+        },
+        {
+          "title": "Pressures and tread",
+          "body": "Set the pressures to the door-jamb label (cold) and note the tread depth on each.",
+          "checks": [
+            "Pressures set"
+          ],
+          "caution": "If one tyre is much more worn than the others, ask a tyre shop before replacing just one: the AWD needs them matched."
+        }
+      ]
+    }
+  ],
+};
+/** The guide for a job on a car, if there is one. */
+export const guideFor = (carId, jobId) => (GUIDES[carId] || []).find((g) => g.jobIds.includes(jobId) || g.id === jobId) || null;
