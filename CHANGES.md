@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-08 · PR #NN · Wardrobe photo round
+## 2026-12-08 · PR #107 · Wardrobe photo round
 - For Alfred: nothing to do. James may be retaking every Wardrobe photo over a few days; the Wardrobe shows his
   progress. If he mentions it, `wardrobe` `settings.photoRound` holds the round; never write it.
 - Data: `wardrobe` `settings` gains `photoRound`; see DATA.md.
