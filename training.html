@@ -160,6 +160,24 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .wranges .chip{padding:4px 10px;font-size:12.5px}
 .wline{margin:0;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
 .soon{border-style:dashed}
+.sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}
+.sbar span{display:block;min-width:2px}
+.skey{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.skey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.s-deep{background:var(--green);fill:var(--green)}
+.s-rem{background:var(--brass);fill:var(--brass)}
+.s-light{background:var(--green-soft);fill:var(--green-soft);box-shadow:inset 0 0 0 1px var(--line)}
+.s-awake{background:var(--line);fill:var(--line)}
+.s-none{fill:var(--line)}
+.strip{width:100%;height:auto;font-size:10px;fill:var(--muted)}
+.strip .gl{stroke:var(--rule);stroke-dasharray:3 3}
+.strip .gt{font-size:9px}
+.strip .s-light{stroke:var(--line);stroke-width:1}
+.w7{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.w7 th,.w7 td{padding:5px 4px;text-align:right;border-top:1px solid var(--rule)}
+.w7 thead th{font-size:11.5px;color:var(--muted);font-weight:600;border-top:0}
+.w7 tbody th{text-align:left;font-weight:600}
+.w7 small{color:var(--muted)}
 .fbig{font-family:var(--display);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
 .fbig small{font-family:var(--body);font-size:14px;color:var(--muted)}
 .fbars{display:flex;flex-direction:column;gap:6px}
@@ -237,13 +255,17 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="today" aria-selected="true">Today</button>
     <button role="tab" data-tab="food" aria-selected="false">Food</button>
+    <button role="tab" data-tab="sleep" aria-selected="false">Sleep</button>
     <button role="tab" data-tab="log" aria-selected="false">Log</button>
     <button role="tab" data-tab="lifts" aria-selected="false">Lifts</button>
     <button role="tab" data-tab="rides" aria-selected="false">Rides</button>
   </nav>
 
   <div id="tab-today" class="stack">
+    <div class="stack">
     <section class="card" id="today-food" aria-label="Food today"></section>
+    <section class="card" id="today-week7" aria-label="Seven days" hidden></section>
+    </div>
     <div class="stack">
     <section class="card" aria-labelledby="weekh">
       <div class="head"><h2 id="weekh">This week</h2><span class="muted" id="weekRange"></span></div>
@@ -254,11 +276,11 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     <div id="alfred"></div>
     <section class="card" id="today-train"></section>
     <section class="card" id="today-weight" aria-label="Weight"></section>
-    <section class="card soon"><div class="head"><h2>Sleep and calories out</h2></div>
-      <p class="muted">Arriving with the watch, on this page.</p></section>
+    <section class="card" id="today-sleep" aria-label="Sleep and calories out"></section>
     </div>
   </div>
   <section id="tab-food" class="card" hidden></section>
+  <section id="tab-sleep" class="card" hidden></section>
   <section id="tab-log" class="card" hidden></section>
   <section id="tab-lifts" class="card" hidden></section>
   <section id="tab-rides" class="card" hidden></section>
@@ -275,6 +297,7 @@ import { KIND, isSpin, linkWorkoutsToLedger } from "./js/rooms.js";
 import { ring } from "./js/fx-motion.js";
 import { foodRoom } from "./js/food-room.js";
 import { bodyRoom } from "./js/body-room.js";
+import { sleepRoom } from "./js/sleep-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -437,7 +460,8 @@ function renderLog() {
     ${waiting.length ? `<ul class="list">${waiting.slice(0, 6).map((w) => item(w, true)).join("")}</ul>` : `<p class="empty">Every strength class is logged. Very good.</p>`}
     <div class="head" style="margin-top:6px"><h2>Recent</h2></div>
     <ul class="list">${rest.map((w) => item(w, false)).join("")}</ul>
-    ${sync?.more ? `<p class="muted">There's older history still to fetch. Press Fetch again to bring in more.</p>` : ""}`;
+    ${sync?.more ? `<p class="muted">There's older history still to fetch. Press Fetch again to bring in more.</p>` : ""}
+    ${sleep.logSection()}`;
   function item(w, cta) {
     const log = logOf(w.id);
     const hr = w.hr?.avg ? ` · ♥ ${w.hr.avg} avg` : "";
@@ -719,13 +743,14 @@ function renderRides() {
 }
 
 // ---------- tabs, kit, sync ----------
-const TABS = ["today", "food", "log", "lifts", "rides"];
+const TABS = ["today", "food", "sleep", "log", "lifts", "rides"];
 let tab = "today";
 function show(t) {
   tab = t;
   document.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === t)));
   TABS.forEach((k) => { $(`tab-${k}`).hidden = k !== t; });
   if (t === "food") food.renderFood();
+  if (t === "sleep") sleep.renderTab();
   if (t === "lifts") renderLifts(); // charts size themselves to the visible card
   if (t === "rides") renderRides();
 }
@@ -734,6 +759,7 @@ document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click
 const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
   workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 const body = bodyRoom({ store, $ });
+const sleep = sleepRoom({ store, $, workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
 $("kitBtn").addEventListener("click", () => {
   const k = kit();
@@ -779,11 +805,13 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); sleep.render(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); });
 food.fromHash();
 window.addEventListener("hashchange", () => food.fromHash());
+// The watch's sign-in page links back to #sleep.
+if (location.hash === "#sleep") { show("sleep"); history.replaceState(null, "", location.pathname); }
 renderSyncLine();
 
 // New classes tick the Ledger's workout habit on their own (see js/rooms.js).

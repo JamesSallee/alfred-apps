@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #___ · The watch: sleep, calories out and workouts
+- For Alfred: the Pixel Watch now writes `training` `body/<date>`: last night's sleep (minutes asleep and awake,
+  stages), calories out, steps, resting heart rate, HRV and watch workouts. Use it for the rough-night check, the
+  Sunday plan's average sleep and the strength/cardio/yoga balance (a workout with `peloton` set is the same class:
+  count it once). This replaces asking for the weekly sleep screenshot once nights are arriving. Never write
+  `body/*`; never treat a missing night as a short one; sleep start is not "in bed".
+- Data: `training` gains `body/*` and `health-sync/last.google`; new `google-health` function and
+  `supabase/google-health.sql` (see DATA.md).
+
 ## 2026-12-09 · PR #117 · Food amounts in cups and spoons
 - For Alfred: food entries now carry the amount as James measured it (`qty` + `unit`: "1.5 cup", "2 tbsp", "g"). When
   you log a meal for him, use the same everyday units. Nothing else changes.
