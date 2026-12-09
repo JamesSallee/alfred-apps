@@ -133,6 +133,32 @@ export async function fetchPelotonIfStale(training = openStore("training")) {
   return data;
 }
 
+// ---------- Journal -> Ledger ----------
+// Any entry (a one-line day too) ticks that day's "journal" habit, once. The day is then marked "ticked/<date>"
+// in the journal store, so an untick in the Ledger sticks. Only dates are read: the entries stay encrypted.
+
+/** Tick the Ledger's journal habit for days with a new entry. Returns [{ day }] for the days it ticked. */
+export function tickJournal(ledger, journal) {
+  if (!fresh(ledger) || !fresh(journal)) return [];
+  const habit = ledger.get("habits/journal");
+  if (!habit || habit.active === false) return [];
+  const today = ymd(new Date());
+  const earliest = [addDays(today, -WINDOW_DAYS), habit.created || ""].sort().at(-1);
+  const days = new Set(journal.list("entries/").map((x) => x.value?.date).filter((d) => d && d >= earliest && d <= today));
+  const ticked = [], at = new Date().toISOString();
+  for (const day of [...days].sort()) {
+    if (journal.get(`ticked/${day}`)) continue;
+    const rec = ledger.get(`days/${day}`) || {};
+    const done = rec.done || {};
+    if (!done.journal) {
+      ledger.set(`days/${day}`, { ...rec, done: { ...done, journal: true }, rest: !!rec.rest });
+      ticked.push({ day });
+    }
+    journal.set(`ticked/${day}`, { day, at });
+  }
+  return ticked;
+}
+
 // ---------- Ledger ----------
 
 export const activeHabits = (ledger) => ledger.list("habits/").map((x) => ({ id: x.key.slice(7), ...x.value }))

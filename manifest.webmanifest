@@ -46,6 +46,19 @@
   },
   "shortcuts": [
     {
+      "name": "The Journal",
+      "short_name": "Journal",
+      "description": "Open the Journal at its lock",
+      "url": "desk.html#journal",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Add food",
       "short_name": "Add food",
       "description": "Log food in the Training Room",

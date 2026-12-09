@@ -161,17 +161,81 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 .tick{display:flex;gap:8px;align-items:center;font-size:14px}
 .desktime{margin:0;font-size:14px}
+
+/* ---------- The Journal (desk.html#journal; js/journal.js) ----------
+   A ruled page in the Desk's paper-and-serif feel. While it's open the rest of the Desk is hidden. */
+body.in-journal .wrap>.desk,body.in-journal #allCard,body.in-journal #deskHead{display:none}
+#journal,#journalHead{max-width:var(--w-read);width:100%;margin:0 auto;box-sizing:border-box}
+#journal{display:none;flex-direction:column;gap:14px}
+body.in-journal #journal{display:flex}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.j-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.j-bar .chip[aria-selected="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.j-lock{max-width:440px;width:100%;margin:6vh auto 0;box-sizing:border-box}
+.j-lock h2,.j-today h2,#journal h2{font-family:var(--display)}
+.j-lock input:not([type=checkbox]),.j-oneline input,#jSearch,.j-menu select,.j-page .f input{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;font-size:15px;min-width:0}
+.j-lock p{margin:0}
+.j-err{color:var(--rust);font-size:13.5px;min-height:1.2em}
+.j-sugg{font-family:var(--display);font-size:15px;color:var(--brass-ink)}
+.j-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.06em;text-align:center;background:var(--brass-soft);border:1px dashed var(--brass);border-radius:10px;padding:12px;word-break:break-all}
+.j-print{display:none}
+.j-oneline .row input{flex:1 1 200px}
+.j-list{display:flex;flex-direction:column;gap:6px}
+.j-entry{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;cursor:pointer}
+.j-meta{font-size:12px;color:var(--muted)}
+.j-first{font-family:var(--display);font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.j-year{display:flex;flex-direction:column;gap:6px}
+.j-note{margin:0}
+.j-menu h3{font-size:16px}
+.j-cal{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center}
+.j-cal th{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
+.j-cal td{padding:2px}
+.j-cal button{width:100%;aspect-ratio:1;max-height:48px;border:0;background:transparent;border-radius:10px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.j-cal button i{width:6px;height:6px;border-radius:50%;background:var(--brass)}
+.j-cal button.is-today{box-shadow:inset 0 0 0 1px var(--green);font-weight:700}
+.j-cal button.is-picked{background:var(--green-soft)}
+.j-picked{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+/* The page itself: ruled lines that the text sits on, and a red margin. */
+.j-page,html.w-desk-paper .j-page{gap:12px;background-image:none}
+.j-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.j-head input{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:5px 8px;font-size:13px}
+.j-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.j-wx:empty{display:none}
+.j-pill,.j-wx{border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;display:inline-flex;align-items:center;gap:2px;background:var(--paper)}
+.j-place input{border:1px dashed var(--line);border-radius:999px;background:transparent;padding:4px 10px;font-size:13px;width:11em}
+.j-chips .chip{font-size:12.5px;padding:2px 9px}
+.j-x{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;width:24px;height:24px;border-radius:50%;cursor:pointer}
+.j-prompt{margin:0;font-size:16px;color:var(--brass-ink)}
+.j-text{width:100%;box-sizing:border-box;min-height:46vh;resize:vertical;border:0;border-radius:6px;padding:2px 8px 2px 22px;
+  font-family:var(--display);font-size:17px;line-height:28px;color:var(--ink);background-color:transparent;
+  background-image:linear-gradient(90deg,transparent 12px,rgba(196,87,74,.32) 12px 13px,transparent 13px),repeating-linear-gradient(transparent 0 27px,rgba(84,120,160,.18) 27px 28px);
+  background-attachment:local;background-position:0 2px}
+.j-text:focus-visible{outline:1px dashed var(--line);outline-offset:4px}
+@media print{
+  body.in-journal>*:not(.wrap),body.in-journal .wrap>*:not(#journal),#journal>*:not(.j-print){display:none!important}
+  #journal .j-print{display:block;font-family:Georgia,serif;color:#000;padding:40px}
+  #journal .j-print .j-code{font-size:26px;background:none;border:2px solid #000}
+}
 </style>
 
 <div class="wrap">
-  <header>
+  <header id="deskHead">
     <div class="t">
       <a class="back" href="./">← Alfred's Study</a>
       <span class="eyebrow" id="date"></span>
       <h1>The Writing Desk</h1>
     </div>
-    <span class="greet voice" id="greet"></span>
+    <div class="t" style="align-items:flex-end"><a class="btn" href="#journal">The Journal</a><span class="greet voice" id="greet"></span></div>
   </header>
+
+  <header id="journalHead" hidden>
+    <div class="t">
+      <a class="back" href="#">← The Writing Desk</a>
+      <span class="eyebrow" data-today></span>
+      <h1>The Journal</h1>
+    </div>
+  </header>
+  <section id="journal" aria-label="The Journal"></section>
 
   <div class="desk">
     <div class="col">
@@ -267,6 +331,25 @@ import { writingTime, fmtMins, mirrorSoon, onAir } from "./js/rooms.js";
 import { ymd } from "./js/dates.js";
 import { isOn, moves, chime } from "./js/whimsy.js";
 mountShell("desk");
+
+// ---------- The Journal (#journal) ----------
+// Its own private, encrypted app (js/journal.js). Entering always starts at the lock; leaving locks it again.
+// While it's open the page installs as its own home-screen icon (journal.webmanifest), straight to the lock.
+{
+  const jEl = $("journal"), manifest = document.querySelector('link[rel="manifest"]');
+  let mod = null;
+  const route = async () => {
+    const on = location.hash === "#journal";
+    document.body.classList.toggle("in-journal", on);
+    $("journalHead").hidden = !on;
+    manifest.href = on ? "journal.webmanifest" : "manifest.webmanifest";
+    document.title = on ? "The Journal" : "The Writing Desk";
+    if (on) { mod ||= await import("./js/journal.js"); mod.enterJournal(jEl); window.scrollTo(0, 0); }
+    else if (mod) mod.leaveJournal();
+  };
+  window.addEventListener("hashchange", route);
+  route();
+}
 
 // A wax seal when a draft is done or a piece goes out (whimsy "seal"): pressed onto the page, then gone.
 // It never blocks: pointer events pass straight through, and it removes itself after a second and a half.

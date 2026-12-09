@@ -84,3 +84,28 @@ export const MILESTONE_LINES = {
   small: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. Noted in the book.`,
   big: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. A respectable innings, and still going.`,
 };
+
+/** The Journal's prompts, shown one at a time and only when James presses "Give me a prompt" (js/journal.js).
+ *  Made in the page, never by an AI, so nothing he writes leaves the device. Plain questions, no homework. */
+export const JOURNAL_PROMPTS = [
+  "What's one thing from today you'd like to remember in a year?",
+  "What made you laugh today?",
+  "What took longer than it should have, and why?",
+  "Who did you talk to today, and what stayed with you?",
+  "What did you eat today that was worth writing down?",
+  "What are you looking forward to this week?",
+  "What's been on your mind that you haven't said out loud?",
+  "Describe the room you're sitting in, as if to a stranger.",
+  "What went better than you expected?",
+  "What would you tell yourself from this morning?",
+  "What did you notice on a walk or a drive today?",
+  "What are you reading, watching or listening to, and is it any good?",
+  "What's a small thing that went right?",
+  "What would make tomorrow a good day?",
+  "What did Mara get up to today?",
+  "What's something you changed your mind about recently?",
+  "What were you doing a year ago, as far as you can remember?",
+  "What's one thing you'd do differently today?",
+  "Write about the weather, and how it suited the day.",
+  "What are you grateful for that you usually forget?",
+];

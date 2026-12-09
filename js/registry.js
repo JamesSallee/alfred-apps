@@ -20,9 +20,10 @@ export const ROOMS = [
 /** The console's room bar, busiest first. Rooms not listed here go on the end. */
 export const CONSOLE_ORDER = ["ledger", "focus", "todo", "desk", "training", "larder", "podcast", "reading", "clubhouse", "garage", "wardrobe"];
 
-/** Every app whose rows the pages keep: the rooms, the Study's own notes, the Isle of Wend's years (read-only copies)
+/** Every app whose rows the pages keep: the rooms, the Study's own notes, the Isle of Wend's years (read-only copies),
+ *  "journal" (the Writing Desk's Journal: its own private app, ciphertext only, so backups never hold it readable)
  *  and "shutdown", the retired Sunday Shutdown's app, which still holds Alfred's weekly plans (plans/<Monday>). Used for Export backup. */
-export const DATA_APPS = [...ROOMS.map((r) => r.store), "study", "wend", "shutdown"];
+export const DATA_APPS = [...ROOMS.map((r) => r.store), "study", "wend", "journal", "shutdown"];
 
 /** Where a shared room's back link goes: the owner's Study, or Maggie's Study for a household member. null until both ids are known. */
 export const homeFor = (userId, ownerId) => !userId || !ownerId ? null
