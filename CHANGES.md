@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #___ · The Training Room joins the other rooms
+## 2026-12-09 · PR #120 · The Training Room joins the other rooms
 - For Alfred: the fitness centre is finished. Four joins, all reading `training`, none writing to another room's data
   without a tap: "I ate this" on a Larder recipe logs a portion in `food/*`; a watch workout that isn't Peloton shows
   on the Ledger as a suggestion on Workout (James taps to tick; never tick it for him); the Study's "This week" adds
