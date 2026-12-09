@@ -2,7 +2,7 @@
 // chosen with the goal (a bonus in the Ledger's week, a prize on its Store shelf, both or none). Maths in
 // goals-core.js. Reads training goals/* and the sessions the freshness card counts, plus the Ledger's weeks/*
 // (light weeks) and store/* (things to pick as a prize); writes only training goals/*.
-import { esc, sameData } from "./ui.js";
+import { esc, keepRow } from "./ui.js";
 import { today, addDays, parse } from "./dates.js";
 import { openStore } from "./sync.js";
 import * as G from "./goals-core.js";
@@ -29,8 +29,7 @@ export function goalsRoom({ store, $, openSheet, closeSheet, toast, byDay }) {
       next.progress = progress;
       if (p.reachedDay && !g.reached) next.reached = { at: new Date().toISOString(), day: p.reachedDay, value: progress.value, target: p.target };
       if (t > p.last && !g.closed) next.closed = true;
-      const { id: _i, ...was } = g;
-      if (!sameData(was, next)) store.set(`goals/${g.id}`, next);
+      keepRow(store, `goals/${g.id}`, next);
     }
   }
 
