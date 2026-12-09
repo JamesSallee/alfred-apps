@@ -6,6 +6,7 @@
 // so the apps work offline; it sets globalThis.supabase.
 const { createClient } = globalThis.supabase;
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { sameData } from "./ui.js";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -103,7 +104,12 @@ class Store {
   onStatus(fn) { this.statusListeners.add(fn); fn(this.status); return () => this.statusListeners.delete(fn); }
 
   // ----- writing -----
-  set(key, value) { this.#local(key, value, false); }
+  set(key, value) {
+    // Writing back exactly what is already there would only start another sync: skip it.
+    const have = this.rows[key];
+    if (have && !have.deleted && !this.outbox[key] && sameData(have.value, value)) return;
+    this.#local(key, value, false);
+  }
   remove(key) { this.#local(key, null, true); }
 
   #local(key, value, deleted) {
