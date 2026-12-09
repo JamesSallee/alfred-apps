@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Training Room: Peloton classes come in on their own; you only confirm the weights. Food is logged here too.
-   Six tabs: Today (food against targets, the week, freshness and effort, goals, today's class), Food (the log and every way to add to it),
-   Log (classes waiting for weights), Lifts (a line per move), Rides. */
+   Seven tabs: Today (food against targets, the week, freshness and effort, goals, today's class), Food (the log and every way to add to it),
+   Sleep, Log (classes waiting for weights), Lifts (a line per move), Rides, Repeats (the same effort over time). */
 :root{
   --t-light:#6aa386; --t-medium:#2f7356; --t-heavy:#143a2a; --z1:#efe2bf; --z2:#e3cb8a; --z3:#d4b05c;
   --z4:#bf9232; --z5:#a0761c; --z6:#7c5911; --z7:#583e09;
@@ -75,7 +75,8 @@ header .t{display:flex;flex-direction:column;gap:4px}
 
 /* Tabs */
 .tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-weight:600;color:var(--muted)}
+.tabs button{flex:1;min-width:0;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-weight:600;color:var(--muted)}
+@media (max-width:440px){.tabs{gap:2px;padding:3px}.tabs button{padding:8px 2px;font-size:13px;letter-spacing:-.01em}}
 .tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--green)}
 
 /* Lists */
@@ -263,6 +264,8 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .goalrow .gname{font-weight:600}
 .gbar{display:block;height:8px;border-radius:4px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .gbar i{display:block;height:100%;background:var(--t-light);border-radius:4px}
+.rep{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
+.rep h3{font-size:16px;margin:0}
 .gclosed{border-top:1px solid var(--rule);padding-top:8px;display:flex;flex-direction:column;gap:2px}
 @media (min-width:900px){#tab-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#tab-today[hidden]{display:none}}
 </style>
@@ -288,6 +291,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     <button role="tab" data-tab="log" aria-selected="false">Log</button>
     <button role="tab" data-tab="lifts" aria-selected="false">Lifts</button>
     <button role="tab" data-tab="rides" aria-selected="false">Rides</button>
+    <button role="tab" data-tab="repeats" aria-selected="false">Repeats</button>
   </nav>
 
   <div id="tab-today" class="stack">
@@ -316,6 +320,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
   <section id="tab-log" class="card" hidden></section>
   <section id="tab-lifts" class="card" hidden></section>
   <section id="tab-rides" class="card" hidden></section>
+  <section id="tab-repeats" class="card" hidden></section>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -333,6 +338,7 @@ import { sleepRoom } from "./js/sleep-room.js";
 import { monthRoom } from "./js/month-room.js";
 import { fitnessRoom } from "./js/fitness-room.js";
 import { goalsRoom } from "./js/goals-room.js";
+import { repeatsRoom } from "./js/repeats-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -778,7 +784,7 @@ function renderRides() {
 }
 
 // ---------- tabs, kit, sync ----------
-const TABS = ["today", "food", "sleep", "log", "lifts", "rides"];
+const TABS = ["today", "food", "sleep", "log", "lifts", "rides", "repeats"];
 let tab = "today";
 function show(t) {
   tab = t;
@@ -796,6 +802,7 @@ const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
 const body = bodyRoom({ store, $, openSheet, closeSheet, toast });
 const months = monthRoom({ store, $ });
 const fitness = fitnessRoom({ store, $, openSheet, closeSheet, toast });
+const repeats = repeatsRoom({ store, $, openSheet, closeSheet, toast });
 const goalsCard = goalsRoom({ store, $, openSheet, closeSheet, toast, byDay: fitness.byDay });
 const sleep = sleepRoom({ store, $, workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
@@ -843,7 +850,7 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); fitness.render(); goalsCard.render(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); fitness.render(); goalsCard.render(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); repeats.render(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); food.tryAte(); });
 food.fromHash();
