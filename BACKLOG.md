@@ -49,24 +49,25 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     manual | repeat. `ref` the barcode, USDA id or the chain's page. `soft: true` for an AI estimate not yet
     corrected. `from` the entry it repeats.
   - `food-usual/<id>`: `{ name, kcal, protein, carbs, fat, source, ref, soft, uses, lastAt }`: the repeat list.
-  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Targets are James's own
-    figures and live only in Supabase, never in the repo or tests.
-  - No photos kept by default (the photo is read and dropped); see open questions.
+  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Fixed daily targets (exercise
+    doesn't add calories back). Targets are James's own figures and live only in Supabase, never in the repo or tests.
+  - No photos kept: the photo is read and dropped. No history imported from MyFitnessPal.
 - For Alfred: read `food/*` for the Sunday plan and give one line on how the week's targets held up (e.g. "five of
   seven days near the protein target; two days mostly estimates"). Days with no entries are unknown, not misses.
   Never comment on single days, never guilt, never suggest eating less to "make up". Never write `food/*`; he may
   log a meal only when James asks him to in the chat. Targets change only when James says so.
+- Decided (James, 8 Dec 2026):
+  - Start fresh: no MyFitnessPal history import.
+  - Targets are fixed: Peloton workouts don't add calories back.
+  - Meal photos are read and dropped, never kept.
+  - Chains are rare, so photo and plain-words entries will mostly be USDA or soft estimates; no list of chains to
+    prepare. Use a chain's published figures only when the entry names one.
 - Open questions:
-  - Is the Training Room right? It's private and already about the body; the Larder is shared, so a personal food
-    log shouldn't live there. A Larder link is still possible: "I ate this" on a cookbook recipe could log a
-    portion from its servings (recipes already carry `protein_g`).
-  - MyFitnessPal history: there is no API. Its own data export (CSV, if James's plan includes it) could be imported
-    once as daily totals only. Worth it, or start fresh?
-  - Should Peloton workouts (already in `training/workouts`) add calories back to the day's target, or are the
-    targets fixed?
-  - Keep meal photos (private Storage bucket) or read and drop them?
+  - Training Room as the home (James wanted an existing room; the Larder is shared). Assumed yes unless he says
+    otherwise.
+  - "I ate this" on a Larder cookbook recipe, logging a portion from its servings (recipes already carry
+    `protein_g`): wanted?
   - Does a "Food" line belong on the Study's "This week" card, or only in the Sunday plan?
-  - Any chains he eats at often, so the build can check their published nutrition pages first?
 
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
