@@ -17,7 +17,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `clubhouse.html` | The Good Girl Clubhouse: Mara's training. This week's skills, today's three slots (breakfast, walk, after dinner) with who ticked them, a 10-rep counter that says when she's ready to move on, the walk log (scale and phases in `js/mara.js`), progress, the post's usual time and the house rules. James's first tick of a day ticks the Ledger's `mara-games` habit. Sums in `js/clubhouse.js` | `clubhouse` (shared with the household; writes `ledger` on the owner's tick) |
 | `garage.html` | The Garage: both cars (the Accord and the Forester), shared with Maggie. The odometers and each car's next job, one Log sheet (service, fill-up, mileage, oil top-up, with who logged it; a service can be read from a receipt photo by `larder-ai`'s `g_receipt`, which only fills the fields in), Coming up across both cars, "when were these last done?" for the jobs that matter at high mileage, the service book, and a page per car with its jobs (intervals can be changed, put off or marked "don't know"), recalls (NHTSA's list for the make, model and year, fetched weekly, each ticked done, plus a VIN check link), the last 12 months' costs, Keep or replace, warning lights, roadside steps and how-to guides for each car (`js/car-help.js`), the Accord's Maintenance Minder codes in the Log sheet, and the owner's manual (the PDF, from Honda's or Subaru's site, is added once into the private Storage bucket `garage` from `supabase/garage.sql`, and each signed-in household device fetches a copy into IndexedDB for offline search; search in plain words, a page viewer, quick facts, bookmarks shared in `garage`; `js/manual.js`, `js/manual-file.js`, pdf.js vendored). Anything due or soon shows in the Errand Book. Job lists and sums in `js/garage.js` | `garage` (shared with the household) |
 | `maggie.html` | Maggie's Study: Maggie's own front door, with the rooms she shares (Larder, Clubhouse and Garage) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
-| `training.html` | The Training Room: food against James's own targets (Today and Food tabs; maths in `js/food-core.js`, page in `js/food-room.js`), Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` (reads `larder` recipes) |
+| `training.html` | The Training Room: food against James's own targets (Today, Food and Sleep tabs; maths in `js/food-core.js`, page in `js/food-room.js`), Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` (reads `larder` recipes) |
 
 ## Touches of whimsy
 
@@ -246,6 +246,13 @@ Peloton classes come in on their own; you only confirm the weights.
   scale's whole history), muscle mass and body fat when
   the scale reports them, and the **real burn**: average calories on logged days over three weeks, less what the
   trend's change stands for. It appears after 10 logged days and never changes the targets.
+- **Watch.** The Pixel Watch (through the Google Health API, `supabase/functions/google-health`, read-only) writes
+  `body/<date>`: last night's sleep with its stages, calories out, active calories, steps, resting heart rate, HRV
+  and workouts. It pulls six times a day (`supabase/google-health.sql`), re-reading the last three days. Today shows
+  last night and calories out, plus **Seven days** (food in, out, sleep and workouts side by side); the **Sleep** tab
+  shows fourteen nights and the week's average. Watch workouts that aren't a Peloton class appear in Log marked
+  "watch"; one that is the same class (starting within 15 minutes) is matched to it and not shown twice. Calories
+  out never change the food target.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 
@@ -259,6 +266,12 @@ Peloton classes come in on their own; you only confirm the weights.
    `https://<project>.supabase.co/functions/v1/withings`, add `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` as
    secrets, deploy with `supabase functions deploy withings --no-verify-jwt`, run `supabase/withings.sql`, then press
    **Connect the scale** on the Today tab.
+4. The watch: in the Google Cloud project that `alfred-gtasks` uses, enable the **Google Health API**, add the scopes
+   `googlehealth.sleep.readonly`, `googlehealth.activity_and_fitness.readonly` and
+   `googlehealth.health_metrics_and_measurements.readonly`, add `https://<project>.supabase.co/functions/v1/google-health`
+   as a redirect URI, and make sure the app is **In production** (in Testing, Google ends the sign-in every 7 days).
+   Deploy with `supabase functions deploy google-health --no-verify-jwt`, run `supabase/google-health.sql`, then press
+   **Connect the watch** on the Today tab.
 
 ## The Recording Booth
 
