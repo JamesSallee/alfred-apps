@@ -76,3 +76,20 @@ test("recipes that fit: within the calories left, most protein first", () => {
   assert.deepEqual(fit.map((x) => x.r.id), ["b", "a"]);
   assert.deepEqual(F.recipesThatFit([{ id: "a" }], (id) => m[id], { kcal: -20 }), []);
 });
+
+test("units: a food's own cup sets its density; without one, liquids count as water", () => {
+  // Made-up portions.
+  const milk = F.unitsFor([{ label: "1 cup", grams: 244 }]);
+  assert.equal(milk[0].label, "1 cup");
+  assert.equal(Math.round(milk.find((u) => u.id === "cup").grams), 244);
+  assert.equal(Math.round(milk.find((u) => u.id === "tbsp").grams), 15);
+  assert.equal(milk.find((u) => u.id === "cup").guess, false);
+  const packet = F.unitsFor([{ label: "1 cup (240ml)", grams: 250 }]);
+  assert.equal(Math.round(packet.find((u) => u.id === "cup").grams), 250);
+  const half = F.densityOf([{ label: "1/2 cup", grams: 60 }]);
+  assert.equal(Math.round(half * 240), 120);
+  const none = F.unitsFor([{ label: "1 bar", grams: 40 }]);
+  assert.equal(none.find((u) => u.id === "cup").grams, 240);
+  assert.equal(none.find((u) => u.id === "cup").guess, true);
+  assert.equal(none.at(-1).id, "g");
+});

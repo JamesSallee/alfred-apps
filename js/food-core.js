@@ -123,3 +123,36 @@ export function recipesThatFit(recipes, macrosOf, l, n = 3) {
   return recipes.map((r) => ({ r, m: macrosOf(r.id) })).filter((x) => x.m && x.m.kcal > 0 && x.m.kcal <= l.kcal)
     .sort((a, b) => b.m.protein - a.m.protein || a.m.kcal - b.m.kcal).slice(0, n);
 }
+
+// ---------- units ----------
+// Food is priced per 100 g; people pour by the cup. A food's own portions (USDA's "1 cup", a packet's "240 ml"
+// serving) give its density, so a cup of almond milk weighs what a cup of almond milk weighs. Without one, liquids
+// are taken as water (1 g per ml), which is close for drinks and marked as a guess.
+const ML = { cup: 240, tbsp: 15, tsp: 5, "fl oz": 29.57, ml: 1 };
+const UNIT_RE = [["fl oz", /\bfl\.?\s*oz\b/i], ["cup", /\bcups?\b/i], ["tbsp", /\b(tbsp|tablespoons?)\b/i], ["tsp", /\b(tsp|teaspoons?)\b/i], ["ml", /\bml\b/i]];
+function leadingQty(label) {
+  const m = /^\s*(\d+)\s+(\d+)\/(\d+)|^\s*(\d+)\/(\d+)|^\s*(\d*\.?\d+)/.exec(label);
+  if (!m) return 1;
+  if (m[1]) return +m[1] + m[2] / m[3];
+  if (m[4]) return m[4] / m[5];
+  return +m[6] || 1;
+}
+/** Grams per ml, from the first portion that names a volume ("1 cup", "2 tbsp", "240 ml"). Null when none does. */
+export function densityOf(portions = []) {
+  for (const p of portions) {
+    if (!(p?.grams > 0) || !p.label) continue;
+    // "1 cup (240ml)": the ml in brackets is the most exact volume on a packet.
+    const ml = /(\d*\.?\d+)\s*ml\b/i.exec(p.label);
+    if (ml && +ml[1] > 0) return p.grams / +ml[1];
+    const hit = UNIT_RE.find(([, re]) => re.test(p.label));
+    if (hit) return p.grams / (leadingQty(p.label) * ML[hit[0]]);
+  }
+  return null;
+}
+/** The units a food can be logged in: its own portions first, then cups and spoons, then weight. */
+export function unitsFor(portions = []) {
+  const own = portions.filter((p) => p?.grams > 0).slice(0, 6).map((p, i) => ({ id: `p${i}`, label: p.label, grams: p.grams, own: true }));
+  const d = densityOf(portions);
+  const vol = Object.entries(ML).map(([id, ml]) => ({ id, label: id, grams: ml * (d || 1), guess: !d }));
+  return [...own, ...vol, { id: "oz", label: "oz", grams: 28.35 }, { id: "g", label: "g", grams: 1 }];
+}
