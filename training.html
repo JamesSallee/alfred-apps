@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
-/* The Training Room: Peloton classes come in on their own; you only confirm the weights.
-   The week at the top, then three tabs: Log (classes waiting for weights), Lifts (a line per move), Rides. */
+/* The Training Room: Peloton classes come in on their own; you only confirm the weights. Food is logged here too.
+   Five tabs: Today (food against targets, the week, today's class), Food (the log and every way to add to it),
+   Log (classes waiting for weights), Lifts (a line per move), Rides. */
 :root{
   --t-light:#6aa386; --t-medium:#2f7356; --t-heavy:#143a2a; --z1:#efe2bf; --z2:#e3cb8a; --z3:#d4b05c;
   --z4:#bf9232; --z5:#a0761c; --z6:#7c5911; --z7:#583e09;
@@ -27,7 +28,7 @@
 [hidden]{display:none!important}
 body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 64px}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 :is(button,a,input,select):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .wrap{max-width:var(--w-work);margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -149,6 +150,65 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kit label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
 .toolbar{justify-content:flex-end;flex-wrap:wrap}
+/* Today and Food */
+.stack{display:flex;flex-direction:column;gap:16px}
+#alfred:empty{display:none}
+.soon{border-style:dashed}
+.fbig{font-family:var(--display);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.fbig small{font-family:var(--body);font-size:14px;color:var(--muted)}
+.fbars{display:flex;flex-direction:column;gap:6px}
+.fbar{display:grid;grid-template-columns:64px minmax(0,1fr) 140px;gap:8px;align-items:center;font-size:13px}
+.ftrack{height:10px;border-radius:4px;background:var(--bg);overflow:hidden}
+.ftrack span{display:block;height:100%;background:var(--green);border-radius:0 4px 4px 0}
+.fv{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.fweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
+.fday{display:flex;flex-direction:column;gap:2px;align-items:center}
+.fcol{position:relative;width:100%;max-width:34px;height:56px;border-radius:6px;background:var(--bg);display:flex;align-items:flex-end;overflow:hidden}
+.fcol b{display:block;width:100%;background:var(--t-light);border-radius:4px 4px 0 0}
+.fday.today .fcol b{background:var(--green)}
+.fcol i{position:absolute;left:0;right:0;border-top:2px dashed var(--brass);height:0}
+.fday .d{color:var(--muted)}
+.fday .k{font-variant-numeric:tabular-nums;font-size:11.5px}
+.fits{display:flex;flex-direction:column;gap:6px}
+.fit{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px}
+.fit span:first-child{font-weight:600}
+.ftotal{margin:0;font-variant-numeric:tabular-nums}
+.daynav{flex-wrap:nowrap}
+.daynav h2{min-width:0}
+.daynav .btn{padding:4px 11px;font-size:17px}
+.btn:disabled{opacity:.4}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}
+.addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.addgrid .btn{justify-content:center;padding:12px}
+.usual .row{margin-top:6px}
+.meal h3{font-family:var(--display);font-size:17px;margin:4px 0}
+.meal .list li{padding:0}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;padding:9px 0;text-align:left}
+.entry .kc{font-variant-numeric:tabular-nums;font-weight:600;flex:none}
+.approx{color:var(--brass-ink);font-weight:700;margin-right:3px}
+.link{border:0;background:none;padding:0;color:var(--green);font-weight:600;text-decoration:underline;font-size:inherit}
+.larder summary{padding:4px 0}
+.cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:2px solid var(--brass);border-radius:8px}
+.sheet input:not([type=range]):not([type=file]),.sheet textarea,.sheet select{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;min-width:0;box-sizing:border-box}
+.sheet textarea{width:100%;resize:vertical}
+.sheet form.row input{flex:1}
+.fnum,.fmeal{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.fnum input[type=number]{width:96px}
+.fnum input[type=range]{flex:1;accent-color:var(--green)}
+.qgrid label.fmeal{flex-direction:row;align-items:center}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.qgrid .wide{grid-column:1/-1}
+.words{display:flex;gap:8px;align-items:flex-start}
+.mic{font-size:18px;padding:8px 10px}
+.mic[aria-pressed="true"]{border-color:var(--brass);background:var(--brass-soft)}
+.filebtn{cursor:pointer;align-self:flex-start}
+.grams{width:72px}
+.nowrap{flex-wrap:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;max-width:90vw}
+@media (min-width:900px){#tab-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#tab-today[hidden]{display:none}}
 </style>
 <div class="wrap">
   <header>
@@ -165,26 +225,36 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     <button class="btn solid" id="syncBtn" type="button">Fetch from Peloton</button>
   </div>
 
-  <section class="card" aria-labelledby="weekh">
-    <div class="head"><h2 id="weekh">This week</h2><span class="muted" id="weekRange"></span></div>
-    <div class="week" id="goals"></div>
-    <div class="days" id="days"></div>
-    <div id="muscles"></div>
-  </section>
-
-  <div id="alfred"></div>
-
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="log" aria-selected="true">Log</button>
+    <button role="tab" data-tab="today" aria-selected="true">Today</button>
+    <button role="tab" data-tab="food" aria-selected="false">Food</button>
+    <button role="tab" data-tab="log" aria-selected="false">Log</button>
     <button role="tab" data-tab="lifts" aria-selected="false">Lifts</button>
     <button role="tab" data-tab="rides" aria-selected="false">Rides</button>
   </nav>
 
-  <section id="tab-log" class="card"></section>
+  <div id="tab-today" class="stack">
+    <section class="card" id="today-food" aria-label="Food today"></section>
+    <div class="stack">
+    <section class="card" aria-labelledby="weekh">
+      <div class="head"><h2 id="weekh">This week</h2><span class="muted" id="weekRange"></span></div>
+      <div class="week" id="goals"></div>
+      <div class="days" id="days"></div>
+      <div id="muscles"></div>
+    </section>
+    <div id="alfred"></div>
+    <section class="card" id="today-train"></section>
+    <section class="card soon"><div class="head"><h2>Sleep, calories out and weight</h2></div>
+      <p class="muted">Arriving with the watch and the Withings scale, on this page.</p></section>
+    </div>
+  </div>
+  <section id="tab-food" class="card" hidden></section>
+  <section id="tab-log" class="card" hidden></section>
   <section id="tab-lifts" class="card" hidden></section>
   <section id="tab-rides" class="card" hidden></section>
 </div>
 
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
 
 <script type="module">
@@ -193,8 +263,10 @@ import { mountShell } from "./js/shell.js";
 import { openStore, supabase } from "./js/sync.js";
 import { KIND, isSpin, linkWorkoutsToLedger } from "./js/rooms.js";
 import { ring } from "./js/fx-motion.js";
+import { foodRoom } from "./js/food-room.js";
 
 const store = openStore("training");
+const larder = openStore("larder"); // read-only here: Larder recipes for the food log
 mountShell("training");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -420,7 +492,10 @@ function openLogger(id) {
     closeSheet();
   });
 }
-function closeSheet() { $("sheet").hidden = true; $("panel").innerHTML = ""; }
+function closeSheet() { food?.onClose(); $("sheet").hidden = true; $("panel").innerHTML = ""; }
+function openSheet(html) { food?.onClose(); $("panel").innerHTML = html; $("sheet").hidden = false; }
+let toastT;
+function toast(msg) { $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").hidden = true; }, 3200); }
 $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet") || e.target.closest("[data-close]")) closeSheet(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) openLogger(b.dataset.open); });
@@ -633,14 +708,20 @@ function renderRides() {
 }
 
 // ---------- tabs, kit, sync ----------
-let tab = "log";
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-  tab = b.dataset.tab;
-  document.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-  ["log", "lifts", "rides"].forEach((t) => { $(`tab-${t}`).hidden = t !== tab; });
-  if (tab === "lifts") renderLifts(); // charts size themselves to the visible card
-  if (tab === "rides") renderRides();
-}));
+const TABS = ["today", "food", "log", "lifts", "rides"];
+let tab = "today";
+function show(t) {
+  tab = t;
+  document.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === t)));
+  TABS.forEach((k) => { $(`tab-${k}`).hidden = k !== t; });
+  if (t === "food") food.renderFood();
+  if (t === "lifts") renderLifts(); // charts size themselves to the visible card
+  if (t === "rides") renderRides();
+}
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
+
+const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
+  workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
 $("kitBtn").addEventListener("click", () => {
   const k = kit();
@@ -686,8 +767,11 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
+larder.subscribe(() => { food.renderToday(); food.renderFood(); });
+food.fromHash();
+window.addEventListener("hashchange", () => food.fromHash());
 renderSyncLine();
 
 // New classes tick the Ledger's workout habit on their own (see js/rooms.js).

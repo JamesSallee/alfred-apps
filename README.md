@@ -17,7 +17,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `clubhouse.html` | The Good Girl Clubhouse: Mara's training. This week's skills, today's three slots (breakfast, walk, after dinner) with who ticked them, a 10-rep counter that says when she's ready to move on, the walk log (scale and phases in `js/mara.js`), progress, the post's usual time and the house rules. James's first tick of a day ticks the Ledger's `mara-games` habit. Sums in `js/clubhouse.js` | `clubhouse` (shared with the household; writes `ledger` on the owner's tick) |
 | `garage.html` | The Garage: both cars (the Accord and the Forester), shared with Maggie. The odometers and each car's next job, one Log sheet (service, fill-up, mileage, oil top-up, with who logged it; a service can be read from a receipt photo by `larder-ai`'s `g_receipt`, which only fills the fields in), Coming up across both cars, "when were these last done?" for the jobs that matter at high mileage, the service book, and a page per car with its jobs (intervals can be changed, put off or marked "don't know"), recalls (NHTSA's list for the make, model and year, fetched weekly, each ticked done, plus a VIN check link), the last 12 months' costs, Keep or replace, warning lights, roadside steps and how-to guides for each car (`js/car-help.js`), the Accord's Maintenance Minder codes in the Log sheet, and the owner's manual (the PDF, from Honda's or Subaru's site, is added once into the private Storage bucket `garage` from `supabase/garage.sql`, and each signed-in household device fetches a copy into IndexedDB for offline search; search in plain words, a page viewer, quick facts, bookmarks shared in `garage`; `js/manual.js`, `js/manual-file.js`, pdf.js vendored). Anything due or soon shows in the Errand Book. Job lists and sums in `js/garage.js` | `garage` (shared with the household) |
 | `maggie.html` | Maggie's Study: Maggie's own front door, with the rooms she shares (Larder, Clubhouse and Garage) and a line of today's news on each. Not in the registry, so James's Study doesn't show it; the shared rooms' back links go here for a household member (`homeFor` in `js/registry.js`) | (reads `larder` and `clubhouse`) |
-| `training.html` | The Training Room: Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` |
+| `training.html` | The Training Room: food against James's own targets (Today and Food tabs; maths in `js/food-core.js`, page in `js/food-room.js`), Peloton classes, the weights per move, lift progress, rides and the 4/2/1 week | `training` (reads `larder` recipes) |
 
 ## Touches of whimsy
 
@@ -231,11 +231,24 @@ Peloton classes come in on their own; you only confirm the weights.
   14 days are fetched, and only those classes ask for weights; older history isn't worth remembering weights for.
 - **Muscle balance.** Peloton scores how much each class worked each muscle group. The page folds those into
   legs, core, push and pull for the last 14 days, and Alfred mentions any region under 15%.
+- **Today and Food (the food log, replacing MyFitnessPal).** Today shows food eaten against the day's targets
+  (calories, protein, carbs, fat, typed by James under **Targets**; dated, so old days keep old targets), what's
+  left, Larder recipes whose one portion fits, and the last seven days. Food adds by barcode (the phone's camera,
+  then Open Food Facts, free; an unknown barcode asks for a label photo once and remembers it in `foods/<barcode>`),
+  words or a photo (Claude lists the parts, USDA prices the ones it knows, one question catches hidden oil or
+  sauce), a USDA search (free), a label photo, a menu photo against what's left, quick calories, the usual list,
+  combos and "same as the day before". Estimates show "≈" until a figure is corrected. Larder recipes get
+  per-portion figures on request (`recipe-macros/<id>`); nothing is written to the shared Larder. The home-screen
+  icon has an **Add food** shortcut (long-press it) that opens `training.html#add-food`.
+- **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
+  count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 
 ### Setting it up
 
-1. Add the secrets (Supabase → Edge Functions → Secrets): `PELOTON_USERNAME`, `PELOTON_PASSWORD`.
-2. Deploy the function: `supabase functions deploy peloton` (or via the Supabase connector).
+1. Add the secrets (Supabase → Edge Functions → Secrets): `PELOTON_USERNAME`, `PELOTON_PASSWORD`, and for the
+   food log `USDA_API_KEY` (free from fdc.nal.usda.gov/api-key-signup; without it, food figures fall back to
+   Claude's estimates, marked "≈", and Search says it isn't set up).
+2. Deploy the functions: `supabase functions deploy peloton` and `larder-ai` (or via the Supabase connector).
 
 ## The Recording Booth
 

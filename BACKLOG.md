@@ -25,8 +25,13 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 ## Open
 
 ### The Training Room as a fitness centre: food, energy, sleep and weight (replacing MyFitnessPal)
-- Status: idea (approach agreed with James 8 Dec 2026; widened the same evening from a food log to food, calories
-  burned and sleep, all built together; all his open questions answered)
+- Status: building in four PRs (approved by James 9 Dec 2026). 1 Today and Food tabs: PR #114. 2 Withings scale
+  (with a display-only "real burn" from intake and the weight trend). 3 Watch and sleep via the Google Health API.
+  4 Joins to the other rooms (Larder "I ate this", Ledger, Study, Wardrobe). Moves to Done with the last one.
+- Decided at build time (James, 9 Dec 2026): targets are four numbers he types (no suggested split), dated so old
+  days keep theirs; no vitamins. Added: what's left with Larder recipes that fit, quick calories, combos, a portion
+  slider, label photos, a menu check, per-portion figures for Larder recipes, estimates that lean high and ask
+  about oil or sauce, and an "Add food" home-screen shortcut.
 - Why: James uses MyFitnessPal almost only for daily calorie and macro targets and wants to cancel it. Packaged food
   is easy; restaurant meals and food that didn't come from a box are the hard part. He also wants what his watch knows
   (calories burned, sleep) and his Withings scale in the same place, so the Training Room becomes one fitness centre
