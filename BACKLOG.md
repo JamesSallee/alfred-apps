@@ -24,50 +24,75 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### A food log in the Training Room (to replace MyFitnessPal)
-- Status: idea (approach agreed with James 8 Dec 2026; build once he answers the open questions)
+### The Training Room as a fitness centre: food, energy and sleep (replacing MyFitnessPal)
+- Status: idea (approach agreed with James 8 Dec 2026; widened the same evening from a food log to food, calories
+  burned and sleep, all built together)
 - Why: James uses MyFitnessPal almost only for daily calorie and macro targets and wants to cancel it. Packaged food
-  is easy; restaurant meals and food that didn't come from a box are the hard part.
-- What, in the Training Room (a new "Food" tab beside Log, Lifts and Rides):
-  - **Today:** calories, protein, carbs and fat against the day's targets, as plain figures and a quiet bar. Over or
-    under is neutral: nothing turns red, no score, no streak (WHIMSY.md, CLAUDE.md style).
-  - **Add by barcode:** scan with the camera; look up Open Food Facts (free, no key). Pick the portion.
-  - **Add by photo or plain words:** "chicken burrito bowl, Chipotle, no sour cream". The order of trust:
-    1. the chain's published nutrition where it exists (cite the source on the entry);
-    2. USDA FoodData Central for fresh and whole foods (free key, kept as a Supabase secret);
-    3. otherwise a sensible Claude estimate, marked **soft** (a "≈" on the entry and in the day's totals).
-    James can correct any figure; a corrected entry stops being soft.
-  - **Same as before:** a repeat button on any past entry, and a short "usual" list (most-logged meals) at the top
-    of Add, so a regular breakfast is one tap.
-  - **Week view:** seven days against targets, averages, and how many days had soft entries.
-  - Photo and words go through `larder-ai` (new `f_*` actions) so the cost lands in the same `ai_usage` budget and
-    monthly cap. Barcode and USDA lookups cost nothing.
-- Data (proposed; lands in DATA.md with the build PR). All in `training`, which is private to James (not in
-  `SHARED_APPS`); not the Larder, which is shared with the household.
-  - `food/<date>`: `{ entries: [{ id, at, meal, name, qty, unit, kcal, protein, carbs, fat, source, ref, soft,
-    photo?, from? }] }`. `meal` breakfast | lunch | dinner | snack. `source` barcode | chain | usda | estimate |
-    manual | repeat. `ref` the barcode, USDA id or the chain's page. `soft: true` for an AI estimate not yet
-    corrected. `from` the entry it repeats.
-  - `food-usual/<id>`: `{ name, kcal, protein, carbs, fat, source, ref, soft, uses, lastAt }`: the repeat list.
-  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Fixed daily targets (exercise
-    doesn't add calories back). Targets are James's own figures and live only in Supabase, never in the repo or tests.
-  - No photos kept: the photo is read and dropped. No history imported from MyFitnessPal.
-- For Alfred: read `food/*` for the Sunday plan and give one line on how the week's targets held up (e.g. "five of
-  seven days near the protein target; two days mostly estimates"). Days with no entries are unknown, not misses.
-  Never comment on single days, never guilt, never suggest eating less to "make up". Never write `food/*`; he may
-  log a meal only when James asks him to in the chat. Targets change only when James says so.
+  is easy; restaurant meals and food that didn't come from a box are the hard part. He also wants what his watch knows
+  (calories burned, sleep) in the same place, so the Training Room becomes one fitness centre rather than a Peloton log.
+- What, in the Training Room (no new room):
+  - **Today tab (new, first):** one card per part of the day's body: food in against targets, calories out from the
+    watch, last night's sleep, and the day's workout. Plain figures and quiet bars. Over or under is neutral: nothing
+    turns red, no score, no streak (WHIMSY.md, CLAUDE.md style).
+  - **Food tab:**
+    - Add by barcode: scan with the camera; look up Open Food Facts (free, no key). Pick the portion.
+    - Add by photo or plain words ("chicken burrito bowl, no sour cream"). Order of trust: (1) a chain's published
+      nutrition when the entry names one; (2) USDA FoodData Central for fresh and whole foods (free key, kept as a
+      Supabase secret); (3) otherwise a sensible Claude estimate, marked **soft** ("≈" on the entry and in the day's
+      totals). Chains are rare for James, so most restaurant meals land in (2) or (3). Correcting a figure clears "≈".
+    - Same as before: a repeat button on any past entry, and a short "usual" list (most-logged meals) at the top of
+      Add, so a regular breakfast is one tap.
+    - Photo and words go through `larder-ai` (new `f_*` actions) so the cost lands in the same `ai_usage` budget and
+      monthly cap. Barcode and USDA lookups cost nothing.
+  - **Sleep tab:** nights from the watch (asleep, awake, the stages it gives), a 14-night strip and a weekly average.
+    The watch's start time is sleep onset, not getting into bed, so it never ticks or checks the Ledger's "In bed by
+    11"; it may sit beside the phone-charger evidence as a second hint only.
+  - **Log, Lifts, Rides** stay as they are. Watch workouts that aren't Peloton (walks, other sessions) appear in Log
+    marked "watch", without duplicating a Peloton class that the watch also recorded.
+  - **Week view** (on Today): seven days of food against targets, calories out, sleep and workouts side by side.
+- Watch data route: the Google Health API (the Fitbit Web API's replacement), through a new edge function on the
+  same Google Cloud project and sign-in pattern as `alfred-gtasks`. Read-only scopes: `.sleep.readonly`,
+  `.activity_and_fitness.readonly`, `.health_metrics_and_measurements.readonly`. Sleep, exercise and resting heart
+  rate support webhooks; total and active calories don't (daily rollup only, 14 days at a time), so a pg_cron pull a
+  few times a day is simpler for all of it. Webhooks are best-effort with no backfill, which a pull covers anyway.
 - Decided (James, 8 Dec 2026):
   - Start fresh: no MyFitnessPal history import.
-  - Targets are fixed: Peloton workouts don't add calories back.
+  - Food targets are fixed: calories burned are shown, never added back to the target.
   - Meal photos are read and dropped, never kept.
-  - Chains are rare, so photo and plain-words entries will mostly be USDA or soft estimates; no list of chains to
-    prepare. Use a chain's published figures only when the entry names one.
+  - Chains are rare: no list of chain pages to prepare.
+  - Build food, calories out and sleep together (this reverses an earlier "no watch integration for now").
+- Data (proposed; lands in DATA.md with the build PR). All in `training`, private to James (not in `SHARED_APPS`);
+  not the Larder, which is shared with the household.
+  - `food/<date>`: `{ entries: [{ id, at, meal, name, qty, unit, kcal, protein, carbs, fat, source, ref, soft,
+    from? }] }`. `meal` breakfast | lunch | dinner | snack. `source` barcode | chain | usda | estimate | manual |
+    repeat. `ref` the barcode, USDA id or the chain's page. `soft: true` for an AI estimate not yet corrected.
+  - `food-usual/<id>`: `{ name, kcal, protein, carbs, fat, source, ref, soft, uses, lastAt }`: the repeat list.
+  - `body/<date>`: `{ kcalOut, activeKcal, steps, restingHr, sleep: { start, end, asleepMin, awakeMin, stages },
+    workouts: [{ id, kind, start, minutes, kcal, peloton? }], at }`. Written by the new function; `sleep` belongs to
+    the morning it ended on. No row = unknown, not a miss.
+  - `health-sync/last`: `{ ran_at, days, error }`. Google tokens live in the vault, never in `app_data`.
+  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Fixed daily targets.
+  - Targets and every health figure are James's own and live only in Supabase: never in the repo, tests (made-up
+    figures only), commits or PRs.
+- For Alfred:
+  - Sunday plan: one line on how the week's food targets held up ("five of seven days near the protein target; two
+    days mostly estimates") and one on sleep (average and any rough nights), read from `food/*` and `body/*`. This
+    replaces the weekly sleep screenshot once the data is flowing. His rough-night threshold stays in his own memory.
+  - Use `body/*` workouts alongside Peloton for the strength/cardio/yoga balance and for where James actually trains.
+  - Never comment on single days, never guilt, never suggest eating less or sleeping more to "make up". Days with no
+    entries are unknown, not misses. Calories out never change the food target.
+  - Never write `food/*` or `body/*`; he may log a meal only when James asks him to in the chat. Targets change only
+    when James says so.
 - Open questions:
-  - Training Room as the home (James wanted an existing room; the Larder is shared). Assumed yes unless he says
-    otherwise.
+  - Keep the name "The Training Room", or rename it for its wider job (e.g. "The Gym")? Name only; it stays the
+    same room and app.
+  - Should a watch workout (not Peloton) tick the Ledger's Workout habit, as Peloton classes do, or only suggest it?
+  - Google sign-in: the Health API's scopes are "restricted". Fine for one user unverified, but refresh tokens may
+    expire weekly if the Cloud project is in testing mode. Check at first sign-in; if they do, the room needs a
+    gentle "reconnect the watch" line.
   - "I ate this" on a Larder cookbook recipe, logging a portion from its servings (recipes already carry
     `protein_g`): wanted?
-  - Does a "Food" line belong on the Study's "This week" card, or only in the Sunday plan?
+  - Does food or sleep belong on the Study's "This week" card, or only in the room and the Sunday plan?
 
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
