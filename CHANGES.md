@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #___ · The watch: sleep, calories out and workouts
+## 2026-12-09 · PR #118 · The watch: sleep, calories out and workouts
 - For Alfred: the Pixel Watch now writes `training` `body/<date>`: last night's sleep (minutes asleep and awake,
   stages), calories out, steps, resting heart rate, HRV and watch workouts. Use it for the rough-night check, the
   Sunday plan's average sleep and the strength/cardio/yoga balance (a workout with `peloton` set is the same class:

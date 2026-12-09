@@ -26,7 +26,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ### The Training Room as a fitness centre: food, energy, sleep and weight (replacing MyFitnessPal)
 - Status: building in four PRs (approved by James 9 Dec 2026). 1 Today and Food tabs: PR #114 (merged). 2 Withings scale
-  (with a display-only "real burn" from intake and the weight trend): PR #115. 3 Watch and sleep via the Google Health API: PR #___.
+  (with a display-only "real burn" from intake and the weight trend): PR #115. 3 Watch and sleep via the Google Health API: PR #118.
   4 Joins to the other rooms (Larder "I ate this", Ledger, Study, Wardrobe). Moves to Done with the last one.
 - Decided at build time (James, 9 Dec 2026): targets are four numbers he types (no suggested split), dated so old
   days keep theirs; no vitamins. Added: what's left with Larder recipes that fit, quick calories, combos, a portion
