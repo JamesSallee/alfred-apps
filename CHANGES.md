@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #NNN · The Journal: Download and Print this year (part 3 of 3)
+## 2026-12-09 · PR #128 · The Journal: Download and Print this year (part 3 of 3)
 - For Alfred: nothing new to read; the Journal is finished and still closed to you. In December the Journal itself
   offers James "Print this year" once. Don't nudge him about it elsewhere; if he asks, it's in the Journal's Settings.
 - Data: `journal` `settings` gains `bookOffered` (a year); see DATA.md.
