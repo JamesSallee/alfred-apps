@@ -81,6 +81,101 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: idea (Alfred Reference "Watch nudges", planned not built; Google Health integration paused until about end of December)
 - What: sleep and workouts into the Ledger via the Google Health API.
 
+### The Training Room after Strava: freshness, effort, repeats and goals
+- Status: idea (four features picked by James 9 Dec 2026; one open question below)
+- Why: James is cancelling Strava's paid tier and wants the parts he'd miss in the Training Room, next to the food,
+  watch, sleep and scale data the fitness centre already holds. He also wants goals to pay out in the Ledger's Store,
+  so a month of steady training feels like it earned something.
+- What, in the Training Room (no new room, no new table):
+  - **Freshness (Fitness and form):** a load figure for each session from heart rate, rolled into a long average
+    (fitness, about 6 weeks) and a short one (fatigue, about a week). The gap between them gives one of three plain
+    words on Today: **Fresh** (a good day for the hard class), **Building** (normal steady training) or **Rest earned**
+    (a run of hard days; an easy day or a walk will do more good than another hard class). A long gap shows **Easing
+    back**, never "losing fitness". A small 12-week chart sits behind a tap. No red, no score in the headline.
+    - Load per session: time in heart-rate bands between resting and maximum heart rate, weighted towards the top
+      bands (a TRIMP-style sum). Watch sessions use the watch's heart rate; Peloton classes use Peloton's `hr` (or the
+      watch's, where the same session was recorded by both: counted once, as now). A session with no heart rate gets
+      an estimate from minutes and kind, marked "≈".
+    - Resting heart rate comes from `body/*`; maximum heart rate from the highest seen in recent sessions unless
+      James types his own.
+    - The averages need about six weeks behind them: a one-off backfill of the watch and Peloton history, and
+      "still learning your usual" until there's enough.
+  - **Effort this week:** the week's load against James's usual range (the middle half of his last 12 weeks), as a dot
+    on a quiet band: below usual, within, above. A week in progress says "so far". A light week (Ledger
+    `weeks/<Monday>.light`) is marked and never read as a dip. Shown on Today's week view and in the Sunday
+    plan's line.
+  - **Repeats:** the same effort compared over time.
+    - Peloton: a class taken again (same `class_id`) lines up its output, average heart rate and cadence against the
+      earlier attempts. No GPS needed.
+    - Walks and runs outdoors: a route seen twice becomes a "repeat" James can name once (for example the regular
+      dog-walk loop). Each repeat shows date, time, distance, pace and average heart rate, plus "heart rate at this
+      pace" so a slow walk on a sniffy day isn't read as lost fitness. Walks with the dog are shown as walks, never
+      ranked.
+    - Route matching uses the watch's GPS track (see Data route). Only a fingerprint is kept (distance, a coarse
+      start cell and a simplified shape hash), never the coordinates, so nothing in the database draws a map of
+      where James lives.
+  - **Goals:** monthly or yearly targets James sets: minutes, distance, or a count of sessions (any, or one kind:
+    strength, cardio, yoga, walk). A calm progress bar with "on pace" or "a little behind, plenty of month left";
+    never a streak, never red.
+    - Only full sessions count towards a session goal (a minimum length per goal, James's to set), in line with
+      reduced sessions not counting as full targets. Minutes and distance goals count everything.
+    - A light week trims that month's target by the Ledger's light-week share, and says so on the goal.
+    - A goal that isn't reached closes quietly at the end of its period ("9 of 12. Noted."). Nothing carries over,
+      nothing is lost.
+- **Goals and the Ledger Store (James's idea).** Each goal can carry a reward, chosen when it's set: either, both or
+  none.
+  - **Goal bonus:** reaching the goal adds a one-off bonus line to that week's Ledger score ("December strength,
+    12 of 12, +40"), exactly like a habit's weekly bonus. It sits inside the weekly cap like every bonus, so points
+    still don't create money. Suggested size: 25 for a month, 100 for a year (James sets it per goal).
+  - **A prize on the Store shelf:** a Store item (`kind` thing) can be tied to a goal. It shows on the shelf with the
+    goal's progress bar and can't be bought until the goal is reached. Once reached it's bought with fun money as
+    usual, but skips the 48-hour wait for things over $100, since the decision was made when the goal was set.
+  - Guardrails:
+    - Goals never open the PS/TV gate. That stays "two habits ticked today" (rest day unlocks), and errands still
+      never count towards it.
+    - No penalty for a missed goal: no lost points, no locked items that were open before.
+    - Rest days, light weeks and "Rest earned" days never count against a goal. Alfred never plans an extra session,
+      cuts rest or shortens sleep to chase a goal or its reward, and never stacks catch-up sessions at month end.
+- Data route:
+  - Heart rate per session: the Google Health API's exercise summary gives average heart rate, distance, pace and
+    splits; intraday heart rate comes from its `heart-rate` data type for the session's window. Both are under the
+    scopes the `google-health` function already has.
+  - GPS: the API keeps routes apart from the session, as a TCX file from `exportExerciseTcx`, and needs one more
+    read-only scope (`googlehealth.location.readonly`), so James signs in to Google once more. Without it the
+    summaries still work, and repeats fall back to matching by kind, distance and start time (weaker). Only
+    outdoor sessions recorded with GPS have a track.
+  - Backfill: the watch pull is capped at 30 days today; the first build pulls about 90 days once, and Peloton
+    history from its API, so freshness starts with a usual range.
+- Data (proposed; lands in DATA.md with the build PR). All in `training` unless said, private to James:
+  - `body/<date>.workouts[]` gains `load`, `loadSoft?`, `hrAvg?`, `hrMax?`, `distanceM?`, `paceSPerKm?`, `route?`
+    (a `routes/*` id). `workouts/<peloton id>` gains `load` (worked out by the page or the `peloton` function).
+  - `fitness/<date>`: `{ load, fitness, fatigue, form, state: fresh | building | rest | easing, learning? }`, one row
+    per New York day, so Alfred reads one key rather than doing the sums.
+  - `routes/<id>`: `{ name?, kind, distanceM, fingerprint, firstAt, count }`: a repeat, never coordinates.
+  - `goals/<id>`: `{ name, period: month | year, start, measure: minutes | distance | sessions, kind?, minMinutes?,
+    target, reward?: { points?, storeId? }, reached?: { at, day, value }, closed?, active }`. Only James creates or
+    edits these.
+  - `settings.fitness`: `{ maxHr?, bands? }`: James's own maximum, if he types one.
+  - `ledger` `store/<id>` gains `goal?` (a `training` goals id): a prize. The Ledger reads `training/goals/*` to
+    add the goal bonus in the week `reached.day` falls in, and to unlock a prize; it never writes `training`.
+- For Alfred (proposed):
+  - Read `fitness/<today>` when placing the week's workouts. **Rest earned**: put yoga, a walk or an easy ride on the
+    next day or two instead of the hardest class; **Fresh**: a good day for the main strength session; **Easing
+    back**: shorter sessions to start. A suggestion inside the plan, never a rule, and it sits beside the rough-night
+    check (sleep still comes first).
+  - Sunday plan line: the week's effort against his usual range in plain words ("about usual", "a big week"), and any
+    goal's progress in one phrase. No numbers he didn't ask for, no comment on a single session.
+  - Goals: never set, change or suggest a target unless James asks; never plan extra sessions or cut rest to reach
+    one; when a goal closes short, say nothing unless he asks.
+  - Never write `fitness/*`, `routes/*` or `goals/*`; never tie a Store item to a goal or change a reward.
+- Turned down (9 Dec 2026): segment leaderboards, live tracking for safety, and a personal heatmap.
+- Open questions:
+  - Does James run or ride outdoors, or is it mostly walks plus Peloton? That decides whether the GPS scope is worth
+    another sign-in, or whether repeats start with Peloton re-rides and walks matched by distance only.
+  - Should a walk with the dog count towards fitness load at all (heart rate often barely moves)? Suggested: count it,
+    since the sums handle low effort on their own.
+  - Goal bonus sizes and the minimum minutes for a "full" session: James's numbers, or the suggested 25/100 and 20.
+
 ### Push alerts for the morning note
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
