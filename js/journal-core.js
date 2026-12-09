@@ -55,8 +55,8 @@ const importJournalKey = (raw) => subtle.importKey("raw", raw, { name: "AES-GCM"
 /** Set up a new journal. Returns { keys (the row to store), key (in memory only), code (show once, then forget) }. */
 export async function createJournal(passphrase, { iterations = ITERATIONS, code = newRecoveryCode() } = {}) {
   const raw = rand(32);
-  const keys = { v: VERSION, kdf: "PBKDF2-SHA-256", wrapped: await wrap(raw, passphrase, iterations), recovery: await wrap(raw, normaliseCode(code), iterations) };
   const key = await importJournalKey(raw);
+  const keys = { v: VERSION, kdf: "PBKDF2-SHA-256", wrapped: await wrap(raw, passphrase, iterations), recovery: await wrap(raw, normaliseCode(code), iterations), drop: await makeDropBox(key) };
   raw.fill(0);
   return { keys, key, code };
 }
@@ -228,3 +228,52 @@ export function fitSize(w, h, max) {
   return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
 }
 export const newPhotoId = () => "p" + Date.now().toString(36) + b64(rand(4)).replace(/[+/=]/g, "x");
+
+// ---------- the drop box: writing without the passphrase (James, 9 Dec 2026) ----------
+// Like a letterbox: anyone holding the phone can post an entry in, only the passphrase opens it. The journal has
+// a P-256 key pair. Its public half is stored readable (`keys.drop.pub`); its private half is sealed under the
+// journal key. A new entry written while locked makes its own one-off key pair, meets the public key (ECDH, then
+// HKDF-SHA-256) to get that entry's AES key, and stores its one-off public half (`epk`) on the row. Only the
+// journal's private key, so only an unlocked journal, can make that AES key again. While locked the page can't
+// read anything older, and the entry vanishes from the screen once James is done with it.
+
+const ECDH = { name: "ECDH", namedCurve: "P-256" };
+const pubOf = (j) => ({ kty: j.kty, crv: j.crv, x: j.x, y: j.y }); // the same fields, in the same order, every time
+
+/** The journal's key pair: { pub (readable), iv, ct (the private half, sealed under the journal key) }. */
+export async function makeDropBox(key) {
+  const pair = await subtle.generateKey(ECDH, true, ["deriveBits"]);
+  const pub = pubOf(await subtle.exportKey("jwk", pair.publicKey));
+  const priv = new Uint8Array(await subtle.exportKey("pkcs8", pair.privateKey));
+  const iv = rand(12);
+  const ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode("journal-drop") }, key, priv));
+  priv.fill(0);
+  return { pub, iv: b64(iv), ct: b64(ct) };
+}
+
+async function entryKeyFrom(bits, epk) {
+  const base = await subtle.importKey("raw", bits, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: enc.encode("journal-drop-v1"), info: enc.encode(JSON.stringify(pubOf(epk))) }, base, 256));
+}
+const importPub = (jwk) => subtle.importKey("jwk", { ...pubOf(jwk), ext: true }, ECDH, false, []);
+export const aesKey = (raw) => subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+
+/** A new entry written while locked: { epk (goes on the row), raw (its AES key, kept in memory while writing) }. */
+export async function dropKeyFor(pub) {
+  const eph = await subtle.generateKey(ECDH, true, ["deriveBits"]);
+  const bits = await subtle.deriveBits({ name: "ECDH", public: await importPub(pub) }, eph.privateKey, 256);
+  const epk = pubOf(await subtle.exportKey("jwk", eph.publicKey));
+  return { epk, raw: await entryKeyFrom(bits, epk) };
+}
+/** Seal an entry written while locked. The row is an ordinary entry row plus `epk`. */
+export async function sealDropped(drop, id, date, body, updated = Date.now()) {
+  return { ...(await sealEntry(await aesKey(drop.raw), id, date, body, updated)), epk: drop.epk };
+}
+/** Open a locked-written row with the unlocked journal: { entry, raw }. */
+export async function openDropped(key, keys, id, row) {
+  const pkcs8 = await subtle.decrypt({ name: "AES-GCM", iv: unb64(keys.drop.iv), additionalData: enc.encode("journal-drop") }, key, unb64(keys.drop.ct));
+  const priv = await subtle.importKey("pkcs8", pkcs8, ECDH, false, ["deriveBits"]);
+  const bits = await subtle.deriveBits({ name: "ECDH", public: await importPub(row.epk) }, priv, 256);
+  const raw = await entryKeyFrom(bits, row.epk);
+  return { entry: await openEntry(await aesKey(raw), id, row), raw };
+}
