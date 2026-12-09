@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #PR3NUM · Repeats: the same effort over time (Strava, part 3 of 3)
+## 2026-12-09 · PR #132 · Repeats: the same effort over time (Strava, part 3 of 3, in the same PR as goals)
 - For Alfred: the Training Room has a Repeats tab. Peloton classes taken again line up, and so do walks, runs and
   rides outdoors over a route seen before (`training` `routes/*`: a fingerprint and James's own name for it, never
   coordinates). A route's name is useful context when James mentions it. Never rank sessions, never compare one
