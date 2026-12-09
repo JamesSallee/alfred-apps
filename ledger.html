@@ -216,6 +216,7 @@ import { openStore } from "./js/sync.js";
 import { todoTasks, nextRepeat, openIlkwim } from "./js/rooms.js";
 import { tickables, habitsOnCalendar, isTicked, unanswered, dayJobPoints, deskSlip } from "./js/calendar.js";
 import { tickJob } from "./js/calendar-ticks.js";
+import { goalBonuses, lockingGoal, prizeReached, paceLine } from "./js/goals-core.js";
 // The tick: a plain ✓, or with the "pen" touch a stroke of ink that draws itself as it pops (css below).
 const TICK = () => isOn("pen") ? '<svg class="pen" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.8 7.4-8.6"/></svg>' : "✓";
 // The aquarium lives outside the re-rendered HTML so it keeps its fish between renders.
@@ -254,6 +255,10 @@ function say(text){ const t=$("#toast"); t.firstElementChild.innerHTML='<span cl
 // State
 const S = { habits:[], days:{}, signals:{}, store:[], spends:[], weekDocs:{}, settings:{streakMode:"grace"}, loaded:{}, view:"today", sel:ymd(new Date()), weekStart:monday(ymd(new Date())), editing:null, confirm:null, addingItem:false, addingHabit:false };
 let db = null;
+// The Training Room's goals (read only): a reached goal's bonus joins its week, and a goal can hold a prize on the shelf.
+const training = openStore("training");
+const goals = () => training.list("goals/").map(({ key, value }) => ({ id: key.slice(6), ...value }));
+setTimeout(()=>training.subscribe(()=>{ try { render(); } catch { /* not ready */ } }), 0);
 
 // One write at a time per document
 const queues = {};
@@ -285,7 +290,7 @@ function compute(){
     res.week[h.id]=weekCount[monday(S.sel)]||0;
   }
   for (const d of dates){ const j = dayJobPoints(S.days[d]); if (j) res.byDate[d] = (res.byDate[d]||0) + j; }
-  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:withPhoneAuto(S.weekDocs), cfg, today:t });
+  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:withPhoneAuto(S.weekDocs), cfg, today:t, extras:goalBonuses(goals()) });
   res.weeks = W.weeks; res.phoneNext = W.phoneNext;
   res.byWeek = Object.fromEntries(W.weeks.map(w=>[w.wk,w]));
   res.wallet = wallet({ weeks:W.weeks, spends:S.spends, bank:S.settings.bank });
@@ -728,19 +733,27 @@ function renderStore(R){
   html += `<div class="list">`;
   for (const it of [...things].sort((a,b)=>(a.price||0)-(b.price||0))){
     const price = Number(it.price)||0, short = round2(price - Wl.available);
-    const needsHold = price > cfg.holdOver, holdUntil = it.holdUntil ? Date.parse(it.holdUntil) : null;
+    const locking = lockingGoal(goals(), it.id);
+    const needsHold = price > cfg.holdOver && !prizeReached(goals(), it.id), holdUntil = it.holdUntil ? Date.parse(it.holdUntil) : null;
     const holding = needsHold && holdUntil && holdUntil > Date.now(), held = needsHold && holdUntil && holdUntil <= Date.now();
     const confirming = S.confirm && S.confirm.type==="buy" && S.confirm.id===it.id;
     const delConfirm = S.confirm && S.confirm.type==="delItem" && S.confirm.id===it.id;
     let status = short>0 ? `${fmtUsd(short)} more to unlock` : "Yours whenever you like";
     if (short<=0 && needsHold && !held) status = holding ? `Sleeping on it until ${new Date(holdUntil).toLocaleString("en-GB",{weekday:"short",hour:"numeric",minute:"2-digit"})}` : `Over ${fmtUsd(cfg.holdOver)}: sleep on it for ${cfg.holdHours} hours first`;
+    if (prizeReached(goals(), it.id) && short<=0) status = "Goal reached: yours whenever you like, no waiting";
     let btn;
-    if (short>0) btn = `<button class="btn" disabled>Buy</button>`;
+    if (locking){
+      const p = locking.progress;
+      status = `The prize for ${esc(locking.name)}${p ? `: ${esc(paceLine(locking, p))}` : ""}`;
+      btn = `<button class="btn" disabled>Prize</button>`;
+    }
+    else if (short>0) btn = `<button class="btn" disabled>Buy</button>`;
     else if (needsHold && !held) btn = `<button class="btn" data-hold="${esc(it.id)}" ${holding?"disabled":""}>${holding?"Waiting":"I want it"}</button>`;
     else btn = `<button class="btn" data-ask="${esc(it.id)}">Buy</button>`;
     if (S.editingItem===it.id){ html += itemForm(it); continue; }
     const where = safeUrl(it.url) ? host(it.url)+" · " : "";
-    html += `<div class="item"><div class="meta">${itemName(it)}<div class="small">${where}${it.note?esc(it.note)+" · ":""}${status}</div>
+    const bar = locking && locking.progress && locking.progress.target ? `<span class="bar" style="margin-top:6px"><i style="width:${Math.min(100, locking.progress.value / locking.progress.target * 100)}%"></i></span>` : "";
+    html += `<div class="item"><div class="meta">${itemName(it)}<div class="small">${where}${it.note?esc(it.note)+" · ":""}${status}</div>${bar}
       ${confirming?`<div class="confirm" style="margin-top:6px"><span>Spend ${fmtUsd(price)} of fun money?</span><button class="btn" data-buy="${esc(it.id)}">Yes, I earned it</button><button class="btn ghost" data-cancel>Not yet</button></div>`:""}
       ${delConfirm?`<div class="confirm" style="margin-top:6px"><span>Remove this?</span><button class="btn warn" data-delitem="${esc(it.id)}">Remove</button><button class="btn ghost" data-cancel>Keep</button></div>`:""}
       </div><div class="cost num">${fmtUsd(price)}</div>
@@ -824,6 +837,7 @@ function addSpend(body){
 }
 function buy(id){
   const it=S.store.find(x=>x.id===id); if(!it) return; const R=compute(); const price=Number(it.price)||0; if (R.wallet.available < price) return;
+  if (lockingGoal(goals(), id)) return say("That one waits for its goal.");
   addSpend({itemId:id,name:it.name,dollars:price,kind:"thing"}); say(pick(LINES.spend));
   if (S.settings.goal && S.settings.goal.itemId===id) saveSettings({goal:null});
   if (it.holdUntil) saveItem(id,{holdUntil:null});

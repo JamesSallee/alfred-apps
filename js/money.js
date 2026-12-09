@@ -54,8 +54,10 @@ export function targetFor(h, cfg, light, restDays) {
  *   count as habits, so they don't open gated treats, meet targets or make a day "active".
  * meta: this week's doc { light, phone } ; prevPoints: last week's points, or null
  * upTo: last day to count (today), so a week in progress scores what has happened so far.
+ * extra: one-off bonus lines from other rooms ([{ habit, amount, why }]; the Training Room's goals), added like a
+ *   habit's weekly bonus and so inside the weekly cap.
  */
-export function scoreWeek({ habits, days, wk, meta = {}, prevPoints = null, phoneTarget = null, cfg, upTo }) {
+export function scoreWeek({ habits, days, wk, meta = {}, prevPoints = null, phoneTarget = null, cfg, upTo, extra = [] }) {
   const light = !!meta.light;
   const dates = []; for (let i = 0; i < 7; i++) { const d = addDays(wk, i); if (!upTo || d <= upTo) dates.push(d); }
   const restDays = dates.filter(d => days[d] && days[d].rest).length;
@@ -79,6 +81,7 @@ export function scoreWeek({ habits, days, wk, meta = {}, prevPoints = null, phon
     if (p <= phoneTarget - 1) lines.push({ habit: "Phone", amount: cfg.phone.beat, why: `${p} h a day, an hour under ${phoneTarget}` });
     else if (p <= phoneTarget) lines.push({ habit: "Phone", amount: cfg.phone.hit, why: `${p} h a day, under ${phoneTarget}` });
   }
+  for (const x of extra) if (Number(x.amount) > 0) lines.push({ habit: x.habit, amount: Number(x.amount), why: x.why });
   const jobsRaw = dates.reduce((a, d) => a + Object.values((days[d] && days[d].jobs) || {}).reduce((b, j) => b + (Number(j && j.pts) || 0), 0), 0);
   const jobs = Math.min(jobsRaw, cfg.jobsCap ?? 20);
   let points = base + jobs + lines.reduce((a, l) => a + l.amount, 0);
@@ -123,8 +126,9 @@ export function phoneVerdict(phone, target, cfg) {
  * Every paid week from cfg.start to today. Closed weeks use their frozen snapshot, so changing a
  * habit's points later never rewrites dollars already unlocked.
  * weekDocs: { "YYYY-MM-DD": { light, phone, frozen: {points, dollars, ...} } }
+ * extras: { "<Monday>": [bonus lines] } from other rooms (see scoreWeek).
  */
-export function allWeeks({ habits, days, weekDocs, cfg, today }) {
+export function allWeeks({ habits, days, weekDocs, cfg, today, extras = {} }) {
   const out = []; const thisWk = mondayOf(today);
   const metas = []; for (let wk = cfg.start; wk <= thisWk; wk = addDays(wk, 7)) metas.push({ wk, phone: weekDocs[wk]?.phone ?? null });
   const phone = phoneTargets(metas, cfg);
@@ -134,7 +138,7 @@ export function allWeeks({ habits, days, weekDocs, cfg, today }) {
     let w;
     if (doc.frozen) w = { ...doc.frozen, wk, closed: true };
     else {
-      w = scoreWeek({ habits, days, wk, meta: doc, prevPoints: prev, phoneTarget: phone.byWeek[wk], cfg, upTo: today });
+      w = scoreWeek({ habits, days, wk, meta: doc, prevPoints: prev, phoneTarget: phone.byWeek[wk], cfg, upTo: today, extra: extras[wk] || [] });
       w.closed = false;
       w.dueToFreeze = today >= addDays(wk, cfg.freezeAfterDays);
     }
