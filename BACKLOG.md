@@ -49,6 +49,10 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     ever hold ciphertext.
   - **Writing.** Opens on today's page, ready to type; several entries a day allowed; saves as he types and works
     offline (encrypted before it reaches the offline queue). Light formatting at most.
+  - **One-line days (James, 9 Dec 2026).** A quick mode for tired evenings: one sentence, saved with one tap, from
+    the Journal's front or the home-screen shortcut. It is a full entry (encrypted, with the day's context strip)
+    and counts for the day like any other: it gets a dot and ticks the Ledger. It can be grown into a longer entry
+    later. No word minimums anywhere.
   - **The day's context, filled in.** A quiet strip above a new entry, editable and stored encrypted with it:
     the weather (Open-Meteo, as the console already uses), the place (open question), and the day itself: James's
     own events from `alfred` `calendar/<date>` (already synced; only events he created) plus what the Ledger ticked.
@@ -60,8 +64,11 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     stripped, encrypted, then uploaded as opaque files. Thumbnails encrypted too.
   - **Looking back** (after unlock, all decrypted in memory on the device): On this day (this date in earlier
     years), a calm month calendar with a dot on days written (no streaks, no counts, empty days look like any
-    other day), and search across entries.
-  - **Ledger.** Saving an entry ticks the `journal` habit for that day, once, through `js/rooms.js`; an untick in
+    other day).
+  - **Private search (James, 9 Dec 2026).** Full-text search across every entry (words, tags, places), run on the
+    device after unlock against entries decrypted in memory. No search index is stored or synced, nothing decrypted
+    is written to disk or leaves the device, and the results vanish when the Journal locks.
+  - **Ledger.** Saving any entry (a one-line day included) ticks the `journal` habit for that day, once, through `js/rooms.js`; an untick in
     the Ledger stays unticked, as the Training Room's tick does.
   - **Share with Alfred (optional, per entry, off by default).** Writes a readable copy to `shared/<id>`;
     unsharing deletes it. Otherwise Alfred sees nothing.
@@ -69,6 +76,11 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     plus `photos`, `videos`, `audios` and `pdfs` folders) is read on his device, encrypted, then uploaded. Bring
     across text, dates, tags, places, weather and photos; skip video and audio (he doesn't use them). At about
     300 KB a photo, even a few hundred fit easily in the free 1 GB of Storage (shared with the Wardrobe and Garage).
+  - **A printed year (James, 9 Dec 2026).** Each December the Journal offers "Print this year": the year's entries
+    and photos laid out as a book-ready PDF (serif, a page or more per day written, photos in place, a title page
+    with the year), made on the device after unlock and downloaded straight to it, ready to send for binding.
+    Nothing is uploaded; the PDF isn't kept in Storage. Offered once in December in the Journal itself (no
+    nudge elsewhere); available any time from the Journal's menu for any year.
   - **Export for James.** "Download my journal" decrypts on the device into a zip (JSON plus photos), so he is
     never locked in.
 - Passphrase, in the setup screen and in plain words:
@@ -102,7 +114,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - Place: the browser's location turned into a town name (which service; it sends coordinates out), a place he
     types, or none?
   - Mood: wanted at all? It was in the old design; he didn't mention it.
-  - Which entries tick the Ledger: any entry, or 50 words and up?
   - Idle lock: how many minutes (suggest 5)?
   - Name: "the Journal", or something in Alfred's style?
   - Renewal of the old app (due 11 Dec 2026) is James's call and separate from this build. Its own help pages say
