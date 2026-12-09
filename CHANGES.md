@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #PR2NUM · Training goals that pay out in the Ledger (Strava, part 2 of 3)
+## 2026-12-09 · PR #132 · Training goals that pay out in the Ledger (Strava, part 2 of 3)
 - For Alfred: James can set monthly or yearly training goals (`training` `goals/*`). In the Sunday plan line, give
   each open goal one phrase from `progress.pace` ("on pace", "a little behind"). Never set, change or suggest a
   target unless he asks. Never add a session, cut rest or shorten sleep to chase a goal or its reward, and never
