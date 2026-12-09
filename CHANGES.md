@@ -18,6 +18,14 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #121 · Goal pace and month by month
+- For Alfred: `training` `month/<YYYY-MM>` now holds each finished month in figures (food, calories out, sleep,
+  weight and muscle change, workouts by type). Use it for longer plans and month-on-month comparisons instead of
+  re-adding the daily rows; the current month isn't stored. James may set a goal weight (`settings.body.goalKg`);
+  the Weight card shows when the trend would get there at its pace. Don't set or change the goal, and don't
+  mention the pace unless he asks.
+- Data: `training` gains `month/*`; `settings.body` gains `goalKg`; see DATA.md.
+
 ## 2026-12-09 · PR #120 · The Training Room joins the other rooms
 - For Alfred: the fitness centre is finished. Four joins, all reading `training`, none writing to another room's data
   without a tap: "I ate this" on a Larder recipe logs a portion in `food/*`; a watch workout that isn't Peloton shows

@@ -79,3 +79,20 @@ export function remeasureNudge({ series, lastMeasured, today, thresholdLb = 4 })
 
 /** The scale's trend in lb on a day (for the Wardrobe's fit checks), or null before the first weigh-in. */
 export const trendLbOn = (series, date) => toLb(trendOn(series, date));
+
+/** Where the trend is heading, for a goal James set: the trend's pace over the last `days` (default 28) and the day
+ *  it would reach `goalKg` at that pace. { status, date?, lbPerWeek }: status "reached" | "on-pace" (date set) |
+ *  "far" (more than a year away) | "not-toward" (level or heading the other way) | null without enough weigh-ins. */
+export function goalPace({ series, goalKg, today, addDays, days = 28 }) {
+  if (!(goalKg > 0)) return null;
+  const now = trendOn(series, today), then = trendOn(series, addDays(today, -days));
+  if (now == null || then == null || series.length < 7) return null;
+  const perDay = (now - then) / days;
+  const lbPerWeek = Math.round(perDay * 7 * LB * 10) / 10;
+  const gap = goalKg - now;
+  if (Math.abs(gap) * LB < 0.5) return { status: "reached", lbPerWeek };
+  if (Math.abs(lbPerWeek) < 0.1 || Math.sign(perDay) !== Math.sign(gap)) return { status: "not-toward", lbPerWeek };
+  const daysLeft = Math.ceil(gap / perDay);
+  if (daysLeft > 365) return { status: "far", lbPerWeek };
+  return { status: "on-pace", date: addDays(today, daysLeft), lbPerWeek };
+}

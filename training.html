@@ -157,6 +157,8 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .wchart .grid{stroke:var(--line);stroke-width:1}
 .wchart .axis{font-size:12px;fill:var(--muted)}
 .wchart .wdot{fill:var(--t-light);opacity:.75}
+.wchart .wgoal{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4}
+.linkbtn{border:0;background:none;padding:0 2px;color:var(--green);font-weight:600;font-size:13px;cursor:pointer}
 .wranges .chip{padding:4px 10px;font-size:12.5px}
 .wline{margin:0;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
 .soon{border-style:dashed}
@@ -178,6 +180,8 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .w7 thead th{font-size:11.5px;color:var(--muted);font-weight:600;border-top:0}
 .w7 tbody th{text-align:left;font-weight:600}
 .w7 small{color:var(--muted)}
+.month{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--rule);padding-top:10px}
+.month .mhead{font-family:var(--display);font-size:16px}
 .vitals{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
 .vrow{display:grid;grid-template-columns:104px 64px minmax(0,1fr);gap:4px 10px;align-items:center}
 .vrow .muted{grid-column:2/-1}
@@ -284,6 +288,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     <section class="card" id="today-train"></section>
     <section class="card" id="today-weight" aria-label="Weight"></section>
     <section class="card" id="today-sleep" aria-label="Sleep and calories out"></section>
+    <section class="card" id="today-months" aria-label="Month by month" hidden></section>
     </div>
   </div>
   <section id="tab-food" class="card" hidden></section>
@@ -305,6 +310,7 @@ import { ring } from "./js/fx-motion.js";
 import { foodRoom } from "./js/food-room.js";
 import { bodyRoom } from "./js/body-room.js";
 import { sleepRoom } from "./js/sleep-room.js";
+import { monthRoom } from "./js/month-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -765,7 +771,8 @@ document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click
 
 const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
   workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
-const body = bodyRoom({ store, $ });
+const body = bodyRoom({ store, $, openSheet, closeSheet, toast });
+const months = monthRoom({ store, $ });
 const sleep = sleepRoom({ store, $, workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
 $("kitBtn").addEventListener("click", () => {
@@ -812,7 +819,7 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); sleep.render(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); food.tryAte(); });
 food.fromHash();
