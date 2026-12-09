@@ -9,7 +9,8 @@ import { KIND } from "./rooms.js";
 import * as F from "./fitness-core.js";
 
 const KEEP = 21; // days of fitness/* rows kept up to date
-const HISTORY = 180; // days looked back for the averages and the highest heart rate
+const HISTORY = 370; // days of sessions (a yearly goal needs the whole year)
+const MAX_HR_DAYS = 180; // the highest heart rate is taken from the last six months
 const dlong = (d) => parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const dayOf = (iso) => ymd(new Date(iso));
 
@@ -23,7 +24,9 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
     const peloton = store.list("workouts/").map((x) => x.value).filter((w) => w?.start && dayOf(w.start) >= from)
       .map((w) => ({ id: w.id, start: w.start, title: w.title, minutes: w.minutes, kind: KIND(w.discipline), hr: w.hr }));
     const watch = store.list("body/").filter((r) => r.key.slice(5) >= from).map((r) => ({ day: r.key.slice(5), workouts: r.value?.workouts || [] }));
-    const seen = [...peloton.map((p) => p.hr?.max), ...watch.flatMap((b) => b.workouts.map((w) => w.hrMax))].filter(Boolean);
+    const recentFrom = addDays(t, -MAX_HR_DAYS);
+    const seen = [...peloton.filter((p) => dayOf(p.start) >= recentFrom).map((p) => p.hr?.max),
+      ...watch.filter((b) => b.day >= recentFrom).flatMap((b) => b.workouts.map((w) => w.hrMax))].filter(Boolean);
     const maxHr = F.maxHrOf({ settings: settings(), seen });
     const byDay = F.sessionsByDay({ peloton, watch, maxHr, dayOf });
     const days = Object.keys(byDay).filter((d) => d >= from && d <= t).sort();
@@ -187,5 +190,5 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
     else if (a === "reconnect") reconnect();
   });
 
-  return { render };
+  return { render, byDay: () => compute().byDay };
 }

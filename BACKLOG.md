@@ -83,7 +83,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ### The Training Room after Strava: freshness, effort, repeats and goals
 - Status: building (James said go 9 Dec 2026; defaults taken: dog walks count, 25/100 points, 20 minutes). Part 1,
-  freshness and effort: PR #131. Part 2 goals and the Ledger, part 3 repeats, to follow.
+  freshness and effort: PR #131. Part 2, goals and the Ledger: PR #132. Part 3, repeats, to follow.
 - Why: James is cancelling Strava's paid tier and wants the parts he'd miss in the Training Room, next to the food,
   watch, sleep and scale data the fitness centre already holds. He also wants goals to pay out in the Ledger's Store,
   so a month of steady training feels like it earned something.

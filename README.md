@@ -264,6 +264,11 @@ Peloton classes come in on their own; you only confirm the weights.
   **Fresh**, **Building**, **Rest earned** or **Easing back**, with a 12-week chart behind a tap. **Effort this
   week** puts the week's load as a dot on the middle half of the last 12 weeks (light weeks left out and never read
   as a dip). The page keeps `fitness/<date>` for Alfred. "Bring in 90 days" pulls Peloton and watch history once.
+- **Goals.** Monthly or yearly targets for minutes, distance or sessions (any kind, or one), each with a calm bar
+  and "on pace" or "a little behind". Only full sessions (20 minutes unless he says otherwise) count towards a
+  session goal, and light weeks trim the target. A goal can carry a Ledger bonus (25 for a month and 100 for a year
+  are suggested) that lands in the week it's reached, inside the cap, and a prize: a Store thing that stays locked
+  until the goal is reached, then skips the 48-hour wait. A missed goal closes quietly, and its prize is let go.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 

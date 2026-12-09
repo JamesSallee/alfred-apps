@@ -59,6 +59,7 @@ export function sessionsByDay({ peloton, watch, maxHr, dayOf }) {
       add(dayOf(p?.start || w.start), {
         id: p ? p.id : w.id, name: p?.title || w.name, kind, minutes, start: p?.start || w.start,
         load: load ?? estimate(minutes, kind), soft: load == null, src: src || "estimate",
+        ...(w.distanceM ? { distanceM: w.distanceM } : {}),
       });
     }
   }

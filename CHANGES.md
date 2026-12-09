@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #132 · Training goals that pay out in the Ledger (Strava, part 2 of 3)
+- For Alfred: James can set monthly or yearly training goals (`training` `goals/*`). In the Sunday plan line, give
+  each open goal one phrase from `progress.pace` ("on pace", "a little behind"). Never set, change or suggest a
+  target unless he asks. Never add a session, cut rest or shorten sleep to chase a goal or its reward, and never
+  stack catch-up sessions at month end. Say nothing when a goal closes short unless he asks. A reached goal can add
+  a bonus line to that week's Ledger score (inside the cap) and open a prize on the Store shelf. Goals never open the
+  PS/TV gate. Never write `goals/*` or tie a prize.
+- Data: new `training` `goals/<id>`; the Ledger reads it for bonuses and prizes (no new ledger field); see DATA.md.
+
 ## 2026-12-09 · PR #131 · Freshness and effort in the Training Room (Strava, part 1 of 3)
 - For Alfred: read `training` `fitness/<today>` when placing the week's workouts. `state` is fresh, building, rest
   (Rest earned) or easing (Easing back): after Rest earned, put yoga, a walk or an easy ride on the next day or two
