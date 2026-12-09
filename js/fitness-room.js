@@ -2,7 +2,7 @@
 // 12-week chart behind a tap, and the `fitness/<date>` rows Alfred reads when placing workouts. Maths in
 // fitness-core.js. Reads training workouts/*, body/*, settings, health-sync/last and the Ledger's weeks/* (light
 // weeks) and strava/* (an imported Strava archive); writes training fitness/*, settings.fitness and strava/*.
-import { esc } from "./ui.js";
+import { esc, sameData } from "./ui.js";
 import { today, addDays, mondayOf, parse, ymd } from "./dates.js";
 import { openStore, supabase } from "./sync.js";
 import { KIND } from "./rooms.js";
@@ -56,7 +56,7 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
         ...(c.week && r.date >= mondayOf(t) ? { week: { load: c.week.load, low: c.week.low, high: c.week.high, place: c.week.place } } : {}),
       };
       const { at: _a, ...have } = store.get(`fitness/${r.date}`) || {};
-      if (JSON.stringify(have) !== JSON.stringify(row)) store.set(`fitness/${r.date}`, { ...row, at: new Date().toISOString() });
+      if (!sameData(have, row)) store.set(`fitness/${r.date}`, { ...row, at: new Date().toISOString() });
     }
   }
 

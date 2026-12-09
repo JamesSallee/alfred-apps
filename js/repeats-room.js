@@ -2,7 +2,7 @@
 // and rides outdoors over a route seen before. Maths in repeats-core.js. Reads training workouts/*, body/*, strava/*
 // (an imported Strava archive) and routes/*; writes only training routes/* (a repeat route's fingerprint and the
 // name James gives it). Nothing here is ranked: no best, no fastest.
-import { esc } from "./ui.js";
+import { esc, sameData } from "./ui.js";
 import { KIND } from "./rooms.js";
 import * as P from "./repeats-core.js";
 
@@ -20,7 +20,7 @@ export function repeatsRoom({ store, $, openSheet, closeSheet, toast }) {
     for (const r of routes) {
       const have = store.get(`routes/${r.id}`) || {};
       const row = { ...(have.name ? { name: have.name } : {}), kind: r.kind, distanceM: r.distanceM, fingerprint: r.fingerprint, firstAt: r.firstAt, count: r.sessions.length };
-      if (JSON.stringify(have) !== JSON.stringify(row)) store.set(`routes/${r.id}`, row);
+      if (!sameData(have, row)) store.set(`routes/${r.id}`, row);
     }
   }
 
