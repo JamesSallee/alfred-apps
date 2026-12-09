@@ -24,6 +24,113 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
+### The Training Room as a fitness centre: food, energy, sleep and weight (replacing MyFitnessPal)
+- Status: idea (approach agreed with James 8 Dec 2026; widened the same evening from a food log to food, calories
+  burned and sleep, all built together; all his open questions answered)
+- Why: James uses MyFitnessPal almost only for daily calorie and macro targets and wants to cancel it. Packaged food
+  is easy; restaurant meals and food that didn't come from a box are the hard part. He also wants what his watch knows
+  (calories burned, sleep) and his Withings scale in the same place, so the Training Room becomes one fitness centre
+  rather than a Peloton log, and so the pieces can explain each other (a weight change after a stretch of low
+  calories; a low-energy week next to short nights or under-eating).
+- What, in the Training Room (no new room):
+  - **Today tab (new, first):** one card per part of the day's body: food in against targets, calories out from the
+    watch, last night's sleep, the day's workout and the latest weigh-in. Plain figures and quiet bars. Over or under is neutral: nothing
+    turns red, no score, no streak (WHIMSY.md, CLAUDE.md style).
+  - **Food tab:**
+    - Add by barcode: scan with the camera; look up Open Food Facts (free, no key). Pick the portion.
+    - Add by photo or plain words ("chicken burrito bowl, no sour cream"). Order of trust: (1) a chain's published
+      nutrition when the entry names one; (2) USDA FoodData Central for fresh and whole foods (free key, kept as a
+      Supabase secret); (3) otherwise a sensible Claude estimate, marked **soft** ("≈" on the entry and in the day's
+      totals). Chains are rare for James, so most restaurant meals land in (2) or (3). Correcting a figure clears "≈".
+    - Same as before: a repeat button on any past entry, and a short "usual" list (most-logged meals) at the top of
+      Add, so a regular breakfast is one tap.
+    - Photo and words go through `larder-ai` (new `f_*` actions) so the cost lands in the same `ai_usage` budget and
+      monthly cap. Barcode and USDA lookups cost nothing.
+  - **Sleep tab:** nights from the watch (asleep, awake, the stages it gives), a 14-night strip and a weekly average.
+    The watch's start time is sleep onset, not getting into bed, so it never ticks or checks the Ledger's "In bed by
+    11"; it may sit beside the phone-charger evidence as a second hint only.
+  - **Log, Lifts, Rides** stay as they are. Watch workouts that aren't Peloton (walks, other sessions) appear in Log
+    marked "watch", without duplicating a Peloton class that the watch also recorded.
+  - **Week view** (on Today): seven days of food against targets, calories out, sleep and workouts side by side.
+  - **Weight:** weigh-ins from the Withings scale as a quiet trend line (a rolling average, so one day's water
+    doesn't read as news), with muscle mass beside it where the scale reports it, on Today and in its own small
+    section. No goal line unless James sets one; no colour for
+    up or down.
+  - **Larder:** an "I ate this" button on a cookbook recipe logs a portion into the food log.
+  - **Ledger:** a watch workout shows as a suggestion on the Workout habit, never a tick.
+  - **Study:** the "This week" card adds a food figure and a sleep figure.
+  - **Wardrobe:** when the weight trend has moved by more than a set amount since the last `wardrobe/measures/*`
+    entry (amount in `settings.body`, not here), the Wardrobe shows a gentle "worth a fresh measure?" line. The
+    Wardrobe's fit checks may use the latest scale weight instead of a hand-typed one. Measurements are still taken
+    by hand; nothing is written into `wardrobe` automatically.
+- Watch data route: the Google Health API (the Fitbit Web API's replacement), through a new edge function on the
+  same Google Cloud project and sign-in pattern as `alfred-gtasks`. Read-only scopes: `.sleep.readonly`,
+  `.activity_and_fitness.readonly`, `.health_metrics_and_measurements.readonly`. Sleep, exercise and resting heart
+  rate support webhooks; total and active calories don't (daily rollup only, 14 days at a time), so a pg_cron pull a
+  few times a day is simpler for all of it. Webhooks are best-effort with no backfill, which a pull covers anyway.
+- Scale data route: the Withings public API directly (free developer app, OAuth, the Measure "getmeas" endpoint;
+  its notify webhook can trigger a pull after each weigh-in, with a daily pull as backstop), through a small edge
+  function or a second job in the same one. Not via Health Connect: that lives on the phone, the cloud Health API
+  isn't known to see it, and Withings now charges new accounts for third-party sync.
+- Decided (James, 8 Dec 2026):
+  - Start fresh: no MyFitnessPal history import.
+  - Food targets are fixed: calories burned are shown, never added back to the target.
+  - Meal photos are read and dropped, never kept.
+  - Chains are rare: no list of chain pages to prepare.
+  - Build food, calories out and sleep together (this reverses an earlier "no watch integration for now").
+  - The room keeps its name, "The Training Room".
+  - A watch workout that isn't Peloton only suggests the Ledger's Workout tick (tap to confirm); it never ticks it.
+  - "I ate this" on a Larder cookbook recipe logs one portion from its servings (recipes already carry `protein_g`;
+    the other macros come from USDA or a soft estimate). It writes only to `training`, never to the shared Larder.
+  - The Study's "This week" card gains food (days near target, of those logged) and sleep (average) figures.
+  - Add the Withings scale (weight, plus body fat and muscle mass where it reports them), with the Wardrobe re-measure nudge and Alfred's
+    low-energy check as its uses.
+- Data (proposed; lands in DATA.md with the build PR). All in `training`, private to James (not in `SHARED_APPS`);
+  not the Larder, which is shared with the household.
+  - `food/<date>`: `{ entries: [{ id, at, meal, name, qty, unit, kcal, protein, carbs, fat, source, ref, soft,
+    from? }] }`. `meal` breakfast | lunch | dinner | snack. `source` barcode | chain | usda | estimate | manual |
+    repeat. `ref` the barcode, USDA id or the chain's page. `soft: true` for an AI estimate not yet corrected.
+  - `food-usual/<id>`: `{ name, kcal, protein, carbs, fat, source, ref, soft, uses, lastAt }`: the repeat list.
+  - `body/<date>`: `{ kcalOut, activeKcal, steps, restingHr, sleep: { start, end, asleepMin, awakeMin, stages },
+    workouts: [{ id, kind, start, minutes, kcal, peloton? }], at }`. Written by the new function; `sleep` belongs to
+    the morning it ended on. No row = unknown, not a miss.
+  - `weight/<date>`: `{ kg, fatPct?, muscleKg?, at, source: "withings" }`: the day's first weigh-in (more in a day keep the
+    earliest). Written by the Withings function. No row = no weigh-in, not a miss.
+  - `health-sync/last`: `{ ran_at, days, error, withings: { ran_at, error } }`. Google and Withings tokens live in
+    the vault, never in `app_data`.
+  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Fixed daily targets.
+  - `settings.body`: `{ remeasureChange, lowCalDays, goalKg? }`: the Wardrobe nudge's thresholds and an optional
+    goal; James's to set.
+  - Targets and every health figure are James's own and live only in Supabase: never in the repo, tests (made-up
+    figures only), commits or PRs.
+- For Alfred (approved by James, 8 Dec 2026):
+  - **After a rough night** (under his rough-night threshold, kept in Alfred's memory, not here): suggest a lighter
+    day and move the hard workout to another day. Never cut rest, meals or time with people to make up for it.
+  - **Sunday plan:** one factual line from `food/*`, `body/*` and `weight/*`: average sleep, days on the food target
+    (of the days logged; "two mostly estimates" where it matters), workouts, and the week's change in weight and
+    muscle mass from the rolling trend (James weighs often, so a weekly trend is fair). This replaces the weekly sleep screenshot once the data is flowing.
+  - **Patterns:** only after about two weeks of evidence, and only to change the plan (timing, a lighter target, an
+    earlier night), never to ask James to try harder. One pattern at a time, under his usual follow-through rules.
+  - **Meals:** when planning meals or asked "what's for dinner", suggest Larder recipes that fit the day's remaining
+    macros (recipes carry `protein_g` and servings). Suggestions only; he writes nothing to the shared Larder.
+  - **Weight plus food:** when the weight trend has moved past `settings.body.remeasureChange` since the last
+    Wardrobe measurement, especially after a stretch of days under the calorie target (`lowCalDays`), suggest a
+    fresh Wardrobe measurement, once, in the Sunday plan or the chat.
+  - **"I'm low on energy":** when James says so, look at the last three to five days of `food/*` (under target?
+    mostly missing?) and `body/*` sleep, and offer at most one plain observation and one small idea ("three short
+    nights in a row; an early night tonight?"). Leave it if nothing stands out.
+  - **Tone:** candid is welcome. James is happy with a little judgment when it points at a positive change ("under
+    on protein all week; worth a bigger breakfast?"). Never guilt or shame, and nothing about a miss.
+  - **Won't:** comment on a single day or weigh-in unless asked; read missing entries or missed sessions as low
+    motivation or fatigue (missing days are unknown, not evidence); put food, sleep or weight in the morning note;
+    share any of it with anyone; diagnose anything.
+  - **Writes:** never `food/*`, `body/*` or `weight/*`; he may log a meal only when James asks him to in the chat.
+    Targets change only when James says so. Calories out never change the food target.
+  - Use `body/*` workouts alongside Peloton for the strength/cardio/yoga balance and for where James actually trains.
+- Still to check at build time (not a question for James): the Health API's scopes are "restricted". Fine for one
+  user unverified, but refresh tokens may expire weekly if the Cloud project is in testing mode. Check at first
+  sign-in; if they do, the room needs a gentle "reconnect the watch" line.
+
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
