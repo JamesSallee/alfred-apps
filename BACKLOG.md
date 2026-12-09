@@ -24,6 +24,50 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
+### A food log in the Training Room (to replace MyFitnessPal)
+- Status: idea (approach agreed with James 8 Dec 2026; build once he answers the open questions)
+- Why: James uses MyFitnessPal almost only for daily calorie and macro targets and wants to cancel it. Packaged food
+  is easy; restaurant meals and food that didn't come from a box are the hard part.
+- What, in the Training Room (a new "Food" tab beside Log, Lifts and Rides):
+  - **Today:** calories, protein, carbs and fat against the day's targets, as plain figures and a quiet bar. Over or
+    under is neutral: nothing turns red, no score, no streak (WHIMSY.md, CLAUDE.md style).
+  - **Add by barcode:** scan with the camera; look up Open Food Facts (free, no key). Pick the portion.
+  - **Add by photo or plain words:** "chicken burrito bowl, Chipotle, no sour cream". The order of trust:
+    1. the chain's published nutrition where it exists (cite the source on the entry);
+    2. USDA FoodData Central for fresh and whole foods (free key, kept as a Supabase secret);
+    3. otherwise a sensible Claude estimate, marked **soft** (a "≈" on the entry and in the day's totals).
+    James can correct any figure; a corrected entry stops being soft.
+  - **Same as before:** a repeat button on any past entry, and a short "usual" list (most-logged meals) at the top
+    of Add, so a regular breakfast is one tap.
+  - **Week view:** seven days against targets, averages, and how many days had soft entries.
+  - Photo and words go through `larder-ai` (new `f_*` actions) so the cost lands in the same `ai_usage` budget and
+    monthly cap. Barcode and USDA lookups cost nothing.
+- Data (proposed; lands in DATA.md with the build PR). All in `training`, which is private to James (not in
+  `SHARED_APPS`); not the Larder, which is shared with the household.
+  - `food/<date>`: `{ entries: [{ id, at, meal, name, qty, unit, kcal, protein, carbs, fat, source, ref, soft,
+    photo?, from? }] }`. `meal` breakfast | lunch | dinner | snack. `source` barcode | chain | usda | estimate |
+    manual | repeat. `ref` the barcode, USDA id or the chain's page. `soft: true` for an AI estimate not yet
+    corrected. `from` the entry it repeats.
+  - `food-usual/<id>`: `{ name, kcal, protein, carbs, fat, source, ref, soft, uses, lastAt }`: the repeat list.
+  - `settings.food`: `{ targets: { kcal, protein, carbs, fat }, weekStarts, since }`. Targets are James's own
+    figures and live only in Supabase, never in the repo or tests.
+  - No photos kept by default (the photo is read and dropped); see open questions.
+- For Alfred: read `food/*` for the Sunday plan and give one line on how the week's targets held up (e.g. "five of
+  seven days near the protein target; two days mostly estimates"). Days with no entries are unknown, not misses.
+  Never comment on single days, never guilt, never suggest eating less to "make up". Never write `food/*`; he may
+  log a meal only when James asks him to in the chat. Targets change only when James says so.
+- Open questions:
+  - Is the Training Room right? It's private and already about the body; the Larder is shared, so a personal food
+    log shouldn't live there. A Larder link is still possible: "I ate this" on a cookbook recipe could log a
+    portion from its servings (recipes already carry `protein_g`).
+  - MyFitnessPal history: there is no API. Its own data export (CSV, if James's plan includes it) could be imported
+    once as daily totals only. Worth it, or start fresh?
+  - Should Peloton workouts (already in `training/workouts`) add calories back to the day's target, or are the
+    targets fixed?
+  - Keep meal photos (private Storage bucket) or read and drop them?
+  - Does a "Food" line belong on the Study's "This week" card, or only in the Sunday plan?
+  - Any chains he eats at often, so the build can check their published nutrition pages first?
+
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
