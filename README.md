@@ -269,6 +269,10 @@ Peloton classes come in on their own; you only confirm the weights.
   session goal, and light weeks trim the target. A goal can carry a Ledger bonus (25 for a month and 100 for a year
   are suggested) that lands in the week it's reached, inside the cap, and a prize: a Store thing that stays locked
   until the goal is reached, then skips the 48-hour wait. A missed goal closes quietly, and its prize is let go.
+- **Repeats.** A tab for the same effort over time. Peloton classes taken again line up (output, watts, heart rate).
+  Walks, runs and rides outdoors over a route seen before line up too (time, distance, pace, heart rate), and James
+  can name the route. Heart rate is compared only at about the same pace. Routes are matched by a fingerprint, never
+  coordinates. Nothing is ranked.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 

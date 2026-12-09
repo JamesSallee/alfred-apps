@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #PR3NUM · Repeats: the same effort over time (Strava, part 3 of 3)
+- For Alfred: the Training Room has a Repeats tab. Peloton classes taken again line up, and so do walks, runs and
+  rides outdoors over a route seen before (`training` `routes/*`: a fingerprint and James's own name for it, never
+  coordinates). A route's name is useful context when James mentions it. Never rank sessions, never compare one
+  walk with another unprompted, and never write `routes/*`.
+- Data: new `training` `routes/<id>`; see DATA.md.
+
 ## 2026-12-09 · PR #132 · Training goals that pay out in the Ledger (Strava, part 2 of 3)
 - For Alfred: James can set monthly or yearly training goals (`training` `goals/*`). In the Sunday plan line, give
   each open goal one phrase from `progress.pace` ("on pace", "a little behind"). Never set, change or suggest a
