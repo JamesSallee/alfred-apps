@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #NNN · Food amounts in cups and spoons
+## 2026-12-09 · PR #117 · Food amounts in cups and spoons
 - For Alfred: food entries now carry the amount as James measured it (`qty` + `unit`: "1.5 cup", "2 tbsp", "g"). When
   you log a meal for him, use the same everyday units. Nothing else changes.
 - Data: `food/*` entries' `unit` may be a volume or a packet's serving; `foods/<barcode>` gains `servingGrams` (DATA.md).
