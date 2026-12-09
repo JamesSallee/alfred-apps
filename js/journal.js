@@ -17,7 +17,7 @@ import {
   createJournal, unlock, changePassphrase, newRecovery, sealEntry, openEntry, newEntryId, suggestWords,
   onThisDay, search, recentPlaces, monthGrid, shiftMonth, stripEvents, stripTicks, sky, pickPrompt,
   sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE,
-  makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64,
+  makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64, formatHtml, plainOf, applyMark,
 } from "./journal-core.js";
 import { readZip, oldEntries } from "./journal-import.js";
 import { writeZip, exportJson, bookHtml, yearsWritten, offerBook } from "./journal-export.js";
@@ -32,6 +32,7 @@ let key = null;               // CryptoKey, or null when locked
 let plain = new Map();        // id -> decrypted entry
 let tab = "today", month = today().slice(0, 7), picked = null, query = "";
 let editing = null;           // the entry open in the editor
+let reading = null;           // the entry open to read (an earlier day), formatted
 let shownPrompt = null, idleTimer = null, saveTimer = null, root = null, active = false;
 let note = "";               // Alfred's line above the view ("Saved. That counts.")
 let aside = false;           // a one-off screen is up (the recovery code, a new passphrase): syncs mustn't redraw over it
@@ -87,7 +88,7 @@ function nudgeIdle() {
 function lock() {
   flushSave();
   gen++;
-  key = null; plain = new Map(); editing = null; photoKeys.clear(); shownPrompt = null; query = ""; note = ""; showingCode = false; aside = false; picking = false; importing = false;
+  key = null; plain = new Map(); editing = null; reading = null; photoKeys.clear(); shownPrompt = null; query = ""; note = ""; showingCode = false; aside = false; picking = false; importing = false;
   for (const u of photoUrls.values()) URL.revokeObjectURL(u);
   photoUrls.clear();
   clearTimeout(idleTimer);
@@ -284,6 +285,7 @@ function render(n = null) {
   aside = false;
   if (n !== null) note = n; // a note stays until the next tap, so a sync arriving just after doesn't wipe it
   if (editing) return renderEditor();
+  if (reading) return renderReading();
   const t = today();
   root.innerHTML = `
     <div class="j-bar">
@@ -320,7 +322,7 @@ function menuHtml() {
 }
 
 function card(e, { showDate = true } = {}) {
-  const first = String(e.text || "").trim().split("\n")[0] || "(nothing written yet)";
+  const first = plainOf(String(e.text || "").trim()).split("\n")[0] || "(nothing written yet)";
   const n = (e.photos || []).length;
   const meta = [showDate ? dayShort(e.date) : timeOf(e.created), e.place, n ? `${n} photo${n > 1 ? "s" : ""}` : "", e.shared ? "Shared with Alfred" : ""].filter(Boolean).join(" · ");
   return `<button class="j-entry" type="button" data-open="${esc(e.id)}">
@@ -392,6 +394,7 @@ function fillContext(e) {
 }
 
 function renderEditor() {
+  editing.day ||= { events: [], ticks: [] }; editing.day.events ||= []; editing.day.ticks ||= []; // older or imported entries may have none
   const e = editing, places = recentPlaces(entries()).filter((p) => p.toLowerCase() !== String(e.place).toLowerCase());
   const w = e.weather;
   root.innerHTML = `
@@ -411,6 +414,9 @@ function renderEditor() {
       <div class="j-photos" id="jPhotos">${(e.photos || []).map((ph) => `<button type="button" class="j-thumb" data-photo="${esc(ph.id)}" aria-label="Open the photo"><img alt="" data-src="${esc(ph.id)}"></button>`).join("")}
         <button type="button" class="j-addphoto" data-act="add-photo">+ Photo</button>
         <input type="file" id="jPhotoIn" accept="image/*" multiple hidden></div>
+      <div class="j-fmt" role="toolbar" aria-label="Formatting">
+        <button type="button" data-fmt="b" aria-label="Bold"><b>B</b></button><button type="button" data-fmt="i" aria-label="Italic"><i>I</i></button>
+        <button type="button" data-fmt="ul" aria-label="List">• List</button><button type="button" data-fmt="q" aria-label="Quote">“ Quote</button></div>
       <label class="sr" for="jText">The entry</label>
       <textarea id="jText" class="j-text" placeholder="${e.oneLine ? "" : "Dear diary, or not."}">${esc(e.text)}</textarea>
       <div class="row"><button class="btn quiet" type="button" data-act="prompt">Give me a prompt</button></div>
@@ -499,7 +505,22 @@ async function onClick(ev) {
   if (d.tab) { tab = d.tab; picked = null; render(); return; }
   if (d.month) { month = shiftMonth(month, +d.month); picked = null; render(); return; }
   if (d.day) { picked = picked === d.day ? null : d.day; render(); return; }
-  if (d.open) { editing = { ...plain.get(d.open) }; shownPrompt = editing.prompt || null; renderEditor(); return; }
+  if (d.open) {
+    // Today's entries open ready to write in; an earlier day's opens to read, formatted, with Edit to change it.
+    const e = plain.get(d.open); if (!e) return;
+    if (e.date === today()) { editing = { ...e }; shownPrompt = editing.prompt || null; renderEditor(); }
+    else { reading = e; renderReading(); }
+    return;
+  }
+  if (d.act === "edit" && reading) { editing = { ...reading }; reading = null; shownPrompt = editing.prompt || null; renderEditor(); return; }
+  if (d.act === "close-read") { reading = null; render(); return; }
+  if (d.photo && reading) { showPhoto(d.photo); return; }
+  if (d.fmt && editing) {
+    const ta = root.querySelector("#jText");
+    const r = applyMark(ta.value, ta.selectionStart, ta.selectionEnd, d.fmt);
+    ta.value = r.text; ta.focus(); ta.setSelectionRange(r.start, r.end);
+    scheduleSave(); return;
+  }
   if (d.act === "new") { editing = await startEntry(d.date || today()); shownPrompt = null; renderEditor(); return; }
   if (d.act === "done" || d.act === "home") {
     const was = editing; flushSave(); editing = null;
@@ -668,7 +689,7 @@ function hydratePhotos(el) {
 function showPhoto(id) {
   const box = document.createElement("div");
   box.className = "j-viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Photo");
-  box.innerHTML = `<img alt=""><div class="row"><button class="btn" type="button" data-v="close">Close</button><button class="btn quiet" type="button" data-v="remove">Take it out of this entry</button></div>`;
+  box.innerHTML = `<img alt=""><div class="row"><button class="btn" type="button" data-v="close">Close</button>${editing ? `<button class="btn quiet" type="button" data-v="remove">Take it out of this entry</button>` : ""}</div>`;
   root.appendChild(box);
   photoUrl(id, "f").then((u) => { if (u) box.querySelector("img").src = u; });
   box.addEventListener("click", (ev) => {
@@ -778,4 +799,24 @@ async function printYear(year) {
   window.addEventListener("afterprint", done);
   printing = true; document.body.classList.add("print-book");
   window.print();
+}
+
+// ---------- reading an earlier day's entry ----------
+
+function renderReading() {
+  const e = reading, n = (e.photos || []).length;
+  const meta = [timeOf(e.created), e.place, e.weather ? `${e.weather.temp}°F, ${e.weather.sky}` : "", ...(e.day?.events || []).map((v) => [v.time, v.title].filter(Boolean).join(" ")),
+    e.day?.ticks?.length ? "Ticked: " + e.day.ticks.join(", ") : ""].filter(Boolean).join(" · ");
+  root.innerHTML = `
+    <div class="j-bar"><button class="btn quiet" type="button" data-act="close-read">← Back</button>
+      <div class="row"><button class="btn" type="button" data-act="edit">Edit</button><button class="btn" type="button" data-act="lock">Lock</button></div></div>
+    <article class="card j-page j-read">
+      <span class="eyebrow">${esc(dayLong(e.date))}</span>
+      ${meta ? `<p class="j-meta">${esc(meta)}</p>` : ""}
+      ${e.prompt ? `<p class="j-prompt voice">${esc(e.prompt)}</p>` : ""}
+      ${n ? `<div class="j-photos">${e.photos.map((ph) => `<button type="button" class="j-thumb" data-photo="${esc(ph.id)}" aria-label="Open the photo"><img alt="" data-src="${esc(ph.id)}"></button>`).join("")}</div>` : ""}
+      <div class="j-body">${formatHtml(e.text) || `<p class="muted">Nothing written.</p>`}</div>
+      ${(e.tags || []).length ? `<p class="j-meta">Tags: ${esc(e.tags.join(", "))}</p>` : ""}
+    </article>`;
+  hydratePhotos(root);
 }

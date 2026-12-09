@@ -277,3 +277,53 @@ export async function openDropped(key, keys, id, row) {
   const raw = await entryKeyFrom(bits, row.epk);
   return { entry: await openEntry(await aesKey(raw), id, row), raw };
 }
+
+// ---------- light formatting (James, 9 Dec 2026) ----------
+// Entries stay plain text with a few marks, so they read fine anywhere (the download, a plain editor):
+//   **bold**   *italic*   "- " starts a list item   "> " starts a quote   a blank line starts a paragraph.
+
+const escHtml = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inline = (s) => escHtml(s)
+  .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "<strong>$1</strong>")
+  .replace(/(^|[^*\w])\*(?=\S)(.+?)(?<=\S)\*(?!\*)/g, "$1<em>$2</em>");
+
+/** An entry's text as safe HTML: paragraphs, line breaks, lists, quotes, bold and italic. Nothing else gets through. */
+export function formatHtml(text) {
+  const out = [];
+  let para = [], list = [], quote = [];
+  const flush = () => {
+    if (para.length) out.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    if (list.length) out.push(`<ul>${list.map((l) => `<li>${inline(l)}</li>`).join("")}</ul>`);
+    if (quote.length) out.push(`<blockquote>${quote.map(inline).join("<br>")}</blockquote>`);
+    para = []; list = []; quote = [];
+  };
+  for (const line of String(text || "").replace(/\r/g, "").split("\n")) {
+    const li = /^\s*[-•]\s+(.*)$/.exec(line), q = /^\s*>\s?(.*)$/.exec(line);
+    if (!line.trim()) { flush(); continue; }
+    if (li) { if (para.length || quote.length) flush(); list.push(li[1]); }
+    else if (q) { if (para.length || list.length) flush(); quote.push(q[1]); }
+    else { if (list.length || quote.length) flush(); para.push(line); }
+  }
+  flush();
+  return out.join("");
+}
+/** The words without the marks, for a one-line preview. */
+export const plainOf = (text) => String(text || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^*\w])\*(.+?)\*/g, "$1$2").replace(/^\s*(?:[-•]|>)\s?/gm, "");
+
+/** A toolbar press on a textarea's text: { text, start, end } after it. `kind`: b, i, ul or q.
+ *  Bold and italic wrap the selection (or drop the marks in, with the cursor between); a list or quote marks each
+ *  selected line (or the line the cursor is on), and takes the marks off again if every line already has them. */
+export function applyMark(text, start, end, kind) {
+  if (kind === "b" || kind === "i") {
+    const m = kind === "b" ? "**" : "*", sel = text.slice(start, end);
+    return { text: text.slice(0, start) + m + sel + m + text.slice(end), start: start + m.length, end: end + m.length };
+  }
+  const mark = kind === "ul" ? "- " : "> ", re = kind === "ul" ? /^\s*[-•]\s+/ : /^\s*>\s?/;
+  const from = text.lastIndexOf("\n", start - 1) + 1;
+  let to = text.indexOf("\n", Math.max(end - (end > start && text[end - 1] === "\n" ? 1 : 0), start));
+  if (to < 0) to = text.length;
+  const lines = text.slice(from, to).split("\n");
+  const off = lines.every((l) => re.test(l));
+  const next = lines.map((l) => off ? l.replace(re, "") : mark + l).join("\n");
+  return { text: text.slice(0, from) + next + text.slice(to), start: from, end: from + next.length };
+}
