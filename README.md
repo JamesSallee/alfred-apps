@@ -242,7 +242,8 @@ Peloton classes come in on their own; you only confirm the weights.
   icon has an **Add food** shortcut (long-press it) that opens `training.html#add-food`.
 - **Weight.** The Withings scale (`supabase/functions/withings`) writes each day's first weigh-in to
   `weight/<date>`, within a minute through Withings' notification and twice a day as a backstop
-  (`supabase/withings.sql`). Today shows the smoothed trend in lb, the last 60 days, muscle mass and body fat when
+  (`supabase/withings.sql`). Today shows the smoothed trend in lb, a chart (2 months, 6 months, a year or all; the first pull brings the
+  scale's whole history), muscle mass and body fat when
   the scale reports them, and the **real burn**: average calories on logged days over three weeks, less what the
   trend's change stands for. It appears after 10 logged days and never changes the targets.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
