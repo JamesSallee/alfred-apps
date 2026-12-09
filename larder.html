@@ -1282,6 +1282,7 @@ function renderRecipe() {
       <div class="card stat"><b>${r.minutes ? r.minutes + " min" : "–"}</b><span>${plural((r.steps || []).length, "step", "steps")}</span></div>
       <div class="card stat"><span>Serves</span><div class="stepper"><button type="button" id="r-less" aria-label="Fewer servings">−</button><b style="font-size:20px">${servings}</b><button type="button" id="r-more-s" aria-label="More servings">+</button></div></div>
     </div>
+    ${me.id && me.id === store.ownerId ? `<a class="btn" href="training.html#ate=${encodeURIComponent(r.id)}" style="margin-top:10px;width:100%;justify-content:center">I ate this: log a portion in the Training Room</a>` : ""}
     <div class="ings-wrap" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
       <span class="label">Ingredients · ${ings.length - need.length} of ${ings.length} on hand</span>
       <div class="card">${ings.map((i, n) => {

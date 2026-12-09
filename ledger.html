@@ -503,6 +503,23 @@ function yesterdayPanel(t){
 }
 // Other rooms suggest ticks; nothing is ticked until you say so. (Writing sessions already tick Write on their own.)
 function suggestPanel(t, rec){
+  return watchSuggest(t, rec) + meditateSuggest(t, rec);
+}
+// A watch workout that wasn't a Peloton class (a walk, a session the bike didn't see): offered, never ticked.
+function watchSuggest(t, rec){
+  if (!CAL.training) return "";
+  const hb = S.habits.find(x=>x.id==="workout");
+  if (!hb || (rec.done||{}).workout || (rec.dismissed||[]).includes("workout")) return "";
+  const ws = (CAL.training.get("body/"+t)?.workouts||[]).filter(w=>!w.peloton && w.minutes>=10);
+  if (!ws.length) return "";
+  const w = ws.slice().sort((a,b)=>(b.minutes||0)-(a.minutes||0))[0];
+  const keys = new Set((hb.variants||[]).map(v=>v.key));
+  const kind = w.kind==="walk" ? "cardio" : w.kind;
+  const val = keys.size ? (keys.has(kind) ? kind : "") : "";
+  return `<div class="suggest"><span style="flex:1;min-width:12em"><span class="who">The watch</span> saw ${esc(String(w.name||"a workout").toLowerCase())}, ${w.minutes} min today. Tick Workout?</span>
+    <span class="acts"><button class="btn" data-sugg="workout" data-val="${esc(val)}">Tick it</button><button class="btn ghost" data-sugg="no-workout">No</button></span></div>`;
+}
+function meditateSuggest(t, rec){
   if (!CAL.focus) return "";
   const med = S.habits.find(x=>x.id==="meditate");
   if (!med || (rec.done||{}).meditate || (rec.dismissed||[]).includes("meditate")) return "";
@@ -555,7 +572,9 @@ function bindCal(v){
   v.querySelectorAll("[data-hide]").forEach(b=>b.onclick=()=>{ const k=b.dataset.hide; saveSettings({ calHidden:[...new Set([...(S.settings.calHidden||[]), k])] }, "Hidden. That one won't show here again."); });
   v.querySelectorAll("[data-sugg]").forEach(b=>b.onclick=()=>{
     if (b.dataset.sugg==="meditate") return setDone("meditate", Number(b.dataset.min)||true, today());
-    const body=dayDoc(today()); body.dismissed=[...new Set([...(body.dismissed||[]),"meditate"])]; saveDay(today(), body);
+    if (b.dataset.sugg==="workout") return setDone("workout", b.dataset.val||true, today());
+    const which = b.dataset.sugg==="no-workout" ? "workout" : "meditate";
+    const body=dayDoc(today()); body.dismissed=[...new Set([...(body.dismissed||[]),which])]; saveDay(today(), body);
   });
   v.querySelectorAll("[data-desk]").forEach(b=>b.onclick=()=>{
     const day=S.sel, ev=b.dataset.ev, body=dayDoc(day); body.desk={ ...(body.desk||{}) };
@@ -902,6 +921,7 @@ render();
     ? `Write ticked from the Focus Room: ${ticked[0].minutes} min at the desk.` : `Write ticked for ${ticked.length} day${ticked.length===1?"":"s"} from the Focus Room.`));
   setTimeout(() => fetchPelotonIfStale(training).catch(()=>{}), 1500);
   // The calendar, the Errand Book, the Desk and the Focus Room, for the calendar list (see above).
+  CAL.training = training; // the watch's workouts, for a suggestion on Workout (never a tick)
   CAL.alfred = openStore("alfred"); CAL.todo = openStore("todo"); CAL.desk = openStore("desk"); CAL.focus = openStore("focus");
   let calTimer; const calRender = () => { clearTimeout(calTimer); calTimer = setTimeout(render, 60); };
   for (const st of Object.values(CAL)) st.subscribe(calRender);

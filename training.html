@@ -814,7 +814,7 @@ function renderSyncLine() {
 
 function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); sleep.render(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
-larder.subscribe(() => { food.renderToday(); food.renderFood(); });
+larder.subscribe(() => { food.renderToday(); food.renderFood(); food.tryAte(); });
 food.fromHash();
 window.addEventListener("hashchange", () => food.fromHash());
 // The watch's sign-in page links back to #sleep.

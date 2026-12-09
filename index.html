@@ -73,6 +73,7 @@ html.w-scene .sky{height:150px}
 .week h2{font-size:19px}
 .week .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
 @media (min-width:600px){.week .stats{grid-template-columns:repeat(5,1fr)}}
+@media (min-width:900px){.week .stats{grid-template-columns:repeat(7,1fr)}}
 .week .big span{font-size:inherit;color:inherit}
 .week .big .of{font-family:var(--body);font-size:13px;color:var(--muted)}
 .week .stat{display:flex;flex-direction:column;gap:2px}
@@ -135,6 +136,8 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
       <div class="stat"><span class="big" id="wk-writing">0</span><span class="sm">writing minutes</span></div>
       <div class="stat"><span class="big" id="wk-focus">0</span><span class="sm">focus minutes</span></div>
       <div class="stat"><span class="big" id="wk-ticks">0</span><span class="sm">habit ticks</span></div>
+      <div class="stat" id="wk-food-s" hidden><span class="big"><span id="wk-food">0</span><span class="of" id="wk-food-of"></span></span><span class="sm">food days near target</span></div>
+      <div class="stat" id="wk-sleep-s" hidden><span class="big" id="wk-sleep"></span><span class="sm">sleep a night</span></div>
     </div>
     <ul id="wk-habits"></ul>
   </section>
@@ -262,10 +265,15 @@ document.getElementById("rooms").addEventListener("click", (e) => {
       .filter(h => h.active !== false).sort((a,b) => (Number(a.order)||0) - (Number(b.order)||0));
     const W = weekFigures(stores);
     for (const k of ["workouts", "read", "writing", "focus", "ticks"]) document.getElementById("wk-" + k).textContent = W[k];
+    // Food and sleep from the Training Room: shown only once there's something to show; a blank day is never a miss.
+    document.getElementById("wk-food-s").hidden = !W.food;
+    if (W.food) { document.getElementById("wk-food").textContent = W.food.near; document.getElementById("wk-food-of").textContent = ` of ${W.food.logged}`; }
+    document.getElementById("wk-sleep-s").hidden = W.sleep == null;
+    if (W.sleep != null) document.getElementById("wk-sleep").textContent = `${Math.floor(W.sleep / 60)}h${W.sleep % 60 ? ` ${String(W.sleep % 60).padStart(2, "0")}m` : ""}`;
     // The workout habit is already the "of 7" figure above, so it isn't listed twice.
     document.getElementById("wk-habits").innerHTML = habits.filter(h => h.kind !== "weekly" && h.id !== "workout").slice(0, 8)
       .map(h => `<li><span>${esc(h.name || "Habit")}</span><span>${W.per[h.id]||0} of ${W.days}</span></li>`).join("");
-    document.getElementById("week").hidden = !(habits.length || W.focus || W.workouts || W.read);
+    document.getElementById("week").hidden = !(habits.length || W.focus || W.workouts || W.read || W.food || W.sleep != null);
   }
   Object.values(stores).forEach(s => s.subscribe(renderWeek));
 }

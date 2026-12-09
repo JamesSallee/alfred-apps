@@ -52,3 +52,14 @@ test("real burn: intake less the trend's change, unlogged days left out", () => 
   // No weigh-ins at the start of the window: nothing.
   assert.equal(B.realBurn({ series: B.trendSeries([{ date: "2026-12-04", kg: 80 }]), kcalOn: () => 2000, today, addDays }), null);
 });
+
+test("the Wardrobe nudge waits for the trend to move past the threshold", async () => {
+  const { trendSeries, remeasureNudge, trendLbOn } = await import("../js/body-core.js");
+  const rows = []; for (let i = 0; i < 60; i++) { const d = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10); rows.push({ date: d, kg: 90 - i * 0.05 }); }
+  const s = trendSeries(rows);
+  const moved = remeasureNudge({ series: s, lastMeasured: "2026-01-10", today: "2026-03-01" });
+  assert.ok(moved < -4, "down more than 4 lb");
+  assert.equal(remeasureNudge({ series: s, lastMeasured: "2026-02-25", today: "2026-03-01" }), null);
+  assert.equal(remeasureNudge({ series: s, lastMeasured: null, today: "2026-03-01" }), null);
+  assert.equal(trendLbOn(s, "2025-12-01"), null);
+});

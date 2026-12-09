@@ -66,3 +66,16 @@ export function watchBurn({ kcalOutOn, today, addDays, days = 21, minDays = 10 }
   if (out.length < minDays) return null;
   return { avg: Math.round(out.reduce((a, b) => a + b, 0) / out.length / 10) * 10, days: out.length };
 }
+
+/** The Wardrobe's "worth a fresh measure?": how far the trend has moved (lb, signed) since the last tape-measure
+ *  day, or null when it's under `thresholdLb` (default 4) or there's no trend on either day. */
+export function remeasureNudge({ series, lastMeasured, today, thresholdLb = 4 }) {
+  if (!lastMeasured) return null;
+  const then = trendOn(series, lastMeasured), now = trendOn(series, today);
+  if (then == null || now == null) return null;
+  const d = Math.round((toLb(now) - toLb(then)) * 10) / 10;
+  return Math.abs(d) >= thresholdLb ? d : null;
+}
+
+/** The scale's trend in lb on a day (for the Wardrobe's fit checks), or null before the first weigh-in. */
+export const trendLbOn = (series, date) => toLb(trendOn(series, date));
