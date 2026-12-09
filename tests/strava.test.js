@@ -6,6 +6,38 @@ import { deflateRawSync, gzipSync, crc32 } from "node:zlib";
 import * as S from "../js/strava-import.js";
 import * as F from "../js/fitness-core.js";
 import * as P from "../js/repeats-core.js";
+import { fitRecords } from "../js/fit.js";
+
+/** A tiny FIT file: a record definition, one point per 10 s (lat, lon, heart rate), one compressed-timestamp point,
+ *  and a definition and data for another message that the reader must skip. */
+function fitFile(pts, t0 = 1100000000) {
+  const recs = [];
+  const def = (local, global, fields) => {
+    const r = Buffer.alloc(6 + fields.length * 3);
+    r[0] = 0x40 | local; r[2] = 0; r.writeUInt16LE(global, 3); r[5] = fields.length;
+    fields.forEach(([num, size, type], i) => { r[6 + i * 3] = num; r[7 + i * 3] = size; r[8 + i * 3] = type; });
+    recs.push(r);
+  };
+  def(1, 18, [[253, 4, 0x86], [2, 4, 0x86]]); // a "session" message: skipped
+  const s = Buffer.alloc(9); s[0] = 1; s.writeUInt32LE(t0, 1); s.writeUInt32LE(99, 5); recs.push(s);
+  def(0, 20, [[253, 4, 0x86], [0, 4, 0x85], [1, 4, 0x85], [3, 1, 0x02]]);
+  pts.forEach(([lat, lon, hr], i) => {
+    const r = Buffer.alloc(14);
+    r[0] = 0; r.writeUInt32LE(t0 + i * 10, 1);
+    r.writeInt32LE(Math.round(lat / (180 / 2 ** 31)), 5); r.writeInt32LE(Math.round(lon / (180 / 2 ** 31)), 9); r[13] = hr;
+    recs.push(r);
+  });
+  // A compressed-timestamp record has no timestamp field, so define local 2 without one.
+  def(2, 20, [[0, 4, 0x85], [1, 4, 0x85], [3, 1, 0x02]]);
+  const last = t0 + (pts.length - 1) * 10 + 5;
+  const c = Buffer.alloc(10);
+  c[0] = 0x80 | (2 << 5) | (last & 0x1f);
+  c.writeInt32LE(0x7fffffff, 1); c.writeInt32LE(0x7fffffff, 5); c[9] = 150;
+  recs.push(c);
+  const data = Buffer.concat(recs), h = Buffer.alloc(14);
+  h[0] = 14; h[1] = 0x20; h.writeUInt32LE(data.length, 4); h.write(".FIT", 8);
+  return Buffer.concat([h, data, Buffer.alloc(2)]);
+}
 
 const CSV = [
   'Activity ID,Activity Date,Activity Name,Activity Type,Activity Description,Elapsed Time,Distance,Max Heart Rate,Filename,Moving Time,Distance,Average Heart Rate',
@@ -67,19 +99,48 @@ test("activities.csv: quotes, the second Distance column in metres, moving time,
   assert.equal(weights.hrAvg, undefined);
 });
 
-test("a GPX track becomes a fingerprint, never points; a FIT file is left for later", async () => {
-  const fp = await S.fingerprintOf("activities/1.gpx.gz", new Uint8Array(gzipSync(gpx(square()))));
+test("a GPX track becomes a fingerprint, never points", async () => {
+  const { fp } = await S.readTrack("activities/1.gpx.gz", new Uint8Array(gzipSync(gpx(square()))));
   assert.ok(fp && fp.cell && fp.dirs.length === 12 && fp.loop === true);
   assert.ok(!JSON.stringify(fp).match(/10\.|30\./), "no coordinates");
-  assert.equal(await S.fingerprintOf("a.fit", new Uint8Array([1, 2, 3])), null);
-  assert.equal(await S.fingerprintOf("a.gpx", new TextEncoder().encode(gpx([]))), false);
+  assert.equal((await S.readTrack("a.gpx", new TextEncoder().encode(gpx([])))).fp, false);
+  await assert.rejects(S.readTrack("a.fit", new Uint8Array([1, 2, 3])));
+});
+
+test("FIT: points, heart rate and a compressed timestamp; other messages skipped", async () => {
+  const pts = square().map(([la, lo], i) => [la, lo, 100 + (i % 3)]);
+  const recs = fitRecords(fitFile(pts));
+  assert.equal(recs.length, pts.length + 1);
+  assert.ok(Math.abs(recs[0].lat - 10) < 1e-6 && Math.abs(recs[0].lon + 30) < 1e-6);
+  assert.equal(recs[0].t, (1100000000 + 631065600) * 1000);
+  const tail = recs.at(-1);
+  assert.equal(tail.t, recs.at(-2).t + 5000, "compressed timestamp: 5 s after the last");
+  assert.equal(tail.lat, undefined);
+  assert.equal(tail.hr, 150);
+  const t = await S.readTrack("a.fit.gz", new Uint8Array(gzipSync(fitFile(pts))));
+  const { fp: gpsFp } = await S.readTrack("a.gpx", new TextEncoder().encode(gpx(square())));
+  assert.deepEqual(t.fp, gpsFp, "the same route whichever file it came in");
+  assert.equal(t.hrMax, 150);
+  assert.ok(t.hrHist["100"] > 300, "about 400 s at 100–104 bpm");
+  assert.throws(() => fitRecords(Buffer.from("not a fit file at all")), /Not a FIT/);
+});
+
+test("TCX and GPX heart rate comes in too", async () => {
+  const tcx = `<TrainingCenterDatabase><Activities><Activity><Lap><Track>${square().map(([la, lo], i) =>
+    `<Trackpoint><Time>2024-03-01T14:00:${String(i).padStart(2, "0")}Z</Time><Position><LatitudeDegrees>${la}</LatitudeDegrees><LongitudeDegrees>${lo}</LongitudeDegrees></Position><HeartRateBpm><Value>${120 + (i % 2)}</Value></HeartRateBpm></Trackpoint>`).join("")}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+  const t = await S.readTrack("x.tcx", new TextEncoder().encode(tcx));
+  assert.ok(t.fp?.cell);
+  assert.equal(t.hrMax, 121);
+  assert.ok(t.hrHist["120"] >= 40);
+  const g = `<gpx><trk><trkseg>${square().map(([la, lo], i) => `<trkpt lat="${la}" lon="${lo}"><time>2024-03-01T14:00:${String(i).padStart(2, "0")}Z</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>99</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>`).join("")}</trkseg></trk></gpx>`;
+  assert.equal((await S.readTrack("x.gpx", new TextEncoder().encode(g))).hrMax, 99);
 });
 
 test("the whole archive: zip in, rows by year out, merged with an earlier import", async () => {
   const blob = zip({
     "export_1/activities.csv": CSV,
     "export_1/activities/101.gpx.gz": gzipSync(gpx(square())),
-    "export_1/activities/102.fit.gz": gzipSync(Buffer.from([0, 1, 2])),
+    "export_1/activities/102.fit.gz": gzipSync(fitFile(square().map(([la, lo]) => [la + 1, lo, 140]))),
     "export_1/profile.csv": "x",
   });
   const steps = [];
@@ -88,9 +149,10 @@ test("the whole archive: zip in, rows by year out, merged with an earlier import
   assert.deepEqual(Object.keys(years).sort(), ["2024", "2025"]);
   assert.deepEqual(years["2024"].map((a) => a.id), ["99", "101", "102"]);
   assert.ok(years["2024"][1].fp?.cell, "the walk got its route");
-  assert.equal(years["2024"][2].fp, undefined, "FIT: totals only");
+  assert.ok(years["2024"][2].fp?.cell, "the FIT ride got its route");
+  assert.ok(years["2024"][2].hrHist, "and its heart rate, second by second");
   assert.ok(!years["2024"].some((a) => "file" in a));
-  assert.deepEqual(summary, { activities: 3, withHr: 2, routes: 1, fit: 1, span: ["2024", "2025"] });
+  assert.deepEqual(summary, { activities: 3, withHr: 2, routes: 2, unread: 0, span: ["2024", "2025"] });
   assert.ok(steps.length);
   await assert.rejects(S.importArchive(zip({ "a.txt": "hello" })), /activities\.csv/);
 });
@@ -110,6 +172,8 @@ test("Strava sessions count once: the same outing on Peloton or the watch wins",
   assert.equal(by["2025-06-02"][0].src, "strava");
   assert.equal(by["2025-06-03"][0].soft, true, "no heart rate: estimated");
   assert.equal(F.avgLoad(80, 30, 190), null, "under half of maximum doesn't count");
+  const hist = F.sessionsByDay({ strava: [{ id: "s4", start: "2025-06-04T08:00:00Z", kind: "cardio", minutes: 20, hrAvg: 150, hrHist: { 160: 600, 175: 600 } }], maxHr: 190, dayOf });
+  assert.equal(hist["2025-06-04"][0].load, 10 * 4 + 10 * 5, "second-by-second heart rate beats the average");
 });
 
 test("Repeats: a Strava walk joins the watch's, and a copy of a watch walk is dropped", () => {

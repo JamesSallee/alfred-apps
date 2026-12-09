@@ -1,9 +1,10 @@
 // Bringing a Strava archive into the Training Room, on James's own device. The archive is a zip with activities.csv
 // (one line per activity) and an activities/ folder of GPS files (.gpx, .tcx or .fit, often gzipped). Only the
-// totals, heart rate and a route fingerprint are kept (training `strava/<year>`), never the GPS points, and nothing
+// totals, heart rate (second by second, as 5-bpm bands) and a route fingerprint are kept (training `strava/<year>`), never the GPS points, and nothing
 // is sent anywhere but his own database. Pure functions plus a zip reader that slices the file rather than loading
 // it whole (archives can be large), so Node can test the sums (tests/strava.test.js).
-import { routeFingerprint, tcxPoints } from "../supabase/functions/google-health/shape.js";
+import { routeFingerprint, hrHistogram } from "../supabase/functions/google-health/shape.js";
+import { fitRecords } from "./fit.js";
 
 // ---------- a zip reader that reads a slice at a time ----------
 
@@ -110,25 +111,43 @@ export function activitiesFrom(csv) {
   return out;
 }
 
-// ---------- GPS files -> a fingerprint ----------
+// ---------- GPS files -> a fingerprint and heart rate ----------
 
-/** GPX trackpoints: [[lat, lon], ...]. */
-export function gpxPoints(xml) {
-  const out = [];
-  const re = /<trkpt\b[^>]*?\blat="(-?[\d.]+)"[^>]*?\blon="(-?[\d.]+)"|<trkpt\b[^>]*?\blon="(-?[\d.]+)"[^>]*?\blat="(-?[\d.]+)"/g;
+/** Trackpoints from a GPX or TCX file: [{ lat?, lon?, time?, hr? }]. Plain text matching, one point at a time. */
+export function trackPoints(xml, tcx = false) {
+  const out = [], text = String(xml || "");
+  const re = tcx ? /<Trackpoint\b[\s\S]*?<\/Trackpoint>/g : /<trkpt\b[\s\S]*?(?:<\/trkpt>|\/>)/g;
+  const grab = (blk, r) => { const m = r.exec(blk); return m ? m[1] : null; };
   let m;
-  while ((m = re.exec(String(xml || "")))) out.push(m[1] != null ? [Number(m[1]), Number(m[2])] : [Number(m[4]), Number(m[3])]);
+  while ((m = re.exec(text))) {
+    const blk = m[0], pt = {};
+    const lat = tcx ? grab(blk, /<LatitudeDegrees>(-?[\d.]+)</) : grab(blk, /\blat="(-?[\d.]+)"/);
+    const lon = tcx ? grab(blk, /<LongitudeDegrees>(-?[\d.]+)</) : grab(blk, /\blon="(-?[\d.]+)"/);
+    if (lat != null && lon != null) { pt.lat = Number(lat); pt.lon = Number(lon); }
+    const time = grab(blk, tcx ? /<Time>([^<]+)</ : /<time>([^<]+)</);
+    if (time) pt.time = time;
+    const hr = tcx ? grab(blk, /<HeartRateBpm>\s*<Value>(\d+)</) : grab(blk, /<(?:\w+:)?hr>(\d+)</);
+    if (hr) pt.hr = Number(hr);
+    out.push(pt);
+  }
   return out;
 }
 
-/** A GPS file's fingerprint (never its points), or false when it has no track, or null for a format not read here. */
-export async function fingerprintOf(name, bytes) {
+/** GPX trackpoints: [[lat, lon], ...]. */
+export const gpxPoints = (xml) => trackPoints(xml).filter((p) => p.lat != null).map((p) => [p.lat, p.lon]);
+
+/** A GPS file -> { fp, hrHist?, hrMax? }: `fp` the route's fingerprint (never its points), or false when the file
+ *  has no track. `hrHist` seconds per 5-bpm band, as the watch's sessions carry. */
+export async function readTrack(name, bytes) {
   let b = bytes, n = name.toLowerCase();
   if (n.endsWith(".gz")) { b = await gunzip(b); n = n.slice(0, -3); }
-  if (n.endsWith(".fit")) return null; // FIT is binary: left for now, the totals still come in
-  const text = new TextDecoder().decode(b);
-  const pts = n.endsWith(".tcx") ? tcxPoints(text) : gpxPoints(text);
-  return routeFingerprint(pts) || false;
+  let pts;
+  if (n.endsWith(".fit")) pts = fitRecords(b).map((r) => ({ lat: r.lat, lon: r.lon, time: r.t, hr: r.hr }));
+  else pts = trackPoints(new TextDecoder().decode(b), n.endsWith(".tcx"));
+  const out = { fp: routeFingerprint(pts.filter((p) => p.lat != null).map((p) => [p.lat, p.lon])) || false };
+  const hr = hrHistogram(pts.filter((p) => p.hr && p.time != null).map((p) => ({ time: typeof p.time === "number" ? new Date(p.time).toISOString() : p.time, beatsPerMinute: p.hr })));
+  if (hr) { out.hrHist = hr.hist; out.hrMax = hr.max; }
+  return out;
 }
 
 /** Group activities into `strava/<year>` rows, merged with what was there (the newer import wins per id). */
@@ -150,19 +169,19 @@ export async function importArchive(file, { existing = {}, onStep = () => {} } =
   if (!csvEntry) throw new Error("No activities.csv in that zip. Is it the Strava archive?");
   const acts = activitiesFrom(new TextDecoder().decode(await files.get(csvEntry).read()));
   const prefix = csvEntry.slice(0, csvEntry.length - "activities.csv".length);
-  let routes = 0, fit = 0, done = 0;
+  let routes = 0, unread = 0, done = 0;
   for (const a of acts) {
     const name = a.file ? prefix + a.file : "", f = name && files.get(name);
     delete a.file;
     if (++done % 25 === 0) onStep(`Reading routes: ${done} of ${acts.length}…`);
-    if (!f || !a.distanceM) continue;
+    if (!f) continue;
     try {
-      const fp = await fingerprintOf(name, await f.read());
-      if (fp === null) fit++;
-      else { a.fp = fp; if (fp) routes++; }
-    } catch { /* a damaged file: keep the totals */ }
+      const t = await readTrack(name, await f.read());
+      if (a.distanceM) { a.fp = t.fp; if (t.fp) routes++; }
+      if (t.hrHist) { a.hrHist = t.hrHist; if (!a.hrMax || t.hrMax > a.hrMax) a.hrMax = t.hrMax; }
+    } catch { unread++; /* a damaged file: keep the totals */ }
   }
   const years = byYear(acts, existing);
   const span = acts.length ? [acts.reduce((m, a) => (a.start < m ? a.start : m), acts[0].start).slice(0, 4), acts.reduce((m, a) => (a.start > m ? a.start : m), acts[0].start).slice(0, 4)] : null;
-  return { years, summary: { activities: acts.length, withHr: acts.filter((a) => a.hrAvg).length, routes, fit, span } };
+  return { years, summary: { activities: acts.length, withHr: acts.filter((a) => a.hrAvg || a.hrHist).length, routes, unread, span } };
 }
