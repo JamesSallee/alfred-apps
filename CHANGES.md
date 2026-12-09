@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #PRNUM · Freshness and effort in the Training Room (Strava, part 1 of 3)
+## 2026-12-09 · PR #131 · Freshness and effort in the Training Room (Strava, part 1 of 3)
 - For Alfred: read `training` `fitness/<today>` when placing the week's workouts. `state` is fresh, building, rest
   (Rest earned) or easing (Easing back): after Rest earned, put yoga, a walk or an easy ride on the next day or two
   instead of the hardest class; Fresh is a good day for the main strength session; Easing back means shorter
