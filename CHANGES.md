@@ -18,6 +18,16 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #114 · Food log in the Training Room (Today and Food tabs)
+- For Alfred: James logs food in the Training Room now (replacing MyFitnessPal). Read `training` `food/<date>` and
+  `settings.food.targets` (dated: use the entry in force on each day) for the Sunday plan's food line (days near the
+  calorie target, of the days logged; say when they're mostly "≈" estimates), for "what's for dinner" (Larder recipes
+  whose `recipe-macros/<id>` portion fits what's left) and when he says he's low on energy. Write a meal only when he
+  asks you to in the chat; change targets only when he says so, by adding an entry from today. An unlogged day is
+  unknown, not a miss. Keep food out of the morning note.
+- Data: `training` gains `food/*`, `food-usual/*`, `foods/*`, `recipe-macros/*` and `settings.food`; `larder-ai` gains
+  `f_*` actions and the `USDA_API_KEY` secret (see DATA.md).
+
 ## 2026-12-08 · PR #111 · Manuals shared through the Study
 - For Alfred: a car's manual is now added once and reaches every signed-in device in the household; `manual-file/<car>`
   in `garage` says which cars have one. Nothing to do and nothing to write; you still can't read the PDF.
