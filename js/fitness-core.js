@@ -29,6 +29,21 @@ export function zonesFromHist(hist, maxHr) {
 /** Minutes in zones 1..5 -> a load figure. */
 export const edwards = (z) => Math.round((z || []).slice(0, 5).reduce((a, m, i) => a + (Number(m) || 0) * (i + 1), 0));
 
+const DUP_MS = 15 * 60 * 1000;
+
+/** Activities from the imported Strava archive (training strava/<year>), from `fromYear` on. */
+export const stravaActivities = (store, fromYear = "0000") =>
+  store.list("strava/").filter((r) => r.key.slice(7) >= fromYear).flatMap((r) => r.value?.activities || []);
+
+/** Only an average heart rate (the Strava archive): every minute counted in that average's zone. Null below zone 1. */
+export function avgLoad(hrAvg, minutes, maxHr) {
+  if (!hrAvg || !maxHr || !minutes) return null;
+  const pct = hrAvg / maxHr;
+  let i = -1;
+  EDGES.forEach((e, k) => { if (pct >= e) i = k; });
+  return i < 0 ? null : Math.round(minutes * (i + 1));
+}
+
 export const estimate = (minutes, kind) => Math.round((Number(minutes) || 0) * (PER_MIN[kind] ?? PER_MIN.other));
 
 /** The maximum heart rate to use: James's own, else the highest seen in the last 180 days (or null). */
@@ -40,8 +55,10 @@ export function maxHrOf({ settings, seen }) {
 
 /** Every session on every day, each counted once, with its load.
  *  peloton: [{ id, start, kind, minutes, title, hr: { zones? } }], watch: [{ day, workouts }] (body rows),
+ *  strava: [{ id, start, kind, minutes, name, hrAvg?, distanceM? }] (from `strava/<year>`, the old archive): one is
+ *  dropped when a Peloton or watch session started within 15 minutes of it (Peloton posts its rides to Strava).
  *  dayOf: iso -> "YYYY-MM-DD". Returns { "<day>": [{ id, name, kind, minutes, load, soft, src }] }. */
-export function sessionsByDay({ peloton, watch, maxHr, dayOf }) {
+export function sessionsByDay({ peloton, watch, strava, maxHr, dayOf }) {
   const out = {};
   const add = (d, s) => (out[d] ||= []).push(s);
   const pel = new Map((peloton || []).filter((p) => p?.start).map((p) => [p.id, p]));
@@ -69,6 +86,18 @@ export function sessionsByDay({ peloton, watch, maxHr, dayOf }) {
     const has = Array.isArray(z) && z.some((m) => m > 0);
     add(dayOf(p.start), { id: p.id, name: p.title, kind: p.kind || "other", minutes: p.minutes, start: p.start,
       load: has ? edwards(z) : estimate(p.minutes, p.kind), soft: !has, src: has ? "peloton" : "estimate" });
+  }
+  const near = (iso) => {
+    const t = Date.parse(iso);
+    return (out[dayOf(iso)] || []).some((x) => Math.abs(Date.parse(x.start) - t) <= DUP_MS);
+  };
+  for (const a of strava || []) {
+    if (!a?.start || near(a.start)) continue;
+    const kind = a.kind || "other";
+    const load = avgLoad(a.hrAvg, a.minutes, maxHr);
+    add(dayOf(a.start), { id: `strava-${a.id}`, name: a.name, kind, minutes: a.minutes, start: a.start,
+      load: load ?? estimate(a.minutes, kind), soft: load == null, src: load == null ? "estimate" : "strava",
+      ...(a.distanceM ? { distanceM: a.distanceM } : {}) });
   }
   for (const list of Object.values(out)) list.sort((a, b) => String(a.start).localeCompare(String(b.start)));
   return out;
