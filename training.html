@@ -153,6 +153,11 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 /* Today and Food */
 .stack{display:flex;flex-direction:column;gap:16px}
 #alfred:empty{display:none}
+.wchart{display:block;width:100%;height:auto}
+.wchart .grid{stroke:var(--line);stroke-width:1}
+.wchart .axis{font-size:12px;fill:var(--muted)}
+.wchart .wdot{fill:var(--t-light);opacity:.75}
+.wline{margin:0;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
 .soon{border-style:dashed}
 .fbig{font-family:var(--display);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
 .fbig small{font-family:var(--body);font-size:14px;color:var(--muted)}
@@ -244,8 +249,9 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     </section>
     <div id="alfred"></div>
     <section class="card" id="today-train"></section>
-    <section class="card soon"><div class="head"><h2>Sleep, calories out and weight</h2></div>
-      <p class="muted">Arriving with the watch and the Withings scale, on this page.</p></section>
+    <section class="card" id="today-weight" aria-label="Weight"></section>
+    <section class="card soon"><div class="head"><h2>Sleep and calories out</h2></div>
+      <p class="muted">Arriving with the watch, on this page.</p></section>
     </div>
   </div>
   <section id="tab-food" class="card" hidden></section>
@@ -264,6 +270,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { KIND, isSpin, linkWorkoutsToLedger } from "./js/rooms.js";
 import { ring } from "./js/fx-motion.js";
 import { foodRoom } from "./js/food-room.js";
+import { bodyRoom } from "./js/body-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -722,6 +729,7 @@ document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click
 
 const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
   workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
+const body = bodyRoom({ store, $ });
 
 $("kitBtn").addEventListener("click", () => {
   const k = kit();
@@ -767,7 +775,7 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); });
 food.fromHash();

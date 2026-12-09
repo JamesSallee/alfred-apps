@@ -37,7 +37,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `shutdown` | Sunday Shutdown (room retired) | Alfred (`plans/*`); history only otherwise | read; write `plans/<Monday>` after booking meetings |
 | `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
-| `training` | Training Room | the room; `peloton` function | read; log a meal or change food targets only when James asks |
+| `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
 | `todo` | Errand Book | the room; Alfred; `alfred-gtasks` | read and write (source of truth for to-dos) |
 | `podcast` | Recording Booth | the room | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
@@ -130,9 +130,12 @@ Receipt prices are read but not stored (pending James).
 | `food-usual/<id>` | `{ name, kcal, protein, carbs, fat, source, ref, soft, unit, qty, items?, uses, lastAt }` | The usual list (one tap to log). `items` makes it a combo (several foods logged together). `id` is the normalised name. |
 | `foods/<barcode>` | `{ name, servingLabel, perServing: { kcal, protein, carbs, fat }, source: "label", ref, at }` | Products Open Food Facts didn't know, read once from a label photo. |
 | `recipe-macros/<larder recipe id>` | `{ title, kcal, protein, carbs, fat, servings, soft, estimated, at }` | One portion of a Larder cookbook recipe, worked out on request (USDA per ingredient; `estimated` = ingredients USDA didn't know). Kept here because the Larder is shared. |
+| `weight/<date>` | `{ kg, fatPct?, muscleKg?, at, source: "withings" }` | The day's first weigh-in from the Withings scale (New York date; a later one the same day is ignored). Written by the `withings` function. No row = no weigh-in, not a miss. The page shows lb and a smoothed trend (`js/body-core.js`). |
+| `health-sync/last` | `{ withings: { ran_at, added, lastupdate, connectedAt, error } }` | The scale's status line. (The watch will add its own part.) The Withings token is in the vault, never here. |
 
 **Alfred:** read before placing workouts: which happened and the strength/cardio/yoga balance (4/2/1). Mention any muscle region under 15%.
 Food (`food/*`, `settings.food`): read for the Sunday plan line (days near the calorie target, of the days logged; say when they're mostly estimates), for "what's for dinner" (Larder recipes that fit what's left, using `recipe-macros/*`) and when James says he's low on energy (last three to five days). Never write `food/*` unless James asks you to log a meal in the chat; change `settings.food.targets` only when he says so, by adding an entry with today's `since` (never edit old ones). Never comment on a single day, never treat an unlogged day as a miss, and keep food out of the morning note.
+Weight (`weight/*`): use the trend, never one weigh-in (weekly change in the Sunday plan's line; muscle mass beside it where present). The page's real burn is display only: never change targets because of it. Never write `weight/*`.
 
 ### `todo`: the Errand Book
 Source of truth for personal to-dos.
