@@ -25,8 +25,11 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 ## Open
 
 ### A private journal in the Writing Desk (replaces Day One)
-- Status: idea (asked for by James, 9 Dec 2026; reworks a 10 Nov design that was shelved). James has settled the
-  must-decide questions (recovery key, own `journal` app, import); the rest can be decided during the build.
+- Status: building (approved by James, 9 Dec 2026), in three PRs: 1 the core (PR #124), 2 photos and the import,
+  3 Download and Print this year. The brief moves to Done with PR 3.
+- Answers (James, 9 Dec 2026): place is typed, with recent places as one-tap chips (no location lookup); no mood;
+  idle lock after 5 minutes (changeable in the Journal's settings); the name is "the Journal"; the printed year uses
+  the browser's own Save as PDF.
 - Why: James wants to stop paying for a separate journal app and keep his journal with his writing. What he values
   in the app he uses now, in his words: prompts only when he asks for them, photos, the day's context filled in for
   him (weather, place, calendar), and the same journal on every device. It must stay as private as a diary: nobody
@@ -110,15 +113,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   mood or effort. He may read `shared/*` when James has shared an entry, and the Ledger `journal` tick as before.
   He doesn't nudge James to write. Importing from the old app happens on James's device; it never passes through
   Alfred.
-- Open questions:
-  - Place: the browser's location turned into a town name (which service; it sends coordinates out), a place he
-    types, or none?
-  - Mood: wanted at all? It was in the old design; he didn't mention it.
-  - Idle lock: how many minutes (suggest 5)?
-  - Name: "the Journal", or something in Alfred's style?
-  - Renewal of the old app (due 11 Dec 2026) is James's call and separate from this build. Its own help pages say
-    entries and photos are kept and viewable if the subscription lapses, so turning off auto-renew loses nothing
-    already written.
+- Not part of the build: the old app's renewal (due 11 Dec 2026) is James's call. Its help pages say entries and
+  photos stay viewable if the subscription lapses, so turning off auto-renew loses nothing already written.
 
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)

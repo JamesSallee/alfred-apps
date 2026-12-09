@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #124 · The Journal (part 1 of 3)
+- For Alfred: James's journal now lives in the Writing Desk, in its own private app `journal`. It is closed to you:
+  `entries/*` and `keys` are encrypted on his phone, so never read, copy, summarise or try to open them, never ask
+  for or keep his passphrase or recovery code, and don't treat how often he writes as a sign of anything. You may
+  read `shared/<id>` (an entry he chose to share: date and words) and the Ledger's `journal` tick, which an entry
+  now sets for its day. Don't nudge him to write. Photos, the import from his old journal app and the printed year
+  come in the next two PRs.
+- Data: new app `journal` (`entries/*`, `keys`, `shared/*`, `ticked/*`, `settings`); added to `DATA_APPS`; see DATA.md.
+
 ## 2026-12-09 · PR #121 · Goal pace and month by month
 - For Alfred: `training` `month/<YYYY-MM>` now holds each finished month in figures (food, calories out, sleep,
   weight and muscle change, workouts by type). Use it for longer plans and month-on-month comparisons instead of

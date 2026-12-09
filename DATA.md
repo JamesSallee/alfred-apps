@@ -37,6 +37,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `shutdown` | Sunday Shutdown (room retired) | Alfred (`plans/*`); history only otherwise | read; write `plans/<Monday>` after booking meetings |
 | `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
+| `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
 | `todo` | Errand Book | the room; Alfred; `alfred-gtasks` | read and write (source of truth for to-dos) |
 | `podcast` | Recording Booth | the room | read |
@@ -246,6 +247,32 @@ days, knitwear, blazers, jackets and suits 4, trousers and jeans 3; shoes, belts
 repeat. A top-and-trousers pairing waits 14 days. About once a week one piece unseen for 30 days is brought back.
 
 **Alfred:** check occasions when an event or trip is coming; nudge packing and tailoring pick-ups.
+
+### `journal`: the Journal (inside the Writing Desk, `desk.html#journal`)
+
+James's diary, encrypted in the browser before anything is saved (`js/journal-core.js`, `js/journal.js`). A random
+journal key encrypts each entry (AES-GCM, fresh IV per save); that key is stored only wrapped by the passphrase
+(PBKDF2-SHA-256, 600,000 rounds) and by the printed recovery code. Neither the passphrase, the code nor the key is
+ever stored, synced or sent. Its own app (not keys under `desk`), so the Desk's Notion mirror and Alfred's Sunday
+read of the Desk never touch it. Private, not in `SHARED_APPS`; in `DATA_APPS`, so backups carry the ciphertext.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `entries/<id>` | `{ date, updated, v, iv, ct }` | One entry (several a day allowed; a one-line day is an entry too). `ct` is AES-GCM ciphertext (base64) of `{ text, tags, place, prompt, weather: { temp, sky }, day: { events: [{ time, title }], ticks }, oneLine, shared, sharedAt, created }`, bound to the id and date. Only `date` and `updated` are readable. |
+| `keys` | `{ v, kdf, wrapped: { salt, iterations, iv, ct }, recovery: { salt, iterations, iv, ct } }` | The journal key, wrapped twice: by the passphrase and by the recovery code. No passphrase, no hash of it. A new code replaces `recovery`; a new passphrase replaces `wrapped`. |
+| `shared/<id>` | `{ date, text, sharedAt }` | A readable copy of an entry James chose to share (off by default). Kept in step while he edits it; unsharing or deleting the entry deletes it. Never photos. |
+| `ticked/<date>` | `{ day, at }` | Marks that an entry ticked the Ledger's `journal` habit for that day, so an untick sticks. |
+| `settings` | `{ lockMinutes }` | Minutes untouched before it locks (default 5). Nothing personal. |
+
+The day's strip inside each entry is filled on the device from `alfred` `calendar/<date>` (James's own events only;
+Alfred's ◆ blocks are left out, and the work calendar is never in `calendar/*`), the Ledger's ticks that day, and
+Open-Meteo's current weather for the Wardrobe's town. Prompts come from `JOURNAL_PROMPTS` in `js/whimsy-data.js`
+and are never sent anywhere. Search, On this day and the month calendar run on decrypted entries in memory only.
+
+**Alfred:** the journal is closed to him. `entries/*` and `keys` are ciphertext: never read, copy, summarise or try
+to open them, never ask for or keep the passphrase or the recovery code, and don't count entries as a signal of mood
+or effort. He may read `shared/*` when James has shared an entry, and the Ledger's `journal` tick as before. He
+doesn't nudge James to write.
 
 ### `study`: Alfred's Study
 
