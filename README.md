@@ -250,7 +250,9 @@ Peloton classes come in on their own; you only confirm the weights.
   `body/<date>`: last night's sleep with its stages, calories out, active calories, steps, resting heart rate, HRV
   and workouts. It pulls six times a day (`supabase/google-health.sql`), re-reading the last three days. Today shows
   last night and calories out, plus **Seven days** (food in, out, sleep and workouts side by side); the **Sleep** tab
-  shows fourteen nights and the week's average. Watch workouts that aren't a Peloton class appear in Log marked
+  shows fourteen nights, the week's average, and quiet 14-day lines for resting heart rate and HRV (no colours, no
+  score). The Weight card adds **Watch vs scale**: the watch's average calories out over the same three weeks as the
+  real burn, beside it. Watch workouts that aren't a Peloton class appear in Log marked
   "watch"; one that is the same class (starting within 15 minutes) is matched to it and not shown twice. Calories
   out never change the food target.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and

@@ -18,6 +18,7 @@ export function bodyRoom({ store, $ }) {
   let range = (() => { try { return localStorage.getItem("alfred:training:wrange") || "60"; } catch { return "60"; } })();
 
   const weights = () => store.list("weight/").map((x) => ({ date: x.key.slice(7), ...x.value }));
+  const kcalOutOn = (d) => store.get(`body/${d}`)?.kcalOut ?? null;
   const kcalOn = (d) => { const es = store.get(`food/${d}`)?.entries || []; return es.length ? dayTotals(es).kcal : null; };
 
   async function call(a) {
@@ -81,6 +82,7 @@ export function bodyRoom({ store, $ }) {
     const muscleThen = musc.filter((r) => r.date <= addDays(t, -14)).at(-1);
     const muscleNow = musc.at(-1);
     const burn = B.realBurn({ series, kcalOn, today: t, addDays });
+    const watch = B.watchBurn({ kcalOutOn, today: t, addDays });
     el.innerHTML = `<div class="head"><h2>Weight</h2><span class="muted">trend</span></div>
       <div class="fbig">${lb(trendNow)}</div>
       <p class="muted">Last weigh-in ${lb(last.kg)}, ${esc(when(last.at || last.date))}${change ? `. The trend is ${esc(change)}.` : "."}</p>
@@ -91,6 +93,9 @@ export function bodyRoom({ store, $ }) {
         return r < 0.3 ? "level over two weeks" : `${d < 0 ? "down" : "up"} ${r} lb over two weeks`; })()}` : ""}${muscleNow.fatPct ? ` · <span class="label">Body fat</span> ${muscleNow.fatPct}%` : ""}</p>` : ""}
       <p class="wline">${burn?.burn ? `<span class="label">Real burn</span> about ${n0(burn.burn)} kcal a day <span class="muted">(from ${burn.logged} logged days and the trend over the last three weeks)</span>`
         : `<span class="label">Real burn</span> <span class="muted">${burn ? `appears once 10 of the last ${burn.days} days have food logged (${burn.logged} so far).` : "appears after three weeks of weigh-ins and food."}</span>`}</p>
+      ${watch ? `<p class="wline"><span class="label">Watch vs scale</span> ${burn?.burn
+        ? `The watch says ${n0(watch.avg)} a day; your weight trend says ${n0(burn.burn)}.${Math.abs(watch.avg - burn.burn) >= 150 ? ` <span class="muted">${watch.avg > burn.burn ? "Watches often count high; the trend is the one to trust." : "The trend is the one to trust."}</span>` : ` <span class="muted">Close enough to agree.</span>`}`
+        : `The watch says ${n0(watch.avg)} a day <span class="muted">(the trend's figure appears beside it once the real burn does)</span>`}</p>` : ""}
       <div class="row"><span class="muted">${st.ran_at ? `Withings checked ${esc(when(st.ran_at))}.` : ""}</span><button class="btn quiet" type="button" data-w="pull">Check now</button></div>${status}`;
   }
 

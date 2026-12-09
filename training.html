@@ -178,6 +178,13 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .w7 thead th{font-size:11.5px;color:var(--muted);font-weight:600;border-top:0}
 .w7 tbody th{text-align:left;font-weight:600}
 .w7 small{color:var(--muted)}
+.vitals{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
+.vrow{display:grid;grid-template-columns:104px 64px minmax(0,1fr);gap:4px 10px;align-items:center}
+.vrow .muted{grid-column:2/-1}
+.vnum{font-variant-numeric:tabular-nums}
+.vspark{width:100%;height:28px}
+.vspark polyline{fill:none;stroke:var(--green);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.vspark circle{fill:var(--green)}
 .fbig{font-family:var(--display);font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
 .fbig small{font-family:var(--body);font-size:14px;color:var(--muted)}
 .fbars{display:flex;flex-direction:column;gap:6px}

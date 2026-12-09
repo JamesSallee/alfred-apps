@@ -48,3 +48,13 @@ export function watchOnly(list) {
   return list.flatMap((r) => (r.value?.workouts || []).filter((w) => !w.peloton).map((w) => ({ ...w, date: r.key.slice(5) })))
     .sort((a, b) => String(b.start).localeCompare(String(a.start)));
 }
+
+/** A quiet series for the Sleep tab: the last `n` days of one `body/*` field, oldest first, nulls kept as gaps.
+ *  { points: [{ date, v }], last, avg } or null when there are fewer than 3 readings. */
+export function series(get, today, n, addDays, field) {
+  const points = [];
+  for (let i = n - 1; i >= 0; i--) { const date = addDays(today, -i); const v = get(`body/${date}`)?.[field]; points.push({ date, v: v > 0 ? v : null }); }
+  const vals = points.filter((p) => p.v != null).map((p) => p.v);
+  if (vals.length < 3) return null;
+  return { points, last: vals.at(-1), avg: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) };
+}

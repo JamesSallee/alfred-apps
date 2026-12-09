@@ -77,3 +77,23 @@ test("seven days count a Peloton class once, even when the watch caught it too",
   assert.deepEqual(week.at(-1), { date: "2026-03-04", kcalIn: null, kcalOut: 2500, asleepMin: 400, workouts: 2 });
   assert.deepEqual(watchOnly([{ key: "body/2026-03-04", value: rows["body/2026-03-04"] }]).map((w) => w.id), ["b"]);
 });
+
+import { watchBurn } from "../js/body-core.js";
+import { series } from "../js/sleep-core.js";
+
+test("the watch's burn averages full days only, and waits for ten of them", () => {
+  const out = { "2026-03-10": 2600, "2026-03-09": 2400 };
+  for (let i = 3; i <= 12; i++) out[addDays("2026-03-11", -i)] = 2500;
+  const w = watchBurn({ kcalOutOn: (d) => out[d] ?? null, today: "2026-03-11", addDays });
+  assert.deepEqual(w, { avg: 2500, days: 12 });
+  assert.equal(watchBurn({ kcalOutOn: () => null, today: "2026-03-11", addDays }), null);
+});
+
+test("heart lines keep gaps and need three readings", () => {
+  const rows = { "body/2026-03-01": { restingHr: 55 }, "body/2026-03-03": { restingHr: 53 }, "body/2026-03-04": { restingHr: 54 } };
+  const s = series((k) => rows[k], "2026-03-04", 4, addDays, "restingHr");
+  assert.deepEqual(s.points.map((p) => p.v), [55, null, 53, 54]);
+  assert.equal(s.last, 54);
+  assert.equal(s.avg, 54);
+  assert.equal(series((k) => rows[k], "2026-03-04", 4, addDays, "hrv"), null);
+});

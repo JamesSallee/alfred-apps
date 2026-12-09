@@ -98,6 +98,28 @@ export function sleepRoom({ store, $, workoutsOn }) {
       </tbody></table>`;
   }
 
+  // ---------- Sleep tab: resting heart rate and HRV, quietly ----------
+  /** One small line per measure: no colours, no score, no "good" or "bad". */
+  function spark(s, unit, label) {
+    if (!s) return "";
+    const vals = s.points.filter((p) => p.v != null).map((p) => p.v);
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(1, hi - lo);
+    const W = 140, H = 28, step = W / (s.points.length - 1);
+    const segs = []; let cur = [];
+    s.points.forEach((p, i) => { if (p.v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${(i * step).toFixed(1)},${(H - 3 - ((p.v - lo) / span) * (H - 6)).toFixed(1)}`); });
+    if (cur.length) segs.push(cur);
+    return `<div class="vrow"><span class="label">${label}</span><span class="vnum">${s.last} ${unit}</span>
+      <svg class="vspark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}, fourteen days, ${lo} to ${hi} ${unit}">${segs.map((g) => g.length > 1
+        ? `<polyline points="${g.join(" ")}"/>` : `<circle cx="${g[0].split(",")[0]}" cy="${g[0].split(",")[1]}" r="1.8"/>`).join("")}</svg>
+      <span class="muted">14-day average ${s.avg}</span></div>`;
+  }
+  function vitals() {
+    const t = today(), get = (k) => store.get(k);
+    const rhr = S.series(get, t, 14, addDays, "restingHr"), hrv = S.series(get, t, 14, addDays, "hrv");
+    if (!rhr && !hrv) return "";
+    return `<div class="vitals">${spark(rhr, "bpm", "Resting heart")}${spark(hrv, "ms", "HRV")}</div>`;
+  }
+
   // ---------- Sleep tab ----------
   function strip(list) {
     const max = Math.max(540, ...list.map((x) => x.night?.asleepMin || 0));
@@ -135,6 +157,7 @@ export function sleepRoom({ store, $, workoutsOn }) {
       ${thisWk ? `<p class="wline"><span class="label">Last 7 nights</span> ${S.hm(thisWk.asleepMin)} a night <span class="muted">(${thisWk.nights} ${thisWk.nights === 1 ? "night" : "nights"} from the watch${
         diff != null && Math.abs(diff) >= 10 ? `; ${S.hm(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than the week before` : diff != null ? "; about the same as the week before" : ""})</span></p>` : ""}
       ${thisWk?.stages ? `<p class="wline muted">On average ${STAGES.filter(([k]) => k !== "awake").map(([k, l]) => `${k === "rem" ? l : l.toLowerCase()} ${S.hm(thisWk.stages[k])}`).join(", ")}.</p>` : ""}
+      ${vitals()}
       <p class="muted">The watch starts the night when you fall asleep, not when you get into bed, so it never ticks "In bed by 11".</p>
       <ul class="list">${list.slice().reverse().filter((x) => x.night).map((x) => `<li><span class="txt"><span class="ttl">${esc(dlong(x.date))}</span>
         <span class="muted">${esc(clock(x.night.start))} to ${esc(clock(x.night.end))}${x.night.awakeMin ? ` · ${S.hm(x.night.awakeMin)} awake` : ""}</span></span>
