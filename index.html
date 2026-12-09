@@ -132,6 +132,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
     <h2 id="weekh">This week</h2>
     <div class="stats">
       <div class="stat"><span class="big"><span id="wk-workouts">0</span><span class="of"> of 7</span></span><span class="sm">workouts</span></div>
+      <div class="stat" id="wk-fresh-s" hidden><span class="big" id="wk-fresh"></span><span class="sm" id="wk-effort">today</span></div>
       <div class="stat"><span class="big" id="wk-read">0</span><span class="sm">pieces read</span></div>
       <div class="stat"><span class="big" id="wk-writing">0</span><span class="sm">writing minutes</span></div>
       <div class="stat"><span class="big" id="wk-focus">0</span><span class="sm">focus minutes</span></div>
@@ -268,6 +269,9 @@ document.getElementById("rooms").addEventListener("click", (e) => {
     // Food and sleep from the Training Room: shown only once there's something to show; a blank day is never a miss.
     document.getElementById("wk-food-s").hidden = !W.food;
     if (W.food) { document.getElementById("wk-food").textContent = W.food.near; document.getElementById("wk-food-of").textContent = ` of ${W.food.logged}`; }
+    // Freshness from the Training Room: the day's word, and the week's effort in plain words. Hidden while it learns.
+    document.getElementById("wk-fresh-s").hidden = !W.fresh;
+    if (W.fresh) { document.getElementById("wk-fresh").textContent = W.fresh.word; document.getElementById("wk-effort").textContent = W.fresh.effort ? `effort: ${W.fresh.effort}` : "today"; }
     document.getElementById("wk-sleep-s").hidden = W.sleep == null;
     if (W.sleep != null) document.getElementById("wk-sleep").textContent = `${Math.floor(W.sleep / 60)}h${W.sleep % 60 ? ` ${String(W.sleep % 60).padStart(2, "0")}m` : ""}`;
     // The workout habit is already the "of 7" figure above, so it isn't listed twice.
