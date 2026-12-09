@@ -437,6 +437,7 @@ import { mirrorSoon } from "./js/rooms.js";
 import { moves } from "./js/whimsy.js";
 import { ymd, today, addDays, daysBetween } from "./js/dates.js";
 import { varietyBrief } from "./js/wardrobe-variety.js";
+import { trendSeries, remeasureNudge, trendLbOn } from "./js/body-core.js";
 
 // Private to its owner: "wardrobe" is not one of sync.js's shared apps.
 const store = openStore("wardrobe");
@@ -1293,13 +1294,23 @@ function careDue() {
   }
   return out;
 }
+// The Withings scale, read from the Training Room (James's own, never written here): its smoothed trend stands in
+// for a hand-typed weight once there are weigh-ins. Measurements are still taken by hand.
+const training = openStore("training");
+const scaleSeries = () => trendSeries(training.list("weight/").map(({ key, value }) => ({ date: key.slice(7), ...value })));
+/** The weight to use now: the scale's trend when there is one, else the last weight typed into the measurements. */
+function weightNow() {
+  return trendLbOn(scaleSeries(), today()) ?? measures().find((m) => m.weight)?.weight ?? null;
+}
 // A piece is due a fit check once you're 10 lb lighter than when it was last checked (or catalogued).
 function weightOn(day) {
+  const fromScale = trendLbOn(scaleSeries(), day);
+  if (fromScale != null) return fromScale;
   const ms = measures().filter((m) => m.weight);
   return (ms.find((m) => m.date <= day) || ms.at(-1))?.weight ?? null;
 }
 function fitDue() {
-  const now = measures().find((m) => m.weight)?.weight;
+  const now = weightNow();
   if (!now) return [];
   return pieces().filter(wearable).filter((p) => {
     const base = p.fitCheck?.weight ?? weightOn(p.created_day || today());
@@ -1312,6 +1323,13 @@ function noteItems() {
   const every = settings().remeasureDays || 30;
   if (!last) out.push({ html: `No measurements yet. Five minutes with a tape measure and the rest falls into place.`, go: "fit", act: "Measure" });
   else if (daysBetween(last.date, t) >= every) out.push({ html: `It's been ${daysBetween(last.date, t)} days since you measured.`, go: "fit", act: "Measure" });
+  else {
+    // The scale's trend has moved since the tape measure came out: worth a fresh measure? (threshold in the
+    // Training Room's settings.body.remeasureChange, lb; 4 until James sets one)
+    const moved = remeasureNudge({ series: scaleSeries(), lastMeasured: last.date, today: t,
+      thresholdLb: Number(training.get("settings")?.body?.remeasureChange) || 4 });
+    if (moved != null) out.push({ html: `Your weight trend is ${moved < 0 ? "down" : "up"} ${Math.abs(moved)} lb since you last measured. Worth a fresh measure?`, go: "fit", act: "Measure" });
+  }
   occasions().filter((o) => daysUntil(o.end || o.date) >= 0 && daysUntil(o.date) <= 14).forEach((o) => {
     const n = daysUntil(o.date);
     const label = o.kind === "trip" ? "Trip" : `${o.level} occasion`;
@@ -1527,7 +1545,7 @@ function roundSheet() {
     // so the buying plan sees what no longer fits. "Needs tailoring" puts it on the tailor list.
     panel.querySelectorAll("[data-fit]").forEach((btn) => (btn.onclick = () => {
       const cur = piece(p.id), v = btn.dataset.fit;
-      const np = { ...cur, verdict: v, fitCheck: { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: v, advice: "", via: "photo round" } };
+      const np = { ...cur, verdict: v, fitCheck: { date: today(), weight: weightNow(), verdict: v, advice: "", via: "photo round" } };
       savePiece(np);
       const open = tailoring().find((x) => x.pieceId === p.id && x.status !== "Collected");
       syncTailorEntry(np, open?.alteration || "", false);
@@ -1791,7 +1809,7 @@ function pieceSheet(id) {
           ${r.notes?.length ? `<ul class="plain">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
           <p class="small" style="margin:0">${esc(r.advice)}</p>${r.alteration ? `<p class="small" style="margin:0"><b>Ask for:</b> ${esc(r.alteration)}</p>` : ""}
           <div class="chips"><button class="btn primary sm" type="button" id="fc-agree">Agree</button><button class="btn sm ghost" type="button" id="fc-keep">Keep it as ${esc(vLabel(cur.verdict))}</button></div>`;
-        const check = { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: r.verdict, advice: r.advice, via: "photo" };
+        const check = { date: today(), weight: weightNow(), verdict: r.verdict, advice: r.advice, via: "photo" };
         box.querySelector("#fc-agree").onclick = () => {
           savePiece({ ...read(), verdict: r.verdict, fitCheck: check });
           if (r.verdict === "Tailor" && !tailoring().some((t) => t.pieceId === p.id && t.status !== "Collected"))
@@ -2200,7 +2218,11 @@ function measureSheet(date) {
   openSheet(`<h2>${date ? "Edit measurements" : "Measurements"}</h2>
     <p class="small muted">Inches and pounds. Leave any you didn't take blank. ${date ? "" : "Last time's numbers are filled in as a guide."}</p>
     <label class="field">Date<input type="date" id="m-date" value="${esc(m.date)}"></label>
-    <div class="two">${MEASURES.map(([k, l, u]) => `<label class="field">${esc(l)} (${u})<input type="number" step="0.25" inputmode="decimal" id="m-${k}" value="${date ? (m[k] ?? "") : ""}" placeholder="${m[k] ?? ""}"><span class="hint">${esc(HOW[k])}</span></label>`).join("")}</div>
+    <div class="two">${MEASURES.map(([k, l, u]) => {
+      // A new set of measurements starts with the scale's trend as the weight; it can still be typed over.
+      const scale = !date && k === "weight" ? trendLbOn(scaleSeries(), today()) : null;
+      return `<label class="field">${esc(l)} (${u})<input type="number" step="0.25" inputmode="decimal" id="m-${k}" value="${date ? (m[k] ?? "") : scale ?? ""}" placeholder="${m[k] ?? ""}"><span class="hint">${scale != null ? "From the scale's trend. Change it if you like." : esc(HOW[k])}</span></label>`;
+    }).join("")}</div>
     <div class="two">${date ? `<button class="btn" type="button" id="m-del">Delete</button>` : `<button class="btn" type="button" id="m-cancel">Cancel</button>`}<button class="btn primary" type="button" id="m-save">Save</button></div>`, (p) => {
     p.querySelector("#m-cancel")?.addEventListener("click", closeSheet);
     p.querySelector("#m-del")?.addEventListener("click", () => { closeSheet(); undoable("Deleted.", ["measures/" + date], () => store.remove("measures/" + date)); });
@@ -2274,7 +2296,7 @@ function renderFitAdvice() {
   box.querySelectorAll("[data-apply]").forEach((b) => (b.onclick = () => {
     const x = fit.pieces.find((y) => y.id === b.dataset.apply); const p = piece(x.id);
     savePiece({ ...p, verdict: x.verdict, notes: [p.notes, x.verdict === "Tailor" ? `Tailor: ${x.alteration}` : ""].filter(Boolean).join("\n"),
-      fitCheck: { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: x.verdict, advice: x.advice, via: "measurements" } });
+      fitCheck: { date: today(), weight: weightNow(), verdict: x.verdict, advice: x.advice, via: "measurements" } });
     if (x.verdict === "Tailor" && !tailoring().some((t) => t.pieceId === p.id && t.status !== "Collected"))
       store.set("tailoring/" + uid(), { pieceId: p.id, alteration: x.alteration || x.advice, cost: x.cost_usd || 0, status: "To drop off", created: Date.now() });
     mark(x.id);
@@ -2818,6 +2840,7 @@ if (/access_token=|error_description=/.test(location.hash) || new URLSearchParam
 }
 store.subscribe(() => { if (!sheetOpen) render(); syncErrandsSoon(); });
 alfredStore.subscribe(() => { if (!sheetOpen && (view === "today" || view === "looks")) renderNoteOutfit(); });
+training.subscribe(() => { if (!sheetOpen && (view === "today" || view === "fit")) render(); });
 todo.subscribe(syncErrandsSoon);
 todo.onStatus(syncErrandsSoon);
 store.onStatus(async (st) => {

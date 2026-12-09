@@ -556,6 +556,17 @@ export function foodRoom(ctx) {
     } catch (err) { busy(btn, false, "Try again"); alertLine(err.message); }
   }
   const alertLine = (msg) => ctx.toast?.(msg);
+  let pendingAte = null;
+  async function tryAte() {
+    const id = pendingAte;
+    if (!id || !recipes().some((x) => x.id === id)) return;
+    pendingAte = null;
+    if (!macrosOf(id)) {
+      ctx.toast?.("Working out the figures for one portion…");
+      await workRecipe(id, document.createElement("button"));
+    }
+    if (macrosOf(id)) logRecipe(id);
+  }
   function logRecipe(id) {
     const r = recipes().find((x) => x.id === id), m = macrosOf(id);
     if (!r || !m) return;
@@ -583,7 +594,14 @@ export function foodRoom(ctx) {
   return {
     renderToday, renderFood, openAdd,
     onClose() { stopCam?.(); },
-    /** The home-screen shortcut lands on #add-food: open the Food tab with the Add sheet up. */
-    fromHash() { if (location.hash === "#add-food") { viewDay = today(); ctx.show("food"); openAdd(); history.replaceState(null, "", location.pathname); } },
+    /** The home-screen shortcut lands on #add-food: open the Food tab with the Add sheet up.
+     *  The Larder's "I ate this" lands on #ate=<recipe id>: one portion of that recipe, figures worked out first if needed. */
+    fromHash() {
+      if (location.hash === "#add-food") { viewDay = today(); ctx.show("food"); openAdd(); history.replaceState(null, "", location.pathname); }
+      const m = location.hash.match(/^#ate=([\w-]+)$/);
+      if (m) { pendingAte = m[1]; history.replaceState(null, "", location.pathname); viewDay = today(); ctx.show("food"); tryAte(); }
+    },
+    /** The Larder store may still be loading when the page opens: try again when it updates. */
+    tryAte,
   };
 }

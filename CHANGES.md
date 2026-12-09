@@ -18,6 +18,16 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #120 · The Training Room joins the other rooms
+- For Alfred: the fitness centre is finished. Four joins, all reading `training`, none writing to another room's data
+  without a tap: "I ate this" on a Larder recipe logs a portion in `food/*`; a watch workout that isn't Peloton shows
+  on the Ledger as a suggestion on Workout (James taps to tick; never tick it for him); the Study's "This week" adds
+  days near the food target and average sleep; the Wardrobe now uses the scale's trend as its weight and says
+  "worth a fresh measure?" when the trend moves past `settings.body.remeasureChange` (lb, 4 until James sets one).
+  You may set `settings.body.remeasureChange` only when James asks. Your Sunday-plan re-measure suggestion can lean on
+  the Wardrobe's line rather than repeat it.
+- Data: `training` `settings` gains optional `body.remeasureChange`; see DATA.md.
+
 ## 2026-12-09 · PR #118 · The watch: sleep, calories out and workouts
 - For Alfred: the Pixel Watch now writes `training` `body/<date>`: last night's sleep (minutes asleep and awake,
   stages), calories out, steps, resting heart rate, HRV and watch workouts. Use it for the rough-night check, the

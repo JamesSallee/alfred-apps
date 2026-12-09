@@ -4,6 +4,7 @@
 
 import { ymd, addDays, mondayOf, openTasks, workoutsOf, KIND } from "./rooms.js";
 import { esc } from "./ui.js";
+import { dayTotals, targetsOn } from "./food-core.js";
 
 // ---------- Today's note ----------
 // Rule fields in study/notes:
@@ -141,6 +142,9 @@ export function weekPlan(shutdown, now = new Date()) {
  *   ticks: Ledger habit ticks · per: ticks by habit id · days: days so far
  *   workouts: days with a Peloton class or a Workout tick in the Ledger (a day counts once)
  *   read: Reading Room pieces marked read · focus: all focus minutes · writing: minutes of Writing sessions
+ *   food: { near, logged }: days whose calories came within 10% of that day's target, of the days with food logged
+ *         (null when no target is set or nothing is logged) · sleep: average minutes asleep over this week's nights
+ *         from the watch (null when none). Unlogged days and missing nights are unknown, never counted against.
  */
 export function weekFigures({ ledger, focus, training, reading }, now = new Date()) {
   const today = ymd(now), from = mondayOf(today);
@@ -155,7 +159,18 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
   days.forEach((d) => { if (ledger?.get("days/" + d)?.done?.workout) workoutDays.add(d); }); // a hand tick counts too
   const workouts = workoutDays.size;
   const read = (reading?.list("items/") || []).map((x) => x.value).filter((it) => it?.readAt && inWeek(it.readAt)).length;
-  return { days: days.length, ticks, per, workouts, read, focus: Math.round(sum(sessions)), writing: Math.round(sum(sessions.filter((e) => e.label === "Writing"))) };
+  let near = 0, logged = 0;
+  const foodSet = training?.get("settings")?.food;
+  days.forEach((d) => {
+    const es = training?.get("food/" + d)?.entries || [];
+    const target = targetsOn(foodSet, d)?.kcal;
+    if (!es.length || !target) return;
+    logged++;
+    if (Math.abs(dayTotals(es).kcal - target) <= target * 0.1) near++;
+  });
+  const nights = days.map((d) => training?.get("body/" + d)?.sleep?.asleepMin).filter((m) => m > 0);
+  return { days: days.length, ticks, per, workouts, read, focus: Math.round(sum(sessions)), writing: Math.round(sum(sessions.filter((e) => e.label === "Writing"))),
+    food: logged ? { near, logged } : null, sleep: nights.length ? Math.round(nights.reduce((a, b) => a + b, 0) / nights.length) : null };
 }
 
 /** Minutes from midnight for "HH:MM". */
