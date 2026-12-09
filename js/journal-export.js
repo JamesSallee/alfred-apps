@@ -6,6 +6,7 @@
 // Pure functions, so the tests can run them under Node.
 
 import { esc } from "./ui.js";
+import { formatHtml } from "./journal-core.js";
 
 // ---------- a small zip writer (files stored as they are: photos are already compressed) ----------
 
@@ -61,7 +62,7 @@ export function exportJson(entries, at = new Date()) {
 
 const longDay = (d) => new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 const monthName = (d) => new Date(d + "T12:00").toLocaleDateString("en-GB", { month: "long" });
-const paras = (t) => String(t || "").trim().split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+const paras = (t) => formatHtml(t); // the same light formatting as on screen
 
 /** The years that have entries, newest first. */
 export const yearsWritten = (entries) => [...new Set(entries.map((e) => e.date.slice(0, 4)))].sort().reverse();

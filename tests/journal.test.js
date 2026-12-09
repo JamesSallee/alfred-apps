@@ -269,3 +269,22 @@ test("the book is offered in December, once a year", () => {
   assert.equal(X.offerBook("2027-12-01", "2026"), true);
   assert.equal(X.offerBook("2026-11-30", undefined), false);
 });
+
+// ---------- light formatting ----------
+
+test("formatting: bold, italic, lists and quotes, and nothing unsafe gets through", () => {
+  const html = J.formatHtml("A **good** day, *mostly*.\nSecond line\n\n- eggs\n- *toast*\n> Not bad at all.\n\n<script>x</script> 2 * 3 * 4");
+  assert.equal(html,
+    "<p>A <strong>good</strong> day, <em>mostly</em>.<br>Second line</p><ul><li>eggs</li><li><em>toast</em></li></ul>" +
+    "<blockquote>Not bad at all.</blockquote><p>&lt;script&gt;x&lt;/script&gt; 2 * 3 * 4</p>");
+  assert.equal(J.plainOf("**Big** day\n- *one*"), "Big day\none");
+});
+
+test("the button bar wraps a selection, or marks and unmarks whole lines", () => {
+  assert.deepEqual(J.applyMark("a good day", 2, 6, "b"), { text: "a **good** day", start: 4, end: 8 });
+  assert.deepEqual(J.applyMark("ab", 1, 1, "i"), { text: "a**b", start: 2, end: 2 });
+  const l = J.applyMark("Shopping\neggs\ntoast", 10, 16, "ul");
+  assert.equal(l.text, "Shopping\n- eggs\n- toast");
+  assert.equal(J.applyMark(l.text, 10, 20, "ul").text, "Shopping\neggs\ntoast");
+  assert.equal(J.applyMark("one line", 3, 3, "q").text, "> one line");
+});
