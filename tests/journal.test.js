@@ -196,3 +196,35 @@ test("a photo is sealed to its id and copy, and opens again", async () => {
   assert.deepEqual(J.fitSize(4000, 3000, 1600), { w: 1600, h: 1200 });
   assert.deepEqual(J.fitSize(800, 600, 1600), { w: 800, h: 600 });
 });
+
+// ---------- writing without the passphrase ----------
+
+test("an entry written while locked can't be read back without the passphrase, and opens once unlocked", async () => {
+  const made = await J.createJournal("kettle walrus gravel lantern plum", fast);
+  assert.ok(made.keys.drop.pub.x && !JSON.stringify(made.keys).includes('"d"'), "only the public half is readable");
+  // Locked: all the page has is the readable keys row.
+  const drop = await J.dropKeyFor(made.keys.drop.pub);
+  const row = await J.sealDropped(drop, "e9", "2026-12-09", { text: "Written on the bus, locked." });
+  assert.ok(row.epk && !JSON.stringify(row).includes("bus"));
+  // Another one-off key (what a stranger with the phone has) can't open it.
+  const other = await J.dropKeyFor(made.keys.drop.pub);
+  await assert.rejects(J.openEntry(await J.aesKey(other.raw), "e9", row));
+  // Unlocked with the passphrase (or the code), it opens.
+  const { key } = await J.unlock(made.keys, "kettle walrus gravel lantern plum");
+  const { entry, raw } = await J.openDropped(key, made.keys, "e9", row);
+  assert.equal(entry.text, "Written on the bus, locked.");
+  assert.deepEqual([...raw], [...drop.raw]);
+  const viaCode = await J.unlock(made.keys, made.code);
+  assert.equal((await J.openDropped(viaCode.key, made.keys, "e9", row)).entry.text, "Written on the bus, locked.");
+  // A new passphrase keeps the drop box.
+  const keys2 = await J.changePassphrase(made.keys, key, "oak violin tunnel ember swan", fast);
+  assert.deepEqual(keys2.drop, made.keys.drop);
+});
+
+test("an older journal gets its drop box made on unlock", async () => {
+  const made = await J.createJournal("kettle walrus gravel lantern plum", fast);
+  const { drop, ...old } = made.keys;
+  const box = await J.makeDropBox(made.key);
+  const row = await J.sealDropped(await J.dropKeyFor(box.pub), "e1", "2026-12-09", { text: "hi" });
+  assert.equal((await J.openDropped(made.key, { ...old, drop: box }, "e1", row)).entry.text, "hi");
+});

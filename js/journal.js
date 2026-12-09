@@ -1,4 +1,5 @@
 // The Journal, inside the Writing Desk (desk.html#journal). Its own private app, "journal" (see DATA.md).
+// Writing needs no passphrase (entries go into a "drop box" only the passphrase opens); reading does.
 // The lock, the encryption and the sums are in js/journal-core.js; this file is the page.
 //
 // Privacy rules this file keeps:
@@ -16,6 +17,7 @@ import {
   createJournal, unlock, changePassphrase, newRecovery, sealEntry, openEntry, newEntryId, suggestWords,
   onThisDay, search, recentPlaces, monthGrid, shiftMonth, stripEvents, stripTicks, sky, pickPrompt,
   sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE,
+  makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64,
 } from "./journal-core.js";
 import { readZip, oldEntries } from "./journal-import.js";
 
@@ -35,6 +37,9 @@ let aside = false;           // a one-off screen is up (the recovery code, a new
 let showingCode = false;      // the recovery code is on screen: printing it hides the page, which mustn't wipe it
 let picking = false;          // the phone's photo or file picker is open: it hides the page, which mustn't lock it
 let importing = false;        // an import is running
+let gen = 0;                  // bumped on every lock, so work started before it can tell
+let screen = "front";         // while locked: "front" (writing), "lock" (asking for the passphrase) or "setup"
+const photoKeys = new Map();  // photo id -> its own AES key (base64), for photos added while locked
 
 const lockMinutes = () => Number(store.get("settings")?.lockMinutes) || 5;
 const rows = () => store.list("entries/").map((x) => ({ id: x.key.slice(8), ...x.value }));
@@ -46,11 +51,11 @@ const timeOf = (ms) => ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "nu
 
 // ---------- mounting ----------
 
-/** Show the Journal in `el` (always starting at the lock). Returns nothing; call leaveJournal() to hide and lock it. */
+/** Show the Journal in `el` (locked: the writing page, or the passphrase). Returns nothing; call leaveJournal() to hide and lock it. */
 export function enterJournal(el) {
   root = el; active = true;
   if (!root.dataset.wired) wire();
-  key ? render() : renderLock();
+  key ? render() : renderFront();
 }
 export function leaveJournal() { active = false; lock(); }
 
@@ -62,7 +67,9 @@ function wire() {
   });
   window.addEventListener("pagehide", () => { showingCode = false; lock(); });
   for (const ev of ["pointerdown", "keydown", "input", "scroll"]) document.addEventListener(ev, nudgeIdle, { passive: true });
-  store.subscribe(() => { if (!active) return; if (key) refresh(); else if (!busy) renderLock(); });
+  // Locked, only the setup screen waits on the store (for the keys row to arrive); the writing page and the
+  // passphrase box are never redrawn under James's fingers.
+  store.subscribe(() => { if (!active) return; if (key) refresh(); else if (!busy && screen === "setup") renderFront(); });
   root.addEventListener("click", onClick);
   root.addEventListener("input", onInput);
   root.addEventListener("submit", onSubmit);
@@ -71,40 +78,69 @@ function wire() {
 
 function nudgeIdle() {
   clearTimeout(idleTimer);
-  if (key) idleTimer = setTimeout(() => importing ? nudgeIdle() : lock(), lockMinutes() * 60e3);
+  if (key || editing) idleTimer = setTimeout(() => importing ? nudgeIdle() : lock(), lockMinutes() * 60e3);
 }
 
 /** Forget the key and everything decrypted, and wipe the page. */
 function lock() {
   flushSave();
-  key = null; plain = new Map(); editing = null; shownPrompt = null; query = ""; note = ""; showingCode = false; aside = false; picking = false; importing = false;
+  gen++;
+  key = null; plain = new Map(); editing = null; photoKeys.clear(); shownPrompt = null; query = ""; note = ""; showingCode = false; aside = false; picking = false; importing = false;
   for (const u of photoUrls.values()) URL.revokeObjectURL(u);
   photoUrls.clear();
   clearTimeout(idleTimer);
-  if (root) { root.innerHTML = ""; if (active) renderLock(); }
+  if (root) { root.innerHTML = ""; if (active) renderFront(); }
 }
 
 // ---------- the lock screen and setup ----------
 
 let busy = false;
-function renderLock(msg = "") {
+
+/** Locked: the writing page, if the journal has its drop box; otherwise the passphrase (or setup). */
+function renderFront(n = null) {
   if (!root || key) return;
   const keys = store.get("keys");
   if (!keys) return renderSetupGate();
+  if (!keys.drop) return renderLock("", "Open it once with your passphrase, and from then on you can write without it.");
+  if (editing) return renderEditor();
+  if (n !== null) note = n;
+  screen = "front"; aside = false;
+  const t = today(), count = rows().filter((r) => r.date === t).length;
+  root.innerHTML = `
+    ${note ? `<p class="voice j-note">${esc(note)}</p>` : ""}
+    <section class="card j-today">
+      <span class="eyebrow">${esc(dayLong(t))}</span>
+      <form class="j-oneline" data-form="oneline">
+        <label class="label" for="jOne">One line for today</label>
+        <div class="row"><input id="jOne" maxlength="400" placeholder="Long day. Good soup." autocomplete="off"><button class="btn solid" type="submit">Save</button></div>
+      </form>
+      <div class="row"><button class="btn brass" type="button" data-act="new">Write an entry</button></div>
+      <p class="muted">${count ? `${count === 1 ? "One entry" : `${count} entries`} today, locked away.` : "Anything you write here is locked the moment it's saved."} Reading needs the passphrase.</p>
+    </section>
+    <div class="row j-readrow"><button class="btn" type="button" data-act="read">Read the journal</button></div>`;
+}
+
+function renderLock(msg = "", why = "") {
+  if (!root || key) return;
+  const keys = store.get("keys");
+  if (!keys) return renderSetupGate();
+  screen = "lock";
   root.innerHTML = `
     <form class="j-lock card" data-form="unlock" autocomplete="off">
       <h2>The Journal</h2>
-      <p class="voice">Locked, as it should be.</p>
+      <p class="voice">${esc(why || "Locked, as it should be.")}</p>
       <label class="label" for="jPass">Passphrase</label>
       <input id="jPass" type="password" autocomplete="current-password" required autofocus>
       <div class="row"><button class="btn solid" type="submit">Open</button></div>
       <p class="j-err" role="alert">${esc(msg)}</p>
       <p class="muted">Forgotten it? Type the recovery code from the printed page instead, dashes or not.</p>
+      ${keys.drop ? `<div class="row"><button class="link" type="button" data-act="front">← Back to writing</button></div>` : ""}
     </form>`;
   root.querySelector("#jPass")?.focus();
 }
 
 function renderSetupGate() {
+  screen = "setup";
   if (!fresh()) {
     root.innerHTML = `<div class="j-lock card"><h2>The Journal</h2>
       <p>${store.status === "signed-out" ? "Sign in first (the dot in the corner), so the Journal can check whether it already exists." : "Checking whether the Journal already exists. This needs a connection the first time."}</p></div>`;
@@ -170,10 +206,10 @@ async function onSubmit(e) {
   if (form.dataset.form === "oneline") {
     // The one-line day: one sentence, saved with one tap. A full entry with the day's strip; ticks the Ledger like any other.
     const text = form.querySelector("#jOne").value.trim();
-    if (!text || !key) return;
+    if (!text) return;
     btn.disabled = true;
     await save(await startEntry(today(), text, true));
-    render("Saved. That counts.");
+    key ? render("Saved. That counts.") : renderFront("Saved and locked away. That counts.");
     return;
   }
   if (form.dataset.form === "unlock") {
@@ -182,7 +218,9 @@ async function onSubmit(e) {
     try {
       const got = await unlock(store.get("keys"), secret);
       if (!got) { btn.disabled = false; btn.textContent = "Open"; return say("That doesn't open it. Check for a typo and try again."); }
-      key = got.key;
+      key = got.key; screen = "front";
+      const keys = store.get("keys");
+      if (!keys.drop) store.set("keys", { ...keys, drop: await makeDropBox(key) }); // writing without the passphrase, from now on
       await refresh(true);
       nudgeIdle();
       tick();
@@ -219,7 +257,18 @@ async function refresh(quiet = false) {
     const had = plain.get(r.id);
     if (had && had.updated === r.updated) continue;
     if (editing?.id === r.id) continue; // the open entry is ours
-    try { plain.set(r.id, await openEntry(k, r.id, r)); } catch { /* not readable with this key: leave it out */ }
+    try {
+      if (r.epk) {
+        // Written while locked: open it with the journal's private key, then re-seal it like any other entry.
+        const { entry } = await openDropped(k, store.get("keys"), r.id, r);
+        const { id, date, updated, ...body } = entry;
+        if (key !== k) return;
+        const row = await sealEntry(k, id, date, body, updated);
+        store.set(`entries/${id}`, row);
+        plain.set(id, { ...entry, updated: row.updated });
+      } else plain.set(r.id, await openEntry(k, r.id, r));
+      for (const ph of plain.get(r.id)?.photos || []) if (ph.k) photoKeys.set(ph.id, ph.k);
+    } catch { /* not readable with this key: leave it out */ }
   }
   if (key !== k) return; // locked while we worked
   for (const id of plain.keys()) if (!seen.has(id) && editing?.id !== id) plain.delete(id);
@@ -321,6 +370,7 @@ async function startEntry(date = today(), text = "", oneLine = false) {
   const id = newEntryId();
   const e = { id, date, created: Date.now(), text, tags: [], place: "", prompt: "", oneLine, shared: false, weather: null, day: { events: [], ticks: [] } };
   fillContext(e);
+  if (!key) Object.defineProperty(e, "drop", { value: await dropKeyFor(store.get("keys").drop.pub), enumerable: false, writable: true });
   if (date === today()) { const w = await weatherNow(); if (w) e.weather = w; }
   return e;
 }
@@ -334,8 +384,8 @@ function renderEditor() {
   const w = e.weather;
   root.innerHTML = `
     <div class="j-bar"><button class="btn quiet" type="button" data-act="done">← Done</button>
-      <span class="j-saved muted" id="jSaved" aria-live="polite">${plain.has(e.id) ? "Saved, locked" : ""}</span>
-      <button class="btn" type="button" data-act="lock">Lock</button></div>
+      <span class="j-saved muted" id="jSaved" aria-live="polite">${plain.has(e.id) || (!key && store.get(`entries/${e.id}`)) ? "Saved, locked" : ""}</span>
+      ${key ? `<button class="btn" type="button" data-act="lock">Lock</button>` : `<span></span>`}</div>
     <article class="card j-page">
       <div class="j-head"><input type="date" id="jDate" value="${esc(e.date)}" max="${today()}" aria-label="The day"><span class="eyebrow">${esc(dayLong(e.date))}</span></div>
       <div class="j-strip" aria-label="The day's context">
@@ -353,7 +403,8 @@ function renderEditor() {
       <textarea id="jText" class="j-text" placeholder="${e.oneLine ? "" : "Dear diary, or not."}">${esc(e.text)}</textarea>
       <div class="row"><button class="btn quiet" type="button" data-act="prompt">Give me a prompt</button></div>
       <label class="f"><span class="label">Tags</span><input id="jTags" value="${esc((e.tags || []).join(", "))}" placeholder="holiday, Mara, piano" autocomplete="off"></label>
-      <label class="tick"><input type="checkbox" id="jShare"${e.shared ? " checked" : ""}> Share this entry with Alfred (he sees the words and the date, nothing else)</label>
+      ${key ? "" : `<p class="muted">You can't read this back once you press Done, until you open the journal with the passphrase.</p>`}
+      <label class="tick"${key ? "" : " hidden"}><input type="checkbox" id="jShare"${e.shared ? " checked" : ""}> Share this entry with Alfred (he sees the words and the date, nothing else)</label>
       <div class="foot"><span id="jDel"><button class="link" type="button" data-act="delete">Delete this entry</button></span></div>
     </article>`;
   const ta = root.querySelector("#jText");
@@ -374,17 +425,18 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 700);
 }
-function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; if (key && editing) save(); } }
+function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; if (editing) save(); } }
 
 /** Encrypt the open entry and hand the ciphertext to the store. An empty new entry is never saved. */
 async function save(e = editing) {
   saveTimer = null;
-  if (!key || !e) return;
+  if (!e || (!key && !e.drop)) return;
   if (e === editing) readEditor();
-  if (!String(e.text).trim() && !(e.photos || []).length && !plain.has(e.id)) return;
+  if (!String(e.text).trim() && !(e.photos || []).length && !plain.has(e.id) && !store.get(`entries/${e.id}`)) return;
   const { id, date, updated, ...body } = e;
-  const row = await sealEntry(key, id, date, body);
+  const row = e.drop ? await sealDropped(e.drop, id, date, body) : await sealEntry(key, id, date, body);
   store.set(`entries/${id}`, row);
+  if (e.drop) { const s = root?.querySelector("#jSaved"); if (s && e === editing) s.textContent = "Saved, locked away"; tick(); return; }
   if (!key) return; // locked while it was being sealed: saved, but nothing more is kept in memory
   e.updated = row.updated;
   plain.set(id, { ...e });
@@ -429,13 +481,19 @@ async function onClick(ev) {
     return;
   }
   if (d.act === "lock") { lock(); return; }
-  if (!key) return;
+  if (d.act === "read") { flushSave(); editing = null; renderLock(); return; }
+  if (d.act === "front") { renderFront(); return; }
+  if (!key && !editing && d.act !== "new") return;
   if (d.tab) { tab = d.tab; picked = null; render(); return; }
   if (d.month) { month = shiftMonth(month, +d.month); picked = null; render(); return; }
   if (d.day) { picked = picked === d.day ? null : d.day; render(); return; }
   if (d.open) { editing = { ...plain.get(d.open) }; shownPrompt = editing.prompt || null; renderEditor(); return; }
   if (d.act === "new") { editing = await startEntry(d.date || today()); shownPrompt = null; renderEditor(); return; }
-  if (d.act === "done" || d.act === "home") { flushSave(); editing = null; render(); return; }
+  if (d.act === "done" || d.act === "home") {
+    const was = editing; flushSave(); editing = null;
+    if (key) render(); else renderFront(was && store.get(`entries/${was.id}`) ? "Saved and locked away." : "");
+    return;
+  }
   if (d.act === "menu") { const m = root.querySelector(".j-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
   if (d.act === "repass") { renderNewPassphrase("The old passphrase stops working once you save this. Entries stay as they are."); return; }
   if (d.act === "import") { picking = true; root.querySelector("#jZip").click(); return; }
@@ -468,7 +526,7 @@ async function onClick(ev) {
     dropPhotos((editing.photos || []).map((x) => x.id));
     if (store.get(`entries/${id}`)) store.remove(`entries/${id}`);
     if (store.get(`shared/${id}`)) store.remove(`shared/${id}`);
-    plain.delete(id); editing = null; render("Deleted."); return;
+    plain.delete(id); editing = null; key ? render("Deleted.") : renderFront("Deleted."); return;
   }
 }
 
@@ -528,8 +586,11 @@ async function drawJpeg(bitmap, edge, quality) {
 }
 
 /** A picture (File or Blob) -> { id, w, h }, sealed and cached, queued for upload. */
-async function addPhoto(file) {
-  const k = key; if (!k) throw new Error("locked");
+async function addPhoto(file, e = editing) {
+  // Unlocked, photos are sealed with the journal key. Written while locked, with the entry's own key, which then
+  // travels inside the (encrypted) entry as `k`, so the passphrase opens the photo later.
+  const own = !key && e?.drop ? e.drop.raw : null;
+  const k = own ? await aesKey(own) : key; if (!k) throw new Error("locked");
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
   const full = await drawJpeg(bmp, PHOTO_EDGE, 0.82), thumb = await drawJpeg(bmp, THUMB_EDGE, 0.75);
   bmp.close?.();
@@ -539,6 +600,7 @@ async function addPhoto(file) {
   await c.put(cacheKey(id, "t"), new Response(await sealPhoto(k, id, "t", thumb.bytes)));
   setOutbox([...outbox(), id]);
   uploadPhotos();
+  if (own) { photoKeys.set(id, b64(own)); return { id, w: full.w, h: full.h, k: b64(own) }; }
   return { id, w: full.w, h: full.h };
 }
 
@@ -564,7 +626,8 @@ setTimeout(uploadPhotos, 3000);
 
 /** The decrypted photo as an object URL (until the Journal locks), from this device's cache or the bucket. */
 async function photoUrl(id, kind) {
-  const k = key, u = photoUrls.get(`${id}-${kind}`); if (u) return u;
+  const g = gen, u = photoUrls.get(`${id}-${kind}`); if (u) return u;
+  const own = photoKeys.get(id), k = own ? await aesKey(unb64(own)) : key;
   const c = await caches.open(PHOTO_CACHE);
   let sealed = null;
   const hit = await c.match(cacheKey(id, kind));
@@ -574,9 +637,9 @@ async function photoUrl(id, kind) {
     const { data } = user ? await supabase.storage.from("journal").download(`${user.id}/${id}-${kind}`).catch(() => ({ data: null })) : { data: null };
     if (data) { sealed = await data.arrayBuffer(); c.put(cacheKey(id, kind), new Response(sealed.slice(0))).catch(() => {}); }
   }
-  if (!sealed || !k || key !== k) return null;
+  if (!sealed || !k || gen !== g) return null;
   const url = URL.createObjectURL(new Blob([await openPhoto(k, id, kind, sealed)], { type: "image/jpeg" }));
-  if (key !== k) { URL.revokeObjectURL(url); return null; }
+  if (gen !== g) { URL.revokeObjectURL(url); return null; }
   photoUrls.set(`${id}-${kind}`, url);
   return url;
 }

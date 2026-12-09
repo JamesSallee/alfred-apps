@@ -2,7 +2,7 @@
   "id": "journal",
   "name": "The Journal",
   "short_name": "Journal",
-  "description": "The journal, locked with a passphrase. Opens straight to the lock.",
+  "description": "Write in the journal straight away; reading needs the passphrase.",
   "start_url": "./desk.html#journal",
   "scope": "./",
   "display": "standalone",

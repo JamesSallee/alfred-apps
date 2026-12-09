@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #127 · Write in the Journal without the passphrase
+- For Alfred: nothing changes for you. The journal is still closed to you; `keys.drop.pub` and an entry's `epk` are
+  public keys, not a way in. James can now write without the passphrase (it's only needed to read).
+- Data: `journal` `keys` gains `drop`; entries written while locked carry `epk` until the next unlock; see DATA.md.
+
 ## 2026-12-09 · PR #125 · The Journal: photos and the import (part 2 of 3)
 - For Alfred: nothing new to read. Journal entries can now hold photos, kept encrypted in a private Storage bucket
   `journal`; never open, list or copy that bucket. James's old journal is brought in on his phone from its JSON
