@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #___ · Goal pace and month by month
+## 2026-12-09 · PR #121 · Goal pace and month by month
 - For Alfred: `training` `month/<YYYY-MM>` now holds each finished month in figures (food, calories out, sleep,
   weight and muscle change, workouts by type). Use it for longer plans and month-on-month comparisons instead of
   re-adding the daily rows; the current month isn't stored. James may set a goal weight (`settings.body.goalKg`);
