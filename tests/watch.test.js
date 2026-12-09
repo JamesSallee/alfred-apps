@@ -39,7 +39,7 @@ test("a watch workout gets a kind, minutes and calories; a Peloton class it also
   const w = toWorkout({ name: "users/me/dataTypes/exercise/dataPoints/abc", exercise: {
     interval: { startTime: "2026-03-04T12:02:00Z", endTime: "2026-03-04T12:33:00Z" },
     exerciseType: "STRENGTH_TRAINING", activeDuration: "1800s", metricsSummary: { caloriesKcal: 210.4 } } });
-  assert.deepEqual(w, { id: "abc", kind: "strength", name: "Strength training", start: "2026-03-04T12:02:00Z", minutes: 30, kcal: 210 });
+  assert.deepEqual(w, { id: "abc", kind: "strength", name: "Strength training", start: "2026-03-04T12:02:00Z", minutes: 30, kcal: 210, end: "2026-03-04T12:33:00Z" });
   assert.equal(matchPeloton(w, [{ id: "p1", start: "2026-03-04T12:00:00.000Z" }, { id: "p2", start: "2026-03-04T18:00:00.000Z" }]), "p1");
   assert.equal(matchPeloton(w, [{ id: "p2", start: "2026-03-04T18:00:00.000Z" }]), null);
   assert.equal(toWorkout({ exercise: { interval: { startTime: "2026-03-04T12:00:00Z", endTime: "2026-03-04T12:45:00Z" }, exerciseType: "WALKING" } }).kind, "walk");

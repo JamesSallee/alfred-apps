@@ -81,7 +81,90 @@ export function toWorkout(p) {
   const kcalKey = Object.keys(ms).find((k) => /calor|kcal|energy/i.test(k));
   const kcal = kcalKey ? numberIn(ms[kcalKey]) : null;
   const id = String(p.name || p.dataPointName || `${type}-${start}`).split("/").pop();
-  return { id, kind, name: e.displayName || words(type), start, minutes, ...(kcal != null ? { kcal: Math.round(kcal) } : {}) };
+  const hrAvg = num(ms.averageHeartRateBeatsPerMinute);
+  const mm = num(ms.distanceMillimeters);
+  const pace = num(ms.averagePaceSecondsPerMeter);
+  return { id, kind, name: e.displayName || words(type), start, minutes, ...(kcal != null ? { kcal: Math.round(kcal) } : {}),
+    ...(end ? { end } : {}),
+    ...(hrAvg ? { hrAvg: Math.round(hrAvg) } : {}),
+    ...(mm ? { distanceM: Math.round(mm / 1000) } : {}),
+    ...(pace ? { paceSPerKm: Math.round(pace * 1000) } : {}) };
+}
+
+/** Heart-rate samples -> { hist: { "<5-bpm floor>": seconds }, max }. Each sample stands for the time until the
+ *  next one (at most 30 s, so a gap in the strap isn't read as a long effort); the last stands for 5 s. Kept as a
+ *  histogram so the room can work out zones from whichever maximum heart rate James uses. */
+export function hrHistogram(points) {
+  const s = points.map((p) => {
+    const h = p.heartRate || p;
+    const t = Date.parse(h.sampleTime?.physicalTime || h.time || "");
+    return { t, bpm: num(h.beatsPerMinute) };
+  }).filter((x) => !isNaN(x.t) && x.bpm > 25 && x.bpm < 250).sort((a, b) => a.t - b.t);
+  if (!s.length) return null;
+  const hist = {};
+  let max = 0;
+  s.forEach((x, i) => {
+    const secs = i + 1 < s.length ? Math.min(30, (s[i + 1].t - x.t) / 1000) : 5;
+    if (secs <= 0) return;
+    const b = String(Math.floor(x.bpm / 5) * 5);
+    hist[b] = (hist[b] || 0) + secs;
+    if (x.bpm > max) max = x.bpm;
+  });
+  for (const k of Object.keys(hist)) hist[k] = Math.round(hist[k]);
+  return { hist, max: Math.round(max) };
+}
+
+/** Trackpoints from a TCX file: [[lat, lon], ...]. Plain text matching (no XML parser in the function). */
+export function tcxPoints(xml) {
+  const out = [];
+  const re = /<Position>\s*<LatitudeDegrees>(-?[\d.]+)<\/LatitudeDegrees>\s*<LongitudeDegrees>(-?[\d.]+)<\/LongitudeDegrees>/g;
+  let m;
+  while ((m = re.exec(String(xml || "")))) out.push([Number(m[1]), Number(m[2])]);
+  return out;
+}
+
+const R = 6371000;
+const rad = (d) => (d * Math.PI) / 180;
+function metres(a, b) {
+  const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0]));
+  const x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+/** FNV-1a, 32 bits, as hex: a short tag for the start cell, so the row never holds a coordinate. */
+export function fnv(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+
+const SEGS = 12;
+/** A route's fingerprint, never its coordinates: { cell, dirs, loop }.
+ *  cell: a hash of the start, rounded to about 2 km; dirs: the compass heading (one of 8 letters) of each twelfth
+ *  of the route; loop: it ended within 250 m of the start. Enough to say "the same route again", not to draw it. */
+export function routeFingerprint(points) {
+  if (!points || points.length < 10) return null;
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + metres(points[i - 1], points[i]));
+  const total = cum.at(-1);
+  if (total < 300) return null;
+  const at = (d) => { // the point `d` metres along
+    let i = cum.findIndex((c) => c >= d);
+    if (i <= 0) return points[Math.max(0, i)];
+    const f = (d - cum[i - 1]) / Math.max(1e-9, cum[i] - cum[i - 1]);
+    return [points[i - 1][0] + f * (points[i][0] - points[i - 1][0]), points[i - 1][1] + f * (points[i][1] - points[i - 1][1])];
+  };
+  let dirs = "";
+  for (let k = 0; k < SEGS; k++) {
+    const a = at((total * k) / SEGS), b = at((total * (k + 1)) / SEGS);
+    dirs += "abcdefgh"[Math.round(bearing(a, b) / 45) % 8];
+  }
+  const cellOf = (p) => `${Math.round(p[0] / 0.02)}:${Math.round(p[1] / 0.02)}`;
+  return { cell: fnv(cellOf(points[0])), dirs, loop: metres(points[0], points.at(-1)) < 250 };
 }
 
 /** The Peloton workout the watch also recorded: start within 15 minutes. Returns its id or null. */
