@@ -8,14 +8,16 @@
 //   • Nothing written here is sent anywhere else: prompts are made in the page, search runs in memory.
 
 import { esc } from "./ui.js";
-import { openStore } from "./sync.js";
+import { openStore, supabase, currentUser } from "./sync.js";
 import { today } from "./dates.js";
 import { activeHabits, tickJournal } from "./rooms.js";
 import { JOURNAL_PROMPTS } from "./whimsy-data.js";
 import {
   createJournal, unlock, changePassphrase, newRecovery, sealEntry, openEntry, newEntryId, suggestWords,
   onThisDay, search, recentPlaces, monthGrid, shiftMonth, stripEvents, stripTicks, sky, pickPrompt,
+  sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE,
 } from "./journal-core.js";
+import { readZip, oldEntries } from "./journal-import.js";
 
 const store = openStore("journal");
 const ledger = openStore("ledger");
@@ -28,7 +30,10 @@ let plain = new Map();        // id -> decrypted entry
 let tab = "today", month = today().slice(0, 7), picked = null, query = "";
 let editing = null;           // the entry open in the editor
 let shownPrompt = null, idleTimer = null, saveTimer = null, root = null, active = false;
+let note = "";               // Alfred's line above the view ("Saved. That counts.")
 let showingCode = false;      // the recovery code is on screen: printing it hides the page, which mustn't wipe it
+let picking = false;          // the phone's photo or file picker is open: it hides the page, which mustn't lock it
+let importing = false;        // an import is running
 
 const lockMinutes = () => Number(store.get("settings")?.lockMinutes) || 5;
 const rows = () => store.list("entries/").map((x) => ({ id: x.key.slice(8), ...x.value }));
@@ -50,7 +55,10 @@ export function leaveJournal() { active = false; lock(); }
 
 function wire() {
   root.dataset.wired = "1";
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !showingCode) lock(); });
+  document.addEventListener("visibilitychange", () => { 
+    if (document.visibilityState === "hidden") { if (!showingCode && !picking && !importing) lock(); }
+    else picking = false; // back from the picker (or it was cancelled)
+  });
   window.addEventListener("pagehide", () => { showingCode = false; lock(); });
   for (const ev of ["pointerdown", "keydown", "input", "scroll"]) document.addEventListener(ev, nudgeIdle, { passive: true });
   store.subscribe(() => { if (!active) return; if (key) refresh(); else if (!busy) renderLock(); });
@@ -62,13 +70,15 @@ function wire() {
 
 function nudgeIdle() {
   clearTimeout(idleTimer);
-  if (key) idleTimer = setTimeout(lock, lockMinutes() * 60e3);
+  if (key) idleTimer = setTimeout(() => importing ? nudgeIdle() : lock(), lockMinutes() * 60e3);
 }
 
 /** Forget the key and everything decrypted, and wipe the page. */
 function lock() {
   flushSave();
-  key = null; plain = new Map(); editing = null; shownPrompt = null; query = ""; showingCode = false;
+  key = null; plain = new Map(); editing = null; shownPrompt = null; query = ""; note = ""; showingCode = false; picking = false; importing = false;
+  for (const u of photoUrls.values()) URL.revokeObjectURL(u);
+  photoUrls.clear();
   clearTimeout(idleTimer);
   if (root) { root.innerHTML = ""; if (active) renderLock(); }
 }
@@ -212,13 +222,14 @@ async function refresh(quiet = false) {
   }
   if (key !== k) return; // locked while we worked
   for (const id of plain.keys()) if (!seen.has(id) && editing?.id !== id) plain.delete(id);
-  if (!quiet && !editing) render();
+  if (!quiet && !editing && !importing) render();
 }
 
 // ---------- the open Journal ----------
 
-function render(note = "") {
+function render(n = null) {
   if (!root || !key) return;
+  if (n !== null) note = n; // a note stays until the next tap, so a sync arriving just after doesn't wipe it
   if (editing) return renderEditor();
   const t = today();
   root.innerHTML = `
@@ -242,12 +253,17 @@ function menuHtml() {
       <select id="jLockMin">${[2, 5, 10, 15].map((n) => `<option value="${n}"${n === m ? " selected" : ""}>${n} minutes</option>`).join("")}</select></label>
     <div class="row"><button class="btn quiet" type="button" data-act="repass">Change the passphrase</button>
     <button class="btn quiet" type="button" data-act="recode">Make a new recovery code</button></div>
-    <p class="muted">A new recovery code retires the old one. The passphrase still works either way.</p>`;
+    <p class="muted">A new recovery code retires the old one. The passphrase still works either way.</p>
+    <h3>Bring in the old journal</h3>
+    <p class="muted">Pick the JSON export (a .zip). It's read and locked here on the phone, then saved like any entry. Entries already brought in are skipped, so it's safe to run twice. Videos and audio stay behind.</p>
+    <div class="row"><button class="btn quiet" type="button" data-act="import">Choose the export…</button></div>
+    <input type="file" id="jZip" accept=".zip,application/zip" hidden>`;
 }
 
 function card(e, { showDate = true } = {}) {
   const first = String(e.text || "").trim().split("\n")[0] || "(nothing written yet)";
-  const meta = [showDate ? dayShort(e.date) : timeOf(e.created), e.place, e.shared ? "Shared with Alfred" : ""].filter(Boolean).join(" · ");
+  const n = (e.photos || []).length;
+  const meta = [showDate ? dayShort(e.date) : timeOf(e.created), e.place, n ? `${n} photo${n > 1 ? "s" : ""}` : "", e.shared ? "Shared with Alfred" : ""].filter(Boolean).join(" · ");
   return `<button class="j-entry" type="button" data-open="${esc(e.id)}">
     <span class="j-meta">${esc(meta)}</span><span class="j-first">${esc(first.length > 160 ? first.slice(0, 157) + "…" : first)}</span></button>`;
 }
@@ -328,6 +344,9 @@ function renderEditor() {
         ${e.day.ticks.length ? `<span class="j-pill">Ticked: ${esc(e.day.ticks.join(", "))}<button class="j-x" type="button" data-drop="ticks" aria-label="Remove the ticks">×</button></span>` : ""}
       </div>
       ${e.prompt ? `<p class="j-prompt voice">${esc(e.prompt)} <button class="j-x" type="button" data-drop="prompt" aria-label="Remove the prompt">×</button></p>` : ""}
+      <div class="j-photos" id="jPhotos">${(e.photos || []).map((ph) => `<button type="button" class="j-thumb" data-photo="${esc(ph.id)}" aria-label="Open the photo"><img alt="" data-src="${esc(ph.id)}"></button>`).join("")}
+        <button type="button" class="j-addphoto" data-act="add-photo">+ Photo</button>
+        <input type="file" id="jPhotoIn" accept="image/*" multiple hidden></div>
       <label class="sr" for="jText">The entry</label>
       <textarea id="jText" class="j-text" placeholder="${e.oneLine ? "" : "Dear diary, or not."}">${esc(e.text)}</textarea>
       <div class="row"><button class="btn quiet" type="button" data-act="prompt">Give me a prompt</button></div>
@@ -336,7 +355,8 @@ function renderEditor() {
       <div class="foot"><span id="jDel"><button class="link" type="button" data-act="delete">Delete this entry</button></span></div>
     </article>`;
   const ta = root.querySelector("#jText");
-  if (!e.text) ta.focus();
+  if (!e.text && !(e.photos || []).length) ta.focus();
+  hydratePhotos(root);
 }
 
 function readEditor() {
@@ -359,7 +379,7 @@ async function save(e = editing) {
   saveTimer = null;
   if (!key || !e) return;
   if (e === editing) readEditor();
-  if (!String(e.text).trim() && !plain.has(e.id)) return;
+  if (!String(e.text).trim() && !(e.photos || []).length && !plain.has(e.id)) return;
   const { id, date, updated, ...body } = e;
   const row = await sealEntry(key, id, date, body);
   store.set(`entries/${id}`, row);
@@ -396,6 +416,7 @@ async function weatherNow() {
 
 async function onClick(ev) {
   const b = ev.target.closest("button"); if (!b || !root.contains(b)) return;
+  if (!b.closest(".j-menu")) note = "";
   const d = b.dataset;
   if (d.act === "suggest") { root.querySelector("#jSugg").textContent = suggestWords(5).join(" "); return; }
   if (d.act === "print-code") { window.print(); return; }
@@ -409,6 +430,7 @@ async function onClick(ev) {
   if (d.act === "done" || d.act === "home") { flushSave(); editing = null; render(); return; }
   if (d.act === "menu") { const m = root.querySelector(".j-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
   if (d.act === "repass") { renderNewPassphrase("The old passphrase stops working once you save this. Entries stay as they are."); return; }
+  if (d.act === "import") { picking = true; root.querySelector("#jZip").click(); return; }
   if (d.act === "recode") { const r = await newRecovery(store.get("keys"), key); store.set("keys", r.keys); renderRecoveryCode(r.code, () => render("The old recovery code no longer works.")); return; }
   if (!editing) return;
   if (d.act === "prompt") {
@@ -430,9 +452,12 @@ async function onClick(ev) {
     return;
   }
   if (d.act === "delete-no") { renderEditor(); return; }
+  if (d.act === "add-photo") { picking = true; root.querySelector("#jPhotoIn").click(); return; }
+  if (d.photo) { showPhoto(d.photo); return; }
   if (d.act === "delete-yes") {
     clearTimeout(saveTimer); saveTimer = null;
     const id = editing.id;
+    dropPhotos((editing.photos || []).map((x) => x.id));
     if (store.get(`entries/${id}`)) store.remove(`entries/${id}`);
     if (store.get(`shared/${id}`)) store.remove(`shared/${id}`);
     plain.delete(id); editing = null; render("Deleted."); return;
@@ -446,7 +471,21 @@ function onInput(ev) {
 
 async function onChange(ev) {
   if (ev.target.id === "jLockMin") { store.set("settings", { ...(store.get("settings") || {}), lockMinutes: +ev.target.value }); nudgeIdle(); return; }
+  if (ev.target.id === "jZip") { picking = false; const f = ev.target.files[0]; if (f) runImport(f); return; }
   if (!editing) return;
+  if (ev.target.id === "jPhotoIn") {
+    picking = false;
+    const files = [...ev.target.files]; if (!files.length) return;
+    readEditor();
+    const e = editing, s = root.querySelector("#jSaved"); if (s) s.textContent = "Adding the photo…";
+    for (const f of files) {
+      try { (e.photos ||= []).push(await addPhoto(f)); }
+      catch (err) { console.warn("[journal] photo", err); if (s) s.textContent = "Couldn't read that photo."; }
+    }
+    if (editing === e) renderEditor();
+    save(e);
+    return;
+  }
   if (ev.target.id === "jShare") { readEditor(); editing.shared = ev.target.checked; editing.sharedAt = ev.target.checked ? Date.now() : null; save(); return; }
   if (ev.target.id === "jDate" && ev.target.value) {
     // A new day: the old row goes, a new one (bound to the new date) takes its place, with that day's strip.
@@ -458,3 +497,152 @@ async function onChange(ev) {
   }
 }
 
+
+// ---------- photos ----------
+// Shrunk and re-drawn in the page (so the location and camera details are gone), sealed, then kept in this
+// device's cache as ciphertext and uploaded to the private "journal" bucket when there's a connection.
+// Decrypted copies exist only as object URLs, and every one is revoked when the Journal locks.
+
+const PHOTO_CACHE = "alfred-journal-photos";
+const OUTBOX = "alfred:journal:photo-outbox";
+const photoUrls = new Map(); // `${id}-${kind}` -> object URL
+const cacheKey = (id, kind) => `/__journal-photo/${id}-${kind}`;
+const outbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX)) || []; } catch { return []; } };
+const setOutbox = (ids) => { try { localStorage.setItem(OUTBOX, JSON.stringify(ids)); } catch { /* full: the next add retries */ } };
+
+async function drawJpeg(bitmap, edge, quality) {
+  const { w, h } = fitSize(bitmap.width, bitmap.height, edge);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+  const blob = await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("no jpeg")), "image/jpeg", quality));
+  c.width = c.height = 0;
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
+}
+
+/** A picture (File or Blob) -> { id, w, h }, sealed and cached, queued for upload. */
+async function addPhoto(file) {
+  const k = key; if (!k) throw new Error("locked");
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const full = await drawJpeg(bmp, PHOTO_EDGE, 0.82), thumb = await drawJpeg(bmp, THUMB_EDGE, 0.75);
+  bmp.close?.();
+  const id = newPhotoId();
+  const c = await caches.open(PHOTO_CACHE);
+  await c.put(cacheKey(id, "f"), new Response(await sealPhoto(k, id, "f", full.bytes)));
+  await c.put(cacheKey(id, "t"), new Response(await sealPhoto(k, id, "t", thumb.bytes)));
+  setOutbox([...outbox(), id]);
+  uploadPhotos();
+  return { id, w: full.w, h: full.h };
+}
+
+let uploading = false;
+async function uploadPhotos() {
+  if (uploading || !navigator.onLine) return;
+  uploading = true;
+  try {
+    const user = await currentUser().catch(() => null); if (!user) return;
+    const c = await caches.open(PHOTO_CACHE);
+    for (const id of outbox()) {
+      for (const kind of ["f", "t"]) {
+        const hit = await c.match(cacheKey(id, kind)); if (!hit) continue;
+        const { error } = await supabase.storage.from("journal").upload(`${user.id}/${id}-${kind}`, await hit.blob(), { upsert: true, contentType: "application/octet-stream" });
+        if (error) { console.warn("[journal] photo upload", error); return; }
+      }
+      setOutbox(outbox().filter((x) => x !== id));
+    }
+  } finally { uploading = false; }
+}
+window.addEventListener("online", uploadPhotos);
+setTimeout(uploadPhotos, 3000);
+
+/** The decrypted photo as an object URL (until the Journal locks), from this device's cache or the bucket. */
+async function photoUrl(id, kind) {
+  const k = key, u = photoUrls.get(`${id}-${kind}`); if (u) return u;
+  const c = await caches.open(PHOTO_CACHE);
+  let sealed = null;
+  const hit = await c.match(cacheKey(id, kind));
+  if (hit) sealed = await hit.arrayBuffer();
+  else if (navigator.onLine) {
+    const user = await currentUser().catch(() => null);
+    const { data } = user ? await supabase.storage.from("journal").download(`${user.id}/${id}-${kind}`).catch(() => ({ data: null })) : { data: null };
+    if (data) { sealed = await data.arrayBuffer(); c.put(cacheKey(id, kind), new Response(sealed.slice(0))).catch(() => {}); }
+  }
+  if (!sealed || !k || key !== k) return null;
+  const url = URL.createObjectURL(new Blob([await openPhoto(k, id, kind, sealed)], { type: "image/jpeg" }));
+  if (key !== k) { URL.revokeObjectURL(url); return null; }
+  photoUrls.set(`${id}-${kind}`, url);
+  return url;
+}
+function hydratePhotos(el) {
+  for (const img of el.querySelectorAll("img[data-src]")) {
+    const id = img.dataset.src; img.removeAttribute("data-src");
+    photoUrl(id, "t").then((u) => { if (u) img.src = u; }).catch(() => {});
+  }
+}
+
+function showPhoto(id) {
+  const box = document.createElement("div");
+  box.className = "j-viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Photo");
+  box.innerHTML = `<img alt=""><div class="row"><button class="btn" type="button" data-v="close">Close</button><button class="btn quiet" type="button" data-v="remove">Take it out of this entry</button></div>`;
+  root.appendChild(box);
+  photoUrl(id, "f").then((u) => { if (u) box.querySelector("img").src = u; });
+  box.addEventListener("click", (ev) => {
+    const v = ev.target.closest("[data-v]")?.dataset.v;
+    if (v === "remove" && editing) {
+      readEditor();
+      editing.photos = (editing.photos || []).filter((x) => x.id !== id);
+      dropPhotos([id]); renderEditor(); save(); return;
+    }
+    if (v === "close" || ev.target === box) box.remove();
+  });
+}
+
+/** Photos taken out of an entry: off this device and out of the bucket (best effort; a leftover is only ciphertext). */
+async function dropPhotos(ids) {
+  if (!ids.length) return;
+  setOutbox(outbox().filter((x) => !ids.includes(x)));
+  const c = await caches.open(PHOTO_CACHE).catch(() => null);
+  for (const id of ids) for (const kind of ["f", "t"]) {
+    c?.delete(cacheKey(id, kind));
+    const u = photoUrls.get(`${id}-${kind}`); if (u) { URL.revokeObjectURL(u); photoUrls.delete(`${id}-${kind}`); }
+  }
+  const user = await currentUser().catch(() => null);
+  if (user) supabase.storage.from("journal").remove(ids.flatMap((id) => [`${user.id}/${id}-f`, `${user.id}/${id}-t`])).catch(() => {});
+}
+
+// ---------- bringing in the old journal ----------
+
+async function runImport(file) {
+  const k = key; if (!k) return;
+  importing = true; editing = null;
+  const say = (html) => { if (key === k) root.innerHTML = `<section class="card j-import" aria-live="polite"><h2>Bringing in the old journal</h2>${html}</section>`; };
+  try {
+    say(`<p>Reading the export…</p>`);
+    const files = readZip(await file.arrayBuffer());
+    const already = new Set(entries().map((e) => e.importedFrom).filter(Boolean));
+    const list = await oldEntries(files, already);
+    if (!list.length) { importing = false; render(already.size ? "Everything in that export is already here." : "No entries found in that file. Is it the JSON export?"); return; }
+    const first = list[0].date.slice(0, 4), last = list.at(-1).date.slice(0, 4);
+    const nPhotos = list.reduce((a, e) => a + e.photoFiles.length, 0);
+    let done = 0, missed = 0;
+    for (const body of list) {
+      if (key !== k) return; // locked part-way: what's saved stays, the rest comes in on the next run
+      say(`<p>${done} of ${list.length} entries (${first === last ? first : `${first} to ${last}`}), with ${nPhotos} photos.</p><p class="muted">Keep this page open. It's all happening on the phone.</p>`);
+      const { photoFiles, date, ...rest } = body;
+      const photos = [];
+      for (const pf of photoFiles) {
+        const f = files.get(pf.file);
+        if (!f) { missed++; continue; }
+        try { photos.push(await addPhoto(new Blob([await f.read()]))); } catch { missed++; }
+      }
+      const e = { id: newEntryId(rest.created), date, ...rest, photos };
+      await save(e);
+      done++;
+    }
+    importing = false;
+    render(`Brought in ${done} ${done === 1 ? "entry" : "entries"}${nPhotos - missed ? ` and ${nPhotos - missed} photo${nPhotos - missed === 1 ? "" : "s"}` : ""}.${missed ? ` ${missed} photos couldn't be read (often HEIC files); the entries are here without them.` : ""}`);
+  } catch (err) {
+    importing = false;
+    console.warn("[journal] import", err);
+    render(`The import stopped: ${err.message || "something went wrong"}. Anything already brought in is saved; run it again to carry on.`);
+  }
+}

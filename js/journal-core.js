@@ -204,3 +204,27 @@ export function pickPrompt(list, ctx = {}, last = null, r = Math.random) {
 
 /** Which days in a list of entry rows have something written: a Set of dates. Readable without the key. */
 export const writtenDays = (rows) => new Set(rows.map((r) => r.date));
+
+// ---------- photos ----------
+// A photo is shrunk in the page (about 1600 px on the long edge, plus a 400 px thumbnail), which also drops its
+// location and camera details, then each copy is sealed: the stored file is the 12-byte IV and the ciphertext,
+// bound to the photo's id and which copy it is. The bucket only ever holds these files.
+
+export const PHOTO_EDGE = 1600, THUMB_EDGE = 400;
+const photoAad = (id, kind) => enc.encode(`journal-photo|${id}|${kind}`);
+export async function sealPhoto(key, id, kind, bytes) {
+  const iv = rand(12);
+  const ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv, additionalData: photoAad(id, kind) }, key, bytes));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return out;
+}
+export async function openPhoto(key, id, kind, sealed) {
+  const b = new Uint8Array(sealed);
+  return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12), additionalData: photoAad(id, kind) }, key, b.slice(12)));
+}
+/** The size to draw a w × h picture at so its long edge is at most max (never enlarged). */
+export function fitSize(w, h, max) {
+  const s = Math.min(1, max / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
+}
+export const newPhotoId = () => "p" + Date.now().toString(36) + b64(rand(4)).replace(/[+/=]/g, "x");
