@@ -24,6 +24,91 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
+### A private journal in the Writing Desk (replaces Day One)
+- Status: idea (asked for by James, 9 Dec 2026; reworks a 10 Nov design that was shelved). James has settled the
+  must-decide questions (recovery key, own `journal` app, import); the rest can be decided during the build.
+- Why: James wants to stop paying for a separate journal app and keep his journal with his writing. What he values
+  in the app he uses now, in his words: prompts only when he asks for them, photos, the day's context filled in for
+  him (weather, place, calendar), and the same journal on every device. It must stay as private as a diary: nobody
+  but James can read it, including Alfred, the database's admins and every backup.
+- What:
+  - **Where.** A Journal inside the Writing Desk (`desk.html`), not a new room: a tab or drawer beside the pieces,
+    in the Desk's paper-and-serif feel (ruled page, like the Desk's "Touches"; check every flourish against
+    WHIMSY.md). One tap from the phone home screen: a shortcut straight to the lock screen (a `shortcuts` entry in
+    the manifest or a small `journal.webmanifest` that opens `desk.html#journal`). Never on the tablet console.
+  - **Lock, every time.** The passphrase is asked each time the Journal is opened (James's choice: no "remember
+    this device"). It locks again when he leaves the Journal, when the page is hidden (phone put down, tab switched)
+    and after a few minutes idle. The key lives only in memory: never in localStorage, IndexedDB, the sync queue,
+    the service worker cache or a URL.
+  - **Encryption in the browser.** Web Crypto only, no new service. A random journal key encrypts everything
+    (AES-GCM, a fresh 96-bit IV per item). That key is wrapped by a key derived from the passphrase (PBKDF2-SHA-256,
+    600,000 iterations or more, per OWASP's current advice; random salt), so the passphrase can be changed without
+    re-encrypting every entry, and a recovery key (open question) can wrap the same journal key. Text, tags, mood,
+    place, weather, the calendar strip and photos are all inside the ciphertext. Readable on the server: the row's
+    key, the entry's date and `updated`, nothing else. Supabase, the Export backup and the Sunday Notion backup only
+    ever hold ciphertext.
+  - **Writing.** Opens on today's page, ready to type; several entries a day allowed; saves as he types and works
+    offline (encrypted before it reaches the offline queue). Light formatting at most.
+  - **The day's context, filled in.** A quiet strip above a new entry, editable and stored encrypted with it:
+    the weather (Open-Meteo, as the console already uses), the place (open question), and the day itself: James's
+    own events from `alfred` `calendar/<date>` (already synced; only events he created) plus what the Ledger ticked.
+    Nothing from work calendars: the Work (Alfred) calendar isn't in `calendar/*` and must stay out.
+  - **Prompts only when asked.** A "Give me a prompt" button; nothing appears unless he presses it. Prompts are
+    made in the page (a short list in `whimsy-data.js`, or one drawn from the day's strip), never sent to an AI, so
+    no words leave the device.
+  - **Photos.** From the camera or library; shrunk in the browser (about 1600 px long edge), location metadata
+    stripped, encrypted, then uploaded as opaque files. Thumbnails encrypted too.
+  - **Looking back** (after unlock, all decrypted in memory on the device): On this day (this date in earlier
+    years), a calm month calendar with a dot on days written (no streaks, no counts, empty days look like any
+    other day), and search across entries.
+  - **Ledger.** Saving an entry ticks the `journal` habit for that day, once, through `js/rooms.js`; an untick in
+    the Ledger stays unticked, as the Training Room's tick does.
+  - **Share with Alfred (optional, per entry, off by default).** Writes a readable copy to `shared/<id>`;
+    unsharing deletes it. Otherwise Alfred sees nothing.
+  - **Import from the old app (about 100 entries, James, 9 Dec 2026).** Its JSON export (a zip of one JSON file
+    plus `photos`, `videos`, `audios` and `pdfs` folders) is read on his device, encrypted, then uploaded. Bring
+    across text, dates, tags, places, weather and photos; skip video and audio (he doesn't use them). At about
+    300 KB a photo, even a few hundred fit easily in the free 1 GB of Storage (shared with the Wardrobe and Garage).
+  - **Export for James.** "Download my journal" decrypts on the device into a zip (JSON plus photos), so he is
+    never locked in.
+- Passphrase, in the setup screen and in plain words:
+  - Advise four or five random words he can picture (the page can offer "suggest some words" from a word list with
+    `crypto.getRandomValues`), not a lyric, a quote, a name or a date. Easy for him to remember, hard to guess.
+  - **A forgotten passphrase means the entries are gone for good.** Nobody, not Alfred, not Supabase, can reset or
+    read them. The setup screen says so and asks him to tick "I understand" before the first entry.
+  - The passphrase is never stored, logged, synced or sent anywhere, and Alfred never asks for it.
+  - **Recovery key (James chose this, 9 Dec 2026).** Setup shows one random recovery code, once, for James to print
+    and keep with the house papers. It wraps the same journal key (`keys.recovery`), so either the passphrase or the
+    code opens the journal and lets him set a new passphrase. Never stored readable, never shown again; he can make
+    a new one (which retires the old) after unlocking. Lose both and the entries are gone.
+- Data (lands in DATA.md with the build PR):
+  - App: a new private app `journal` (James approved separate storage, 9 Dec 2026) rather than keys under `desk`. Its own app keeps it out of the Desk's Notion mirror (`alfred-notion` copies `desk`
+    `pieces/*`) and out of Alfred's Sunday read of the Desk. Not in `SHARED_APPS`. In `DATA_APPS`, so backups carry
+    the ciphertext.
+  - `entries/<id>`: `{ date, updated, v, iv, ct }` (everything else is inside `ct`).
+  - `keys`: `{ v, kdf, iterations, salt, wrapped, recovery? }`: the wrapped journal key and how to unwrap it. No
+    passphrase, no hash of it.
+  - `shared/<id>`: readable copy of an entry James chose to share: `{ date, text, sharedAt }`. Never photos.
+  - `settings`: `{ lockMinutes, promptsFrom }` (readable; nothing personal).
+  - Storage: a private bucket `journal`, `<owner id>/<photo id>`, owner only (policy like `wardrobe.sql`), holding
+    encrypted files. The Notion backup doesn't copy photos (as with Wardrobe photos), so the bucket is their only
+    home apart from James's own export.
+- For Alfred: the journal is closed to him. `entries/*`, `keys` and the photos are ciphertext: never read, copy,
+  summarise or try to open them, never ask for or keep the passphrase, and don't count entries as a signal of
+  mood or effort. He may read `shared/*` when James has shared an entry, and the Ledger `journal` tick as before.
+  He doesn't nudge James to write. Importing from the old app happens on James's device; it never passes through
+  Alfred.
+- Open questions:
+  - Place: the browser's location turned into a town name (which service; it sends coordinates out), a place he
+    types, or none?
+  - Mood: wanted at all? It was in the old design; he didn't mention it.
+  - Which entries tick the Ledger: any entry, or 50 words and up?
+  - Idle lock: how many minutes (suggest 5)?
+  - Name: "the Journal", or something in Alfred's style?
+  - Renewal of the old app (due 11 Dec 2026) is James's call and separate from this build. Its own help pages say
+    entries and photos are kept and viewable if the subscription lapses, so turning off auto-renew loses nothing
+    already written.
+
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
