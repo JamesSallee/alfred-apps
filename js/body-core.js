@@ -57,3 +57,12 @@ export function realBurn({ series, kcalOn, today, addDays, days = 21, minLogged 
   const burn = avg - ((t1 - t0) * KCAL_PER_KG) / days;
   return { burn: Math.round(burn / 10) * 10, logged: eaten.length, days, avg: Math.round(avg) };
 }
+
+/** The watch's own figure for the same window as the real burn: average calories out over full days it reported.
+ *  { avg, days } or null when it reported fewer than `minDays` of the last `days`. Today (half a day) is left out. */
+export function watchBurn({ kcalOutOn, today, addDays, days = 21, minDays = 10 }) {
+  const out = [];
+  for (let i = days; i >= 1; i--) { const k = kcalOutOn(addDays(today, -i)); if (k > 0) out.push(k); }
+  if (out.length < minDays) return null;
+  return { avg: Math.round(out.reduce((a, b) => a + b, 0) / out.length / 10) * 10, days: out.length };
+}
