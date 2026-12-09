@@ -74,9 +74,20 @@ async function outline(doc) {
  * Reads a PDF's words page by page and keeps it on this device. onProgress(done, total).
  * Returns { count, empty }: empty is how many pages had no words (scanned pages can't be searched).
  */
-export async function add(carId, file, onProgress = () => {}, remoteAt = null) {
-  if (!file || !/pdf$/i.test(file.type || file.name)) throw new Error("That isn't a PDF.");
-  const doc = await open(file);
+export async function add(carId, picked, onProgress = () => {}, remoteAt = null) {
+  if (!picked) throw new Error("No file came through. Try picking it again.");
+  // A copy in memory: a file picked from a cloud drive can stop being readable once the picker lets go of it.
+  let bytes;
+  try { bytes = new Uint8Array(await picked.arrayBuffer()); }
+  catch { throw new Error("The phone wouldn't let the Garage read that file. If it's in a cloud drive, download it to the phone first."); }
+  // Judge by what's inside, not the type: some pickers call every file "application/octet-stream".
+  if (!new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF")) throw new Error("That file isn't a PDF.");
+  const file = new File([bytes], picked.name || `${carId}.pdf`, { type: "application/pdf" });
+  let doc;
+  try { await pdfjs(); }
+  catch (e) { throw new Error(`The PDF reader didn't load (${e?.message || e}). Reload the page with a signal and try again.`); }
+  try { doc = await open(file); }
+  catch (e) { throw new Error(e?.name === "PasswordException" ? "That PDF is password-protected." : `The PDF reader couldn't open it (${e?.message || e}).`); }
   const pages = [];
   let empty = 0;
   try {
@@ -90,7 +101,8 @@ export async function add(carId, file, onProgress = () => {}, remoteAt = null) {
     }
     const sections = await outline(doc);
     try { await navigator.storage?.persist?.(); } catch { /* the browser decides */ }
-    await tx("readwrite", (s) => s.put({ car: carId, name: file.name, size: file.size, added: new Date().toISOString(), count: doc.numPages, file, pages, sections, remoteAt }));
+    try { await tx("readwrite", (s) => s.put({ car: carId, name: file.name, size: file.size, added: new Date().toISOString(), count: doc.numPages, file, pages, sections, remoteAt })); }
+    catch (e) { throw new Error(`Couldn't keep it on this device (${e?.message || e}). It may be short of space.`); }
     closeDoc(carId);
     return { count: doc.numPages, empty };
   } finally { doc.destroy(); }

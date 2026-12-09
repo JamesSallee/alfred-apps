@@ -242,6 +242,7 @@ dialog#pageDlg[open]{display:flex;flex-direction:column}
     <div id="guideBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
 </dialog>
+<input type="file" id="manualFile" accept="application/pdf,.pdf" class="sr" tabindex="-1" aria-hidden="true">
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -593,7 +594,9 @@ async function runSearch(c, q) {
 function manualCard(c) {
   const S = SOURCES[c], kept = UI.manuals[c], adding = UI.adding[c], marks = bookmarks(store, c), F = UI.found[c];
   const get = S.pdf ? `<a class="btn" href="${S.pdf}" target="_blank" rel="noopener">Get Honda's PDF</a>` : `<a class="btn" href="${S.page}" target="_blank" rel="noopener">Open subaru.com</a>`;
-  const addBtn = (txt, cls = "btn primary") => `<label class="${cls}">${txt}<input type="file" accept="application/pdf,.pdf" class="sr" data-manual-add="${c}"></label>`;
+  // The file input lives outside the page that re-renders (#manualFile): on Android the page re-draws when the picker
+  // closes, before the input's change event fires, and an input taken out of the page never reports the file.
+  const addBtn = (txt, cls = "btn primary") => `<label class="${cls}" for="manualFile" data-manual-add="${c}">${txt}</label>`;
   const facts = FACTS[c].map((f) => `<div class="r" role="button" tabindex="0" data-fact="${c}" data-q="${esc(f.q)}"><span>${esc(f.label)}${f.src ? ` <span class="small muted">${esc(f.src)}</span>` : ""}</span>
     <span>${f.value ? esc(f.value) : `<span class="find">${kept ? "Find it" : "In the manual"}</span>`}</span></div>`).join("");
   const results = F ? (F.hits.length
@@ -602,6 +605,7 @@ function manualCard(c) {
     : `<p class="small muted">Nothing in the manual for that. Try fewer words, or the manual's own (“tire” rather than “tyre” works too).</p>`) : "";
   return `<section class="card"><div class="pad">
     <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages${store.get(`manual-file/${c}`) ? ", in the Study" : ", on this device"}` : ""}</span></div>
+    ${UI.addErr?.[c] && !adding ? `<p class="small caution">Couldn't add it: ${esc(UI.addErr[c])}</p>` : ""}
     ${adding ? `<p class="small">${adding.up ? `<span class="busy"></span>Putting it in the Study for your other devices…` : adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>${adding.from ? "Fetching it from the Study…" : "Opening the PDF…"}`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
     : kept ? `<form class="msearch" data-msearch="${c}" role="search"><input id="mq" type="search" enterkeyhint="search" placeholder="Ask it: check engine light, fuses…" value="${esc(UI.q[c] || "")}" aria-label="Search the manual"><button class="btn" type="submit">Search</button></form>${results}`
     : `${UI.fetchErr?.[c] && store.get(`manual-file/${c}`) ? `<p class="small">${esc(UI.fetchErr[c])}</p><button class="btn" type="button" data-manual-fetch="${c}">Try again</button>` : ""}
@@ -617,7 +621,7 @@ function manualCard(c) {
 // signed-in device in the household sees that row and fetches the copy (syncManuals).
 const owner = () => store.ownerId; // the household's owner once sync has worked it out; null when signed out
 async function addManual(c, file) {
-  UI.adding[c] = { done: 0, total: 0 }; render();
+  UI.adding[c] = { done: 0, total: 0 }; UI.addErr = { ...UI.addErr, [c]: null }; render();
   const at = new Date().toISOString();
   try {
     const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); }, at);
@@ -634,8 +638,8 @@ async function addManual(c, file) {
     toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan."
       : shared ? `In the Study: ${r.count} pages, on every device that signs in.` : `On this device only. ${why}`);
   } catch (err) {
-    delete UI.adding[c]; render();
-    toast(err?.message?.length < 90 ? err.message : "That PDF wouldn't open.");
+    console.error("[garage manual]", err);
+    delete UI.adding[c]; UI.addErr = { ...UI.addErr, [c]: err?.message || String(err) }; render();
   }
 }
 // Fetch a manual the Study has and this device doesn't (or has an older copy of). One car at a time.
@@ -837,10 +841,10 @@ document.addEventListener("submit", (ev) => {
   ev.preventDefault(); $("mq").blur(); runSearch(f.dataset.msearch, $("mq").value);
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.dataset?.fact) ev.target.click(); });
-document.addEventListener("change", (ev) => {
-  const c = ev.target.dataset?.manualAdd; if (!c) return;
-  const file = ev.target.files?.[0]; ev.target.value = "";
-  if (file) addManual(c, file);
+document.addEventListener("click", (ev) => { const l = ev.target.closest("label[data-manual-add]"); if (l) UI.addFor = l.dataset.manualAdd; });
+$("manualFile").addEventListener("change", (ev) => {
+  const file = ev.target.files?.[0], c = UI.addFor || UI.view; ev.target.value = "";
+  if (file && c) addManual(c, file);
 });
 $("pageDlg").addEventListener("close", () => { UI.page = null; });
 document.addEventListener("input", (ev) => {
