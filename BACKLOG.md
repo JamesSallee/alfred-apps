@@ -82,7 +82,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - What: sleep and workouts into the Ledger via the Google Health API.
 
 ### The Training Room after Strava: freshness, effort, repeats and goals
-- Status: idea (four features picked by James 9 Dec 2026; one open question below)
+- Status: idea (four features picked by James 9 Dec 2026; he runs or rides outdoors too, so GPS is in)
 - Why: James is cancelling Strava's paid tier and wants the parts he'd miss in the Training Room, next to the food,
   watch, sleep and scale data the fitness centre already holds. He also wants goals to pay out in the Ledger's Store,
   so a month of steady training feels like it earned something.
@@ -144,6 +144,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     read-only scope (`googlehealth.location.readonly`), so James signs in to Google once more. Without it the
     summaries still work, and repeats fall back to matching by kind, distance and start time (weaker). Only
     outdoor sessions recorded with GPS have a track.
+  - Decided (James, 9 Dec 2026): he runs or rides outdoors as well as walking, so the build adds the location scope
+    and asks him to sign in to Google once more. Outdoor runs and rides get route repeats alongside walks.
   - Backfill: the watch pull is capped at 30 days today; the first build pulls about 90 days once, and Peloton
     history from its API, so freshness starts with a usual range.
 - Data (proposed; lands in DATA.md with the build PR). All in `training` unless said, private to James:
@@ -170,8 +172,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - Never write `fitness/*`, `routes/*` or `goals/*`; never tie a Store item to a goal or change a reward.
 - Turned down (9 Dec 2026): segment leaderboards, live tracking for safety, and a personal heatmap.
 - Open questions:
-  - Does James run or ride outdoors, or is it mostly walks plus Peloton? That decides whether the GPS scope is worth
-    another sign-in, or whether repeats start with Peloton re-rides and walks matched by distance only.
   - Should a walk with the dog count towards fitness load at all (heart rate often barely moves)? Suggested: count it,
     since the sums handle low effort on their own.
   - Goal bonus sizes and the minimum minutes for a "full" session: James's numbers, or the suggested 25/100 and 20.
