@@ -46,7 +46,7 @@ test("the Study's week counts workout days, pieces read and writing minutes from
 
 test("an empty week is all noughts", () => {
   const W = weekFigures({ ledger: fakeStore(), focus: fakeStore(), training: fakeStore(), reading: fakeStore() }, now);
-  assert.deepEqual({ ...W, per: undefined }, { days: 4, ticks: 0, per: undefined, workouts: 0, read: 0, focus: 0, writing: 0, food: null, sleep: null });
+  assert.deepEqual({ ...W, per: undefined }, { days: 4, ticks: 0, per: undefined, workouts: 0, read: 0, focus: 0, writing: 0, food: null, sleep: null, fresh: null });
 });
 
 test("the week adds food near target (of days logged) and average sleep, leaving blanks out", async () => {
@@ -65,4 +65,12 @@ test("the week adds food near target (of days logged) and average sleep, leaving
   const none = weekFigures({ training: { get: () => undefined, list: () => [] } }, new Date(2026, 2, 4, 12));
   assert.equal(none.food, null);
   assert.equal(none.sleep, null);
+});
+
+test("the week shows the Training Room's word and effort, but not while it is still learning", () => {
+  const training = fakeStore({ "fitness/2026-11-12": { state: "rest", week: { place: "above" } } });
+  const W = weekFigures({ ledger: fakeStore(), focus: fakeStore(), training, reading: fakeStore() }, now);
+  assert.deepEqual(W.fresh, { word: "Rest earned", effort: "a big week" });
+  const learning = fakeStore({ "fitness/2026-11-12": { state: "fresh", learning: true } });
+  assert.equal(weekFigures({ ledger: fakeStore(), focus: fakeStore(), training: learning, reading: fakeStore() }, now).fresh, null);
 });

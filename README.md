@@ -273,6 +273,10 @@ Peloton classes come in on their own; you only confirm the weights.
   Walks, runs and rides outdoors over a route seen before line up too (time, distance, pace, heart rate), and James
   can name the route. Heart rate is compared only at about the same pace. Routes are matched by a fingerprint, never
   coordinates. Nothing is ranked.
+- **Your year in training.** From December to mid-January, Today shows the year's sessions and days, minutes,
+  kinds, miles walked, classes taken again and goals reached, with a quiet bar per month. Nothing is stored or ranked.
+  The Study's **This week** card also shows the day's freshness word and the week's effort in plain words, once the
+  room has stopped learning.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 

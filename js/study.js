@@ -2,6 +2,7 @@
 // the "This week" card (index.html), and the week's Focus Plan as filed by Alfred (console.html).
 // Nothing personal lives here: the note's rules come from the "study" store, the rest from each room's store.
 
+import { WORDS, EFFORT_WORDS } from "./fitness-core.js";
 import { ymd, addDays, mondayOf, openTasks, workoutsOf, KIND } from "./rooms.js";
 import { esc } from "./ui.js";
 import { dayTotals, targetsOn } from "./food-core.js";
@@ -145,6 +146,8 @@ export function weekPlan(shutdown, now = new Date()) {
  *   food: { near, logged }: days whose calories came within 10% of that day's target, of the days with food logged
  *         (null when no target is set or nothing is logged) · sleep: average minutes asleep over this week's nights
  *         from the watch (null when none). Unlogged days and missing nights are unknown, never counted against.
+ *   fresh: { word, effort } from the Training Room's fitness/<today> (null while it's still learning, or with no row):
+ *         the day's word and the week's effort in plain words.
  */
 export function weekFigures({ ledger, focus, training, reading }, now = new Date()) {
   const today = ymd(now), from = mondayOf(today);
@@ -169,8 +172,11 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
     if (Math.abs(dayTotals(es).kcal - target) <= target * 0.1) near++;
   });
   const nights = days.map((d) => training?.get("body/" + d)?.sleep?.asleepMin).filter((m) => m > 0);
+  const fx = training?.get("fitness/" + today);
+  const fresh = fx?.state && !fx.learning ? { word: WORDS[fx.state]?.word || null, effort: fx.week?.place ? EFFORT_WORDS[fx.week.place] : null } : null;
   return { days: days.length, ticks, per, workouts, read, focus: Math.round(sum(sessions)), writing: Math.round(sum(sessions.filter((e) => e.label === "Writing"))),
-    food: logged ? { near, logged } : null, sleep: nights.length ? Math.round(nights.reduce((a, b) => a + b, 0) / nights.length) : null };
+    food: logged ? { near, logged } : null, sleep: nights.length ? Math.round(nights.reduce((a, b) => a + b, 0) / nights.length) : null,
+    fresh: fresh?.word ? fresh : null };
 }
 
 /** Minutes from midnight for "HH:MM". */

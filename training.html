@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Training Room: Peloton classes come in on their own; you only confirm the weights. Food is logged here too.
-   Seven tabs: Today (food against targets, the week, freshness and effort, goals, today's class), Food (the log and every way to add to it),
+   Seven tabs: Today (food against targets, the week, freshness and effort, goals, the year in December, today's class), Food (the log and every way to add to it),
    Sleep, Log (classes waiting for weights), Lifts (a line per move), Rides, Repeats (the same effort over time). */
 :root{
   --t-light:#6aa386; --t-medium:#2f7356; --t-heavy:#143a2a; --z1:#efe2bf; --z2:#e3cb8a; --z3:#d4b05c;
@@ -266,6 +266,10 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .gbar i{display:block;height:100%;background:var(--t-light);border-radius:4px}
 .rep{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
 .rep h3{font-size:16px;margin:0}
+.ymonths{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:64px;align-items:end;margin-top:4px}
+.ym{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
+.ym b{display:block;width:100%;max-width:18px;min-height:2px;background:var(--t-light);border-radius:3px 3px 0 0}
+.ym i{font-style:normal;font-size:10.5px;color:var(--muted)}
 .gclosed{border-top:1px solid var(--rule);padding-top:8px;display:flex;flex-direction:column;gap:2px}
 @media (min-width:900px){#tab-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#tab-today[hidden]{display:none}}
 </style>
@@ -308,6 +312,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
     </section>
     <section class="card" id="today-fresh" aria-label="Freshness"></section>
     <section class="card" id="today-goals" aria-label="Goals"></section>
+    <section class="card" id="today-year" aria-label="Your year in training" hidden></section>
     <div id="alfred"></div>
     <section class="card" id="today-train"></section>
     <section class="card" id="today-weight" aria-label="Weight"></section>
@@ -339,6 +344,7 @@ import { monthRoom } from "./js/month-room.js";
 import { fitnessRoom } from "./js/fitness-room.js";
 import { goalsRoom } from "./js/goals-room.js";
 import { repeatsRoom } from "./js/repeats-room.js";
+import { yearRoom } from "./js/year-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -803,6 +809,7 @@ const body = bodyRoom({ store, $, openSheet, closeSheet, toast });
 const months = monthRoom({ store, $ });
 const fitness = fitnessRoom({ store, $, openSheet, closeSheet, toast });
 const repeats = repeatsRoom({ store, $, openSheet, closeSheet, toast });
+const year = yearRoom({ store, $, byDay: fitness.byDay });
 const goalsCard = goalsRoom({ store, $, openSheet, closeSheet, toast, byDay: fitness.byDay });
 const sleep = sleepRoom({ store, $, workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
@@ -850,7 +857,7 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); fitness.render(); goalsCard.render(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); repeats.render(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); fitness.render(); goalsCard.render(); year.render(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); repeats.render(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); food.tryAte(); });
 food.fromHash();
