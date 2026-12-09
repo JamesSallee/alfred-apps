@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #NNN · Food amounts in cups and spoons
+- For Alfred: food entries now carry the amount as James measured it (`qty` + `unit`: "1.5 cup", "2 tbsp", "g"). When
+  you log a meal for him, use the same everyday units. Nothing else changes.
+- Data: `food/*` entries' `unit` may be a volume or a packet's serving; `foods/<barcode>` gains `servingGrams` (DATA.md).
+
 ## 2026-12-09 · PR #115 · Withings scale in the Training Room
 - For Alfred: weigh-ins now arrive on their own in `training` `weight/<date>` (kg; the day's first). Use the trend,
   never a single weigh-in: the Sunday plan's line may give the week's change in weight and muscle mass. The page's

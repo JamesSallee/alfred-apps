@@ -161,7 +161,7 @@ export function foodRoom(ctx) {
           <ul class="list">${me.map((e) => {
             const f = F.figures(e);
             return `<li><button class="entry" type="button" data-entry="${esc(e.id)}"><span class="txt"><span class="ttl">${soft(e.soft)}${esc(e.name)}</span>
-              <span class="muted">${[e.qty ? `${e.qty}${e.unit === "g" ? " g" : e.unit ? ` ${esc(e.unit)}` : ""}` : "", e.portion !== 1 && e.portion != null ? `× ${portionWords(e.portion)}` : "", `${n0(f.protein)} g protein`].filter(Boolean).join(" · ")}</span></span>
+              <span class="muted">${[e.qty ? `${e.qty}${e.unit ? ` ${esc(e.unit)}` : ""}` : e.unit ? esc(e.unit) : "", e.portion !== 1 && e.portion != null ? `× ${portionWords(e.portion)}` : "", `${n0(f.protein)} g protein`].filter(Boolean).join(" · ")}</span></span>
               <span class="kc">${n0(f.kcal)}</span></button></li>`;
           }).join("")}</ul></div>`;
       }).join("") : `<p class="empty">Nothing logged ${d === today() ? "yet today" : "this day"}.</p>`}
@@ -198,37 +198,55 @@ export function foodRoom(ctx) {
   }
   const chosenMeal = () => document.getElementById("f-meal")?.value || mealNow();
 
-  /** Pick an amount of a food known per 100 g (USDA, Open Food Facts) or per serving (a label). */
+  /** Pick an amount of a food known per 100 g (USDA, Open Food Facts, a label with its grams) or only per serving.
+   *  The unit list comes from the food's own portions plus cups, spoons and weight; the last unit used for a food
+   *  is remembered on this device, so almond milk opens on "1 cup" next time. */
   function pickAmount(food, meal = chosenMeal()) {
+    let per100 = food.per100 || null;
+    let portions = [...(food.serving ? [food.serving] : []), ...(food.portions || [])];
     const perServing = food.perServing || null;
-    const portions = [...(food.serving ? [food.serving] : []), ...(food.portions || [])].filter((p) => p.grams > 0).slice(0, 6);
-    const startG = portions[0]?.grams || 100;
+    if (!per100 && perServing && food.servingGrams > 0) {
+      per100 = Object.fromEntries(F.MACROS.map((m) => [m, (perServing[m] * 100) / food.servingGrams]));
+      portions = [{ label: food.servingLabel || "serving", grams: food.servingGrams }];
+    }
+    const memKey = `alfred:food:unit:${F.normName(food.name)}`;
+    let mem = null; try { mem = JSON.parse(localStorage.getItem(memKey) || "null"); } catch { /* none */ }
+    const units = per100 ? F.unitsFor(portions) : [];
+    const start = (per100 && mem && units.find((u) => u.id === mem.unit)) ? mem : { unit: units[0]?.id === "p0" ? "p0" : "g", amount: units[0]?.id === "p0" ? 1 : 100 };
     ctx.openSheet(`${sheetHead(food.name)}
       ${food.note ? `<p class="muted">${esc(food.note)}</p>` : ""}
-      ${perServing ? `<p class="muted">Per serving${food.servingLabel ? ` (${esc(food.servingLabel)})` : ""}: ${figs(perServing)}.</p>
+      ${!per100 ? `<p class="muted">Per serving${food.servingLabel ? ` (${esc(food.servingLabel)})` : ""}: ${figs(perServing)}.</p>
         <label class="fnum">Servings <input id="f-n" type="number" inputmode="decimal" min="0.25" step="0.25" value="1"></label>`
-      : `<div class="row">${portions.map((p, i) => `<button class="chip" type="button" data-grams="${p.grams}" aria-pressed="${i === 0}">${esc(p.label)} (${p.grams} g)</button>`).join("")}</div>
-        <label class="fnum">Grams <input id="f-g" type="number" inputmode="decimal" min="1" value="${startG}"></label>`}
-      ${perServing ? "" : `<label class="fnum">How many <input id="f-x" type="number" inputmode="decimal" min="0.25" step="0.25" value="1"></label>`}
+      : `<div class="amount"><input id="f-amt" type="number" inputmode="decimal" min="0" step="any" value="${start.amount}" aria-label="How much">
+          <select id="f-unit" aria-label="Unit">${units.map((u) => `<option value="${u.id}"${u.id === start.unit ? " selected" : ""}>${esc(u.own ? `× ${u.label} (${Math.round(u.grams)} g)` : u.label)}</option>`).join("")}</select></div>
+        <div class="row">${[["0.5", "½"], ["1", "1"], ["1.5", "1½"], ["2", "2"]].map(([v, l]) => `<button class="chip" type="button" data-amt="${v}">${l}</button>`).join("")}</div>
+        <p class="muted" id="f-guess" hidden>A cup of this is taken as water's weight; pick grams if the packet says otherwise.</p>`}
       ${mealPick(meal)}
       <p class="ftotal" id="f-live"></p>
       <div class="row"><button class="btn solid" type="button" id="f-add">Add</button></div>`);
     const live = () => {
-      if (perServing) { const k = Number($("f-n").value) || 0; return { ...Object.fromEntries(F.MACROS.map((m) => [m, perServing[m] * k])), qty: k, unit: k === 1 ? "serving" : "servings" }; }
-      const g = (Number($("f-g").value) || 0) * (Number($("f-x").value) || 1);
-      return { ...F.per100ToPortion(food.per100, g), qty: Math.round(g), unit: "g" };
+      if (!per100) { const k = Number($("f-n").value) || 0; return { ...Object.fromEntries(F.MACROS.map((m) => [m, perServing[m] * k])), qty: k, unit: k === 1 ? "serving" : "servings" }; }
+      const u = units.find((x) => x.id === $("f-unit").value) || units.at(-1);
+      const amt = Number($("f-amt").value) || 0;
+      const g = amt * u.grams;
+      const own1 = u.own && amt === 1; // "1 cup" rather than "1 × 1 cup"
+      const unit = u.own ? (own1 ? u.label : `× ${u.label}`) : u.id;
+      return { ...F.per100ToPortion(per100, g), qty: own1 ? null : Math.round(amt * 100) / 100, unit, grams: Math.round(g), guess: !!u.guess, uid: u.id, amt };
     };
-    const draw = () => { const v = live(); $("f-live").innerHTML = `<b>${n0(v.kcal)} kcal</b> · ${n0(v.protein)} g protein · ${n0(v.carbs)} g carbs · ${n0(v.fat)} g fat`; };
-    $("panel").querySelectorAll("input").forEach((i) => i.addEventListener("input", draw));
-    $("panel").querySelectorAll("[data-grams]").forEach((b) => b.addEventListener("click", () => {
-      $("panel").querySelectorAll("[data-grams]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      $("f-g").value = b.dataset.grams; draw();
-    }));
+    const draw = () => {
+      const v = live();
+      $("f-live").innerHTML = `<b>${n0(v.kcal)} kcal</b> · ${n0(v.protein)} g protein · ${n0(v.carbs)} g carbs · ${n0(v.fat)} g fat${v.grams && v.unit !== "g" ? ` <span class="muted">(${n0(v.grams)} g)</span>` : ""}`;
+      const gs = document.getElementById("f-guess"); if (gs) gs.hidden = !v.guess;
+    };
+    $("panel").querySelectorAll("input,select").forEach((i) => i.addEventListener("input", draw));
+    $("panel").querySelectorAll("[data-amt]").forEach((b) => b.addEventListener("click", () => { $("f-amt").value = b.dataset.amt; draw(); }));
     draw();
     $("f-add").addEventListener("click", () => {
       const v = live();
       if (!v.kcal && !v.protein) return;
-      const e = { name: food.name, ...v, source: food.source, ref: food.ref ?? null, soft: !!food.soft, meal: chosenMeal() };
+      if (per100) try { localStorage.setItem(memKey, JSON.stringify({ unit: v.uid, amount: v.amt })); } catch { /* full */ }
+      const e = { name: food.name, kcal: v.kcal, protein: v.protein, carbs: v.carbs, fat: v.fat, qty: v.qty, unit: v.unit,
+        source: food.source, ref: food.ref ?? null, soft: !!food.soft || !!v.guess, meal: chosenMeal() };
       addEntries(viewDay, [e], e);
       ctx.closeSheet();
     });
@@ -294,7 +312,7 @@ export function foodRoom(ctx) {
       says("Reading the label…");
       try {
         const r = await ai("f_label", await photoPayload(file, 1600));
-        const food = { name: $("f-name").value.trim() || r.name || "Labelled food", servingLabel: r.serving,
+        const food = { name: $("f-name").value.trim() || r.name || "Labelled food", servingLabel: r.serving, servingGrams: r.serving_g || 0,
           perServing: { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat }, source: "label", ref: code, at: new Date().toISOString() };
         if (code) store.set(`foods/${code}`, food);
         pickAmount({ ...food, source: code ? "barcode" : "label" }, meal);
