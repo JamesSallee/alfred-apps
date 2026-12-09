@@ -240,6 +240,11 @@ Peloton classes come in on their own; you only confirm the weights.
   combos and "same as the day before". Estimates show "≈" until a figure is corrected. Larder recipes get
   per-portion figures on request (`recipe-macros/<id>`); nothing is written to the shared Larder. The home-screen
   icon has an **Add food** shortcut (long-press it) that opens `training.html#add-food`.
+- **Weight.** The Withings scale (`supabase/functions/withings`) writes each day's first weigh-in to
+  `weight/<date>`, within a minute through Withings' notification and twice a day as a backstop
+  (`supabase/withings.sql`). Today shows the smoothed trend in lb, the last 60 days, muscle mass and body fat when
+  the scale reports them, and the **real burn**: average calories on logged days over three weeks, less what the
+  trend's change stands for. It appears after 10 logged days and never changes the targets.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 
@@ -249,6 +254,10 @@ Peloton classes come in on their own; you only confirm the weights.
    food log `USDA_API_KEY` (free from fdc.nal.usda.gov/api-key-signup; without it, food figures fall back to
    Claude's estimates, marked "≈", and Search says it isn't set up).
 2. Deploy the functions: `supabase functions deploy peloton` and `larder-ai` (or via the Supabase connector).
+3. The scale: create a "Public API integration" app at developer.withings.com with the callback
+   `https://<project>.supabase.co/functions/v1/withings`, add `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` as
+   secrets, deploy with `supabase functions deploy withings --no-verify-jwt`, run `supabase/withings.sql`, then press
+   **Connect the scale** on the Today tab.
 
 ## The Recording Booth
 
