@@ -73,6 +73,10 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - **A forgotten passphrase means the entries are gone for good.** Nobody, not Alfred, not Supabase, can reset or
     read them. The setup screen says so and asks him to tick "I understand" before the first entry.
   - The passphrase is never stored, logged, synced or sent anywhere, and Alfred never asks for it.
+  - **Recovery key (James chose this, 9 Dec 2026).** Setup shows one random recovery code, once, for James to print
+    and keep with the house papers. It wraps the same journal key (`keys.recovery`), so either the passphrase or the
+    code opens the journal and lets him set a new passphrase. Never stored readable, never shown again; he can make
+    a new one (which retires the old) after unlocking. Lose both and the entries are gone.
 - Data (lands in DATA.md with the build PR):
   - App: a new private app `journal` (recommended; open question, as new apps need James's approval) rather than
     keys under `desk`. Its own app keeps it out of the Desk's Notion mirror (`alfred-notion` copies `desk`
@@ -92,9 +96,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   He doesn't nudge James to write. Importing from the old app happens on James's device; it never passes through
   Alfred.
 - Open questions:
-  - **(before building)** A recovery key? Recommended: one random code shown once at setup for James to print and
-    keep with the house papers; it wraps the same journal key, so either opens the journal. The alternative is no
-    recovery at all. Either way, both lost means entries lost.
   - **(before building)** Its own `journal` app (recommended) or keys inside `desk`?
   - **(before building)** Import from the old app: its JSON export (a zip of one JSON file plus `photos`,
     `videos`, `audios` and `pdfs` folders) read on his device, encrypted, then uploaded. Bring across text, dates,
