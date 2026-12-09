@@ -20,6 +20,7 @@ import {
   makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64,
 } from "./journal-core.js";
 import { readZip, oldEntries } from "./journal-import.js";
+import { writeZip, exportJson, bookHtml, yearsWritten, offerBook } from "./journal-export.js";
 
 const store = openStore("journal");
 const ledger = openStore("ledger");
@@ -37,6 +38,7 @@ let aside = false;           // a one-off screen is up (the recovery code, a new
 let showingCode = false;      // the recovery code is on screen: printing it hides the page, which mustn't wipe it
 let picking = false;          // the phone's photo or file picker is open: it hides the page, which mustn't lock it
 let importing = false;        // an import is running
+let printing = false;         // the print preview is up: it may hide the page, which mustn't lock it
 let gen = 0;                  // bumped on every lock, so work started before it can tell
 let screen = "front";         // while locked: "front" (writing), "lock" (asking for the passphrase) or "setup"
 const photoKeys = new Map();  // photo id -> its own AES key (base64), for photos added while locked
@@ -62,7 +64,7 @@ export function leaveJournal() { active = false; lock(); }
 function wire() {
   root.dataset.wired = "1";
   document.addEventListener("visibilitychange", () => { 
-    if (document.visibilityState === "hidden") { if (!showingCode && !picking && !importing) lock(); }
+    if (document.visibilityState === "hidden") { if (!showingCode && !picking && !importing && !printing) lock(); }
     else picking = false; // back from the picker (or it was cancelled)
   });
   window.addEventListener("pagehide", () => { showingCode = false; lock(); });
@@ -308,7 +310,13 @@ function menuHtml() {
     <h3>Bring in the old journal</h3>
     <p class="muted">Pick the JSON export (a .zip). It's read and locked here on the phone, then saved like any entry. Entries already brought in are skipped, so it's safe to run twice. Videos and audio stay behind.</p>
     <div class="row"><button class="btn quiet" type="button" data-act="import">Choose the export…</button></div>
-    <input type="file" id="jZip" accept=".zip,application/zip" hidden>`;
+    <input type="file" id="jZip" accept=".zip,application/zip" hidden>
+    <h3>Take it with you</h3>
+    <p class="muted">Both are made here on the phone from the unlocked pages. Nothing is uploaded or kept.</p>
+    <div class="row"><button class="btn quiet" type="button" data-act="download">Download my journal</button></div>
+    ${yearsWritten(entries()).length ? `<div class="row"><select id="jBookYear" aria-label="Which year">${yearsWritten(entries()).map((y) => `<option>${y}</option>`).join("")}</select>
+      <button class="btn quiet" type="button" data-act="book">Print a year</button></div>
+    <p class="muted">Opens the print page: choose "Save as PDF" for a book-ready file (6 × 9 inch pages).</p>` : ""}`;
 }
 
 function card(e, { showDate = true } = {}) {
@@ -333,6 +341,10 @@ function todayHtml(t) {
       ${mine.length ? `<div class="j-list">${mine.map((e) => card(e, { showDate: false })).join("")}</div>` : ""}
       <div class="row"><button class="btn brass" type="button" data-act="new">Write an entry</button></div>
     </section>
+    ${offerBook(t, store.get("settings")?.bookOffered) && entries().some((e) => e.date.startsWith(t.slice(0, 4))) ? `<section class="card j-offer">
+      <p class="voice">December. Shall we set ${t.slice(0, 4)} in print?</p>
+      <div class="row"><button class="btn brass" type="button" data-act="book" data-year="${t.slice(0, 4)}">Print this year</button>
+      <button class="btn quiet" type="button" data-act="book-later">Not this year</button></div></section>` : ""}
     ${back.length ? `<section class="card"><h2>On this day</h2>
       ${years.map((y) => `<div class="j-year"><span class="eyebrow">${y}</span>${back.filter((e) => e.date.startsWith(y)).map((e) => card(e, { showDate: false })).join("")}</div>`).join("")}</section>` : ""}`;
 }
@@ -496,6 +508,9 @@ async function onClick(ev) {
   }
   if (d.act === "menu") { const m = root.querySelector(".j-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
   if (d.act === "repass") { renderNewPassphrase("The old passphrase stops working once you save this. Entries stay as they are."); return; }
+  if (d.act === "download") { downloadAll(b); return; }
+  if (d.act === "book") { printYear(d.year || root.querySelector("#jBookYear")?.value); return; }
+  if (d.act === "book-later") { markOffered(); render(); return; }
   if (d.act === "import") { picking = true; root.querySelector("#jZip").click(); return; }
   if (d.act === "recode") { const r = await newRecovery(store.get("keys"), key); store.set("keys", r.keys); renderRecoveryCode(r.code, () => render("The old recovery code no longer works.")); return; }
   if (!editing) return;
@@ -716,4 +731,51 @@ async function runImport(file) {
     console.warn("[journal] import", err);
     render(`The import stopped: ${err.message || "something went wrong"}. Anything already brought in is saved; run it again to carry on.`);
   }
+}
+
+// ---------- taking it with you (js/journal-export.js) ----------
+
+/** The full photo's bytes, decrypted, for the download. */
+async function photoBytes(id) {
+  const u = await photoUrl(id, "f"); if (!u) return null;
+  return new Uint8Array(await (await fetch(u)).arrayBuffer());
+}
+
+async function downloadAll(btn) {
+  const g = gen, all = entries(); btn.disabled = true;
+  const files = [], photos = all.flatMap((e) => e.photos || []);
+  let n = 0, missed = 0;
+  for (const p of photos) {
+    if (gen !== g) return;
+    btn.textContent = `Gathering photos: ${++n} of ${photos.length}`;
+    const bytes = await photoBytes(p.id).catch(() => null);
+    if (bytes) files.push({ name: `photos/${p.id}.jpg`, bytes }); else missed++;
+  }
+  if (gen !== g) return;
+  files.unshift({ name: "journal.json", bytes: new TextEncoder().encode(JSON.stringify(exportJson(all), null, 2)) });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([writeZip(files)], { type: "application/zip" })), download: `journal-${today()}.zip` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  render(`Downloaded ${all.length} ${all.length === 1 ? "entry" : "entries"}${photos.length - missed ? ` and ${photos.length - missed} photo${photos.length - missed === 1 ? "" : "s"}` : ""}.${missed ? ` ${missed} photos weren't reachable offline.` : ""}`);
+}
+
+function markOffered() { store.set("settings", { ...(store.get("settings") || {}), bookOffered: today().slice(0, 4) }); }
+
+/** Lay the year out as a book and open the print page. The book is taken down as soon as printing ends. */
+async function printYear(year) {
+  if (!year) return;
+  const g = gen;
+  if (year === today().slice(0, 4)) markOffered();
+  const list = entries().filter((e) => e.date.startsWith(year));
+  const urls = new Map();
+  for (const p of list.flatMap((e) => e.photos || [])) { const u = await photoUrl(p.id, "f").catch(() => null); if (u) urls.set(p.id, u); }
+  if (gen !== g) return;
+  const book = document.createElement("div");
+  book.className = "j-book"; book.innerHTML = bookHtml(year, list, (id) => urls.get(id) || "");
+  root.appendChild(book);
+  await Promise.all([...book.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+  if (gen !== g) { book.remove(); return; }
+  const done = () => { printing = false; document.body.classList.remove("print-book"); book.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  printing = true; document.body.classList.add("print-book");
+  window.print();
 }

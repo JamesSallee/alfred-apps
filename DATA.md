@@ -262,7 +262,7 @@ read of the Desk never touch it. Private, not in `SHARED_APPS`; in `DATA_APPS`, 
 | `keys` | `{ v, kdf, wrapped: { salt, iterations, iv, ct }, recovery: { salt, iterations, iv, ct }, drop: { pub, iv, ct } }` | The journal key, wrapped twice: by the passphrase and by the recovery code. No passphrase, no hash of it. `drop` lets James write without the passphrase: `pub` is a readable P-256 public key, `iv`/`ct` its private half sealed under the journal key. A locked entry's AES key comes from ECDH between a one-off key pair and `pub` (then HKDF), so only an unlocked journal can open it. A new code replaces `recovery`; a new passphrase replaces `wrapped`. |
 | `shared/<id>` | `{ date, text, sharedAt }` | A readable copy of an entry James chose to share (off by default). Kept in step while he edits it; unsharing or deleting the entry deletes it. Never photos. |
 | `ticked/<date>` | `{ day, at }` | Marks that an entry ticked the Ledger's `journal` habit for that day, so an untick sticks. |
-| `settings` | `{ lockMinutes }` | Minutes untouched before it locks (default 5). Nothing personal. |
+| `settings` | `{ lockMinutes, bookOffered }` | Minutes untouched before it locks (default 5); the year the December "Print this year" card was last offered and taken up or put aside. Nothing personal. |
 
 Photos (listed inside an entry's ciphertext) live in the private Storage bucket `journal` (`supabase/journal.sql`):
 `<owner id>/<photo id>-f` (about 1600 px) and `-t` (400 px), each the IV plus AES-GCM ciphertext, sealed in the

@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #128 · The Journal: Download and Print this year (part 3 of 3)
+- For Alfred: nothing new to read; the Journal is finished and still closed to you. In December the Journal itself
+  offers James "Print this year" once. Don't nudge him about it elsewhere; if he asks, it's in the Journal's Settings.
+- Data: `journal` `settings` gains `bookOffered` (a year); see DATA.md.
+
 ## 2026-12-09 · PR #127 · Write in the Journal without the passphrase
 - For Alfred: nothing changes for you. The journal is still closed to you; `keys.drop.pub` and an entry's `epk` are
   public keys, not a way in. James can now write without the passphrase (it's only needed to read).

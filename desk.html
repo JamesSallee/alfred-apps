@@ -218,11 +218,30 @@ body.in-journal #journal{display:flex}
   background-image:linear-gradient(90deg,transparent 12px,rgba(196,87,74,.32) 12px 13px,transparent 13px),repeating-linear-gradient(transparent 0 27px,rgba(84,120,160,.18) 27px 28px);
   background-attachment:local;background-position:0 2px}
 .j-text:focus-visible{outline:1px dashed var(--line);outline-offset:4px}
+.j-book{display:none}
 @media print{
-  body.in-journal>*:not(.wrap),body.in-journal .wrap>*:not(#journal),#journal>*:not(.j-print){display:none!important}
+  body.in-journal>*:not(.wrap),body.in-journal .wrap>*:not(#journal){display:none!important}
+  body:not(.print-book) #journal>*:not(.j-print){display:none!important}
   #journal .j-print{display:block;font-family:Georgia,serif;color:#000;padding:40px}
   #journal .j-print .j-code{font-size:26px;background:none;border:2px solid #000}
+  /* The printed year (js/journal-export.js): a book, 6 x 9 inches, serif, a page or more per day. */
+  body.print-book #journal>*:not(.j-book){display:none!important}
+  body.print-book,body.print-book html{background:#fff!important;padding:0!important}
+  body.print-book .al-pill{display:none!important}
+  body.print-book #journal .j-book{display:block;font-family:"Young Serif",Georgia,serif;color:#111;font-size:11.5pt;line-height:1.55}
 }
+@page{size:6in 9in;margin:.75in .7in}
+.j-book .b-title{height:7in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}
+.j-book .b-title h1{font-size:54pt;margin:.2em 0;font-weight:400}
+.j-book .b-small{font-size:10pt;letter-spacing:.2em;text-transform:uppercase;color:#555}
+.j-book .b-day{break-before:page}
+.j-book .b-month{font-size:22pt;font-weight:400;margin:0 0 .6em;border-bottom:1px solid #999;padding-bottom:.2em}
+.j-book h3{font-size:13pt;font-weight:400;font-style:italic;margin:0 0 .5em}
+.j-book .b-meta{font-size:9pt;color:#555;margin:0 0 .4em}
+.j-book .b-prompt{font-style:italic;color:#444}
+.j-book .b-entry+.b-entry{margin-top:1.2em;padding-top:.8em;border-top:1px solid #ccc}
+.j-book figure{margin:.8em 0;break-inside:avoid}
+.j-book img{max-width:100%;max-height:6.5in;display:block;margin:0 auto}
 </style>
 
 <div class="wrap">

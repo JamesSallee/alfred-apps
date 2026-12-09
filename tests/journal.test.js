@@ -228,3 +228,44 @@ test("an older journal gets its drop box made on unlock", async () => {
   const row = await J.sealDropped(await J.dropKeyFor(box.pub), "e1", "2026-12-09", { text: "hi" });
   assert.equal((await J.openDropped(made.key, { ...old, drop: box }, "e1", row)).entry.text, "hi");
 });
+
+// ---------- part 3: download and the printed year ----------
+
+const X = await import("../js/journal-export.js");
+
+test("the zip writer makes a zip the reader (and any computer) can open", async () => {
+  assert.equal(X.crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+  const zip = X.writeZip([{ name: "journal.json", bytes: new TextEncoder().encode('{"a":1}') }, { name: "photos/p1.jpg", bytes: new Uint8Array([255, 216, 1]) }]);
+  const files = I.readZip(zip);
+  assert.deepEqual([...files.keys()], ["journal.json", "photos/p1.jpg"]);
+  assert.equal(new TextDecoder().decode(await files.get("journal.json").read()), '{"a":1}');
+  assert.deepEqual([...await files.get("photos/p1.jpg").read()], [255, 216, 1]);
+});
+
+test("the download is readable and leaves out photo keys", () => {
+  const out = X.exportJson([E("e2", "2026-03-01", { text: "b", photos: [{ id: "p1", w: 1, h: 1, k: "secret" }] }), E("e1", "2026-01-01", { text: "a" })]);
+  assert.deepEqual(out.entries.map((e) => e.text), ["a", "b"]);
+  assert.deepEqual(out.entries[1].photos, ["photos/p1.jpg"]);
+  assert.ok(!JSON.stringify(out).includes("secret"));
+});
+
+test("the printed year: a title page, a page per day written, months marked once, words escaped", () => {
+  const all = [E("e1", "2026-01-05", { text: "First <b>day</b>\n\nSecond para", place: "Home", weather: { temp: 30, sky: "Snow" } }),
+    E("e2", "2026-01-05", { text: "Later that day", photos: [{ id: "p1" }] }), E("e3", "2026-02-01", { text: "Feb" }), E("e4", "2025-12-31", { text: "Last year" })];
+  const html = X.bookHtml("2026", all, (id) => `blob:${id}`);
+  assert.match(html, /<h1>2026<\/h1>/);
+  assert.match(html, /2 days written/);
+  assert.equal((html.match(/class="b-day"/g) || []).length, 2);
+  assert.equal((html.match(/class="b-month"/g) || []).length, 2);
+  assert.ok(html.includes("&lt;b&gt;day&lt;/b&gt;") && html.includes("<p>Second para</p>"));
+  assert.ok(html.includes('src="blob:p1"') && html.includes("Home · 30°F, Snow"));
+  assert.ok(!html.includes("Last year"));
+  assert.deepEqual(X.yearsWritten(all), ["2026", "2025"]);
+});
+
+test("the book is offered in December, once a year", () => {
+  assert.equal(X.offerBook("2026-12-09", undefined), true);
+  assert.equal(X.offerBook("2026-12-09", "2026"), false);
+  assert.equal(X.offerBook("2027-12-01", "2026"), true);
+  assert.equal(X.offerBook("2026-11-30", undefined), false);
+});
