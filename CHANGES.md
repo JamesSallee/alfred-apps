@@ -18,6 +18,16 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #131 · Freshness and effort in the Training Room (Strava, part 1 of 3)
+- For Alfred: read `training` `fitness/<today>` when placing the week's workouts. `state` is fresh, building, rest
+  (Rest earned) or easing (Easing back): after Rest earned, put yoga, a walk or an easy ride on the next day or two
+  instead of the hardest class; Fresh is a good day for the main strength session; Easing back means shorter
+  sessions to start. Suggestions only, and sleep still comes first. Ignore it while `learning` is true. In the
+  Sunday plan line, say the week's effort in plain words from `week.place` ("about usual", "a big week"), with no
+  numbers. Never write `fitness/*` or `settings.fitness`.
+- Data: new `training` `fitness/<date>`; `body/*` workouts gain `end`, `hrAvg`, `hrMax`, `hrHist`, `distanceM`,
+  `paceSPerKm` and `fp` (a route fingerprint, never coordinates); `settings.fitness`; see DATA.md.
+
 ## 2026-12-09 · PR #128 · The Journal: Download and Print this year (part 3 of 3)
 - For Alfred: nothing new to read; the Journal is finished and still closed to you. In December the Journal itself
   offers James "Print this year" once. Don't nudge him about it elsewhere; if he asks, it's in the Journal's Settings.

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Training Room: Peloton classes come in on their own; you only confirm the weights. Food is logged here too.
-   Five tabs: Today (food against targets, the week, today's class), Food (the log and every way to add to it),
+   Six tabs: Today (food against targets, the week, freshness and effort, today's class), Food (the log and every way to add to it),
    Log (classes waiting for weights), Lifts (a line per move), Rides. */
 :root{
   --t-light:#6aa386; --t-medium:#2f7356; --t-heavy:#143a2a; --z1:#efe2bf; --z2:#e3cb8a; --z3:#d4b05c;
@@ -246,6 +246,19 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .grams{width:72px}
 .nowrap{flex-wrap:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;max-width:90vw}
+.effort{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
+.ebar{position:relative;height:14px}
+.eband{display:block;width:100%;height:14px}
+.eband .track{fill:var(--bg);stroke:var(--line);stroke-width:.3}
+.eband .usual{fill:var(--t-light);opacity:.45}
+.edot{position:absolute;top:1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--paper)}
+.fchart{display:block;width:100%;height:auto;aspect-ratio:4/1;flex:none}
+.fchart .lbar{fill:var(--line)}
+.fchart .fit{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round}
+.fchart .fat{fill:none;stroke:var(--brass);stroke-width:1.6;stroke-dasharray:4 3;stroke-linejoin:round}
+.fchart .axis{font-size:11px;fill:var(--muted)}
+.k-fit{background:var(--green)}.k-fat{background:var(--brass)}.k-load{background:var(--line)}
+.sh{font-family:var(--display);font-size:16px;margin:6px 0 0}
 @media (min-width:900px){#tab-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#tab-today[hidden]{display:none}}
 </style>
 <div class="wrap">
@@ -284,6 +297,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
       <div class="days" id="days"></div>
       <div id="muscles"></div>
     </section>
+    <section class="card" id="today-fresh" aria-label="Freshness"></section>
     <div id="alfred"></div>
     <section class="card" id="today-train"></section>
     <section class="card" id="today-weight" aria-label="Weight"></section>
@@ -311,6 +325,7 @@ import { foodRoom } from "./js/food-room.js";
 import { bodyRoom } from "./js/body-room.js";
 import { sleepRoom } from "./js/sleep-room.js";
 import { monthRoom } from "./js/month-room.js";
+import { fitnessRoom } from "./js/fitness-room.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -773,6 +788,7 @@ const food = foodRoom({ store, larder, $, openSheet, closeSheet, show, toast,
   workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 const body = bodyRoom({ store, $, openSheet, closeSheet, toast });
 const months = monthRoom({ store, $ });
+const fitness = fitnessRoom({ store, $, openSheet, closeSheet, toast });
 const sleep = sleepRoom({ store, $, workoutsOn: (d) => workouts().filter((w) => dayKey(new Date(w.start)) === d) });
 
 $("kitBtn").addEventListener("click", () => {
@@ -819,7 +835,7 @@ function renderSyncLine() {
   if (s && !$("syncBtn").disabled) $("syncline").textContent = `Last fetched from Peloton ${new Date(s.ran_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`;
 }
 
-function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); }
+function render() { renderWeek(); renderMuscles(); renderAlfred(); food.renderToday(); food.renderFood(); fitness.render(); body.render(); sleep.render(); months.render(); renderLog(); renderLifts(); renderRides(); }
 store.subscribe(render);
 larder.subscribe(() => { food.renderToday(); food.renderFood(); food.tryAte(); });
 food.fromHash();

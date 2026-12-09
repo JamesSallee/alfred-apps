@@ -1,7 +1,9 @@
 // The Training Room's only route to Peloton. Peloton has no public API; this uses the unofficial one
 // (the same one the Peloton website uses), so it may break without warning.
 //
-// POST { action: "sync" } with the signed-in user's token (supabase.functions.invoke does this).
+// POST { action: "sync", days? } with the signed-in user's token (supabase.functions.invoke does this). `days` (at most
+//   120) reaches further back once, for the Training Room's freshness history; `more: true` means it ran out of time
+//   and the page should ask again.
 //   Reads the last 14 days of workouts (cardio only when it's a spin class), and for each one not yet saved: the class plan (every move with its weight tier
 //   and time), heart rate if Peloton has it, Peloton's muscle-group scores, and for rides the output and time in each power zone.
 //   Each workout is saved to app_data as "training" / "workouts/<id>"; the page reads them from there.
@@ -57,7 +59,7 @@ Deno.serve(async (req) => {
     if (memberships?.length) throw new HttpError(403, "The Training Room is private to its owner.");
 
     const body = await req.json().catch(() => ({}));
-    if (body.action === "sync") return json(await sync(db, user.id));
+    if (body.action === "sync") return json(await sync(db, user.id, Math.min(120, Math.max(WINDOW_DAYS, Number(body.days) || WINDOW_DAYS))));
     if (body.action === "probe") {
       const result = await probe();
       const { error } = await db.from("app_data").upsert({ user_id: user.id, app: "training", key: "peloton/probe", value: result, deleted: false });
@@ -101,9 +103,10 @@ async function get(token: string, path: string) {
 
 // ---------- sync ----------
 
-async function sync(db: SupabaseClient, userId: string) {
-  // Only the last two weeks matter: older classes are past remembering the weights for.
-  const since = Date.now() / 1000 - WINDOW_DAYS * 86400;
+async function sync(db: SupabaseClient, userId: string, days = WINDOW_DAYS) {
+  // Usually only the last two weeks matter: older classes are past remembering the weights for.
+  const since = Date.now() / 1000 - days * 86400;
+  const started = Date.now();
   // Which recent workouts are already saved (with their muscle scores)?
   const { data: rows, error } = await db.from("app_data").select("key, muscles:value->muscles")
     .eq("user_id", userId).eq("app", "training").like("key", "workouts/%");
@@ -116,7 +119,7 @@ async function sync(db: SupabaseClient, userId: string) {
   // Newest first; stop at the first workout older than the window.
   const fresh: any[] = [];
   let done = false;
-  for (let page = 0; page < 5 && !done; page++) {
+  for (let page = 0; page < (days > WINDOW_DAYS ? 15 : 5) && !done; page++) {
     const list = await get(token, `/api/user/${me.id}/workouts?joins=ride,ride.instructor&limit=20&page=${page}&sort_by=-created`);
     const data = list.data || [];
     for (const w of data) {
@@ -126,12 +129,13 @@ async function sync(db: SupabaseClient, userId: string) {
     if (!data.length || page + 1 >= (list.page_count ?? 1)) break;
   }
   const batch = fresh;
-  const more = false;
+  let more = false;
 
   const plans = new Map<string, Move[]>(); // class plans, shared when a class is retaken
   const debug: Record<string, unknown> = {};
   const out = [];
   for (const w of batch) {
+    if (Date.now() - started > 100_000) { more = true; break; } // save what's done; the page asks again
     const ride = w.ride || {};
     const item: Workout = {
       id: w.id,

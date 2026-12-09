@@ -258,6 +258,12 @@ Peloton classes come in on their own; you only confirm the weights.
   real burn, beside it. Watch workouts that aren't a Peloton class appear in Log marked
   "watch"; one that is the same class (starting within 15 minutes) is matched to it and not shown twice. Calories
   out never change the food target.
+- **Freshness and effort.** Each session gets a load from its heart rate (minutes in five zones of maximum heart
+  rate, the harder zones counting more; Peloton's own zones for a class the watch didn't catch; "≈" an estimate
+  from minutes and kind when there's no heart rate). A six-week and a one-week average give one word on Today:
+  **Fresh**, **Building**, **Rest earned** or **Easing back**, with a 12-week chart behind a tap. **Effort this
+  week** puts the week's load as a dot on the middle half of the last 12 weeks (light weeks left out and never read
+  as a dip). The page keeps `fitness/<date>` for Alfred. "Bring in 90 days" pulls Peloton and watch history once.
 - **Food and AI.** Words, photos, labels, menus and recipes go through `larder-ai` (`f_*` actions, owner only) and
   count against its monthly cap; barcode and USDA lookups cost nothing. Photos are read and dropped.
 
@@ -273,7 +279,8 @@ Peloton classes come in on their own; you only confirm the weights.
    **Connect the scale** on the Today tab.
 4. The watch: in the Google Cloud project that `alfred-gtasks` uses, enable the **Google Health API**, add the scopes
    `googlehealth.sleep.readonly`, `googlehealth.activity_and_fitness.readonly` and
-   `googlehealth.health_metrics_and_measurements.readonly`, add `https://<project>.supabase.co/functions/v1/google-health`
+   `googlehealth.health_metrics_and_measurements.readonly` (and `googlehealth.location.readonly`, for route
+   fingerprints only), add `https://<project>.supabase.co/functions/v1/google-health`
    as a redirect URI, and make sure the app is **In production** (in Testing, Google ends the sign-in every 7 days).
    Deploy with `supabase functions deploy google-health --no-verify-jwt`, run `supabase/google-health.sql`, then press
    **Connect the watch** on the Today tab.

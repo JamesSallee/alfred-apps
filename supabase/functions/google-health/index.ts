@@ -3,9 +3,12 @@
 // Writes, to the owner's app "training":
 //   body/<YYYY-MM-DD>   { kcalOut, activeKcal, steps, restingHr, hrv, sleep, workouts, at }: one row per New York day.
 //                       `sleep` is the night that ENDED that morning: { start, end, asleepMin, awakeMin, inBedMin,
-//                       stages: { awake, light, deep, rem } } (minutes). `workouts`: [{ id, kind, name, start,
-//                       minutes, kcal, peloton? }]; `peloton` is the Peloton workout id when the watch recorded the
-//                       same class (start within 15 minutes), so the room never shows it twice.
+//                       stages: { awake, light, deep, rem } } (minutes). `workouts`: [{ id, kind, name, start, end,
+//                       minutes, kcal, peloton?, hrAvg?, hrMax?, hrHist?, distanceM?, paceSPerKm?, fp? }]; `peloton` is
+//                       the Peloton workout id when the watch recorded the same class (start within 15 minutes), so
+//                       the room never shows it twice. `hrHist` is seconds per 5-bpm band (the room turns it into a
+//                       load); `fp` a route fingerprint from the GPS track (shape.js), never the coordinates, or
+//                       false when the session had no track. Both are fetched once per session and carried forward.
 //                       A field the watch didn't give is left out: unknown, not zero.
 //   health-sync/last    { ..., google: { ran_at, days, connectedAt, error, parts, shapes } }: the page's status line.
 //                       `parts` says which data types failed; `shapes` keeps the field NAMES (no values) of one
@@ -13,23 +16,24 @@
 // The refresh token lives in the vault (alfred_ghealth_refresh), never in app_data.
 //
 // POST { a: "start" }          + the owner's sign-in -> { url }: Google's consent page (the page sends him there)
-// POST { a: "pull", days? }    + the owner's sign-in -> pulls the last `days` (default 3, at most 30) now
+// POST { a: "pull", days?, end? } + the owner's sign-in -> pulls the last `days` (default 3, at most 30) now; with
+//                              `end` (YYYY-MM-DD, exclusive) the days before it instead: the room's 90-day backfill.
 // GET  ?code=&state=                                  Google's return trip: stores the token, pulls 30 days, links back
 // POST { a: "pull" }           + x-cron-secret        the scheduled pull (supabase/google-health.sql)
 //
 // Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (the same Google Cloud project as alfred-gtasks, with the Google
-// Health API enabled, its three read-only scopes added, and this function's address as a redirect URI). Owner and
+// Health API enabled, its four read-only scopes added (location is only for route fingerprints), and this function's address as a redirect URI). Owner and
 // cron secret come from the vault's alfred_notion_config.
 // Deploy with verify_jwt off (Google's return trip has no sign-in; it checks the owner itself).
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { addDay, dayOf, mainSleeps, matchPeloton, numberIn, shapeOf, toWorkout } from "./shape.js";
+import { addDay, dayOf, hrHistogram, mainSleeps, matchPeloton, numberIn, routeFingerprint, shapeOf, tcxPoints, toWorkout } from "./shape.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/google-health";
 const ROOM = "https://jamessallee.github.io/alfred-apps/training.html#sleep";
 const API = "https://health.googleapis.com/v4/users/me/dataTypes";
-const SCOPE = ["sleep", "activity_and_fitness", "health_metrics_and_measurements"]
+const SCOPE = ["sleep", "activity_and_fitness", "health_metrics_and_measurements", "location"]
   .map((s) => `https://www.googleapis.com/auth/googlehealth.${s}.readonly`).join(" ");
 
 class HttpError extends Error {
@@ -105,7 +109,10 @@ Deno.serve(async (req) => {
     const cron = req.headers.get("x-cron-secret") === c.cron;
     if (!cron && !(await isOwner(c, req))) throw new HttpError(401, "Only the owner can do that.");
     if (body.a === "start" && !cron) return json({ url: await startUrl(c) });
-    if (body.a === "pull") return json(await pull(c, Math.min(30, Math.max(1, Number(body.days) || 3))));
+    if (body.a === "pull") {
+      const end = /^\d{4}-\d{2}-\d{2}$/.test(String(body.end || "")) ? String(body.end) : undefined;
+      return json(await pull(c, Math.min(30, Math.max(1, Number(body.days) || 3)), undefined, end));
+    }
     throw new HttpError(400, "Unknown action.");
   } catch (e) {
     console.error(e);
@@ -213,12 +220,25 @@ async function daily(access: string, type: string, from: string, to: string) {
   return out;
 }
 
-async function pull(c: Ctx, days: number, access?: string) {
+async function pull(c: Ctx, days: number, access?: string, end?: string) {
   const ranAt = new Date().toISOString();
   try {
     access = access || await accessToken(c);
-    const to = addDay(todayNY(), 1); // exclusive
+    const tomorrow = addDay(todayNY(), 1);
+    const to = end && end < tomorrow ? end : tomorrow; // exclusive
     const from = addDay(to, -days);
+    // What's already stored, so heart rate and routes are fetched once per session, not on every pull.
+    const have: Record<string, Record<string, unknown>> = {};
+    {
+      const keys: string[] = [];
+      for (let d = from; d < to; d = addDay(d, 1)) keys.push(`body/${d}`);
+      const { data, error } = await c.db.from("app_data").select("key,value").eq("user_id", c.owner).eq("app", "training")
+        .eq("deleted", false).in("key", keys);
+      if (error) throw error;
+      for (const r of data || []) have[r.key] = r.value || {};
+    }
+    const before: Record<string, Record<string, unknown>> = {};
+    for (const v of Object.values(have)) for (const w of (v.workouts as Record<string, unknown>[] | undefined) || []) before[String(w.id)] = w;
     const parts: Record<string, string> = {};
     const shapes: Record<string, unknown> = {};
     const days_: Record<string, Record<string, unknown>> = {};
@@ -246,8 +266,34 @@ async function pull(c: Ctx, days: number, access?: string) {
         const d = dayOf(w.start, TZ);
         if (d < from || d >= to) continue;
         const match = matchPeloton(w, peloton);
+        const old = before[w.id] || {};
+        const kept = Object.fromEntries(["hrHist", "hrMax", "fp"].filter((k) => k in old).map((k) => [k, old[k]]));
         const list_ = (on(d).workouts ||= []) as unknown[];
-        list_.push(match ? { ...w, peloton: match } : w);
+        list_.push({ ...w, ...kept, ...(match ? { peloton: match } : {}) });
+      }
+    });
+    const sessions = () => Object.values(days_).flatMap((v) => (v.workouts as Record<string, unknown>[] | undefined) || []);
+    const started = Date.now();
+    const inTime = () => Date.now() - started < 90_000; // leave room for the write; the next pull picks up the rest
+    await part("heart-rate", async () => {
+      for (const w of sessions()) {
+        if (w.hrHist || !w.end || !inTime()) continue;
+        const pts = await list(access!, "heart-rate",
+          `heart_rate.sample_time.physical_time >= "${w.start}" AND heart_rate.sample_time.physical_time < "${w.end}"`);
+        if (pts[0] && !shapes.heartRate) shapes.heartRate = shapeOf(pts[0]);
+        const h = hrHistogram(pts);
+        if (h) { w.hrHist = h.hist; w.hrMax = h.max; }
+      }
+    });
+    await part("routes", async () => {
+      for (const w of sessions()) {
+        if (w.fp !== undefined || !w.distanceM || !inTime() || !["walk", "cardio"].includes(String(w.kind))) continue;
+        const res = await fetch(`${API}/exercise/dataPoints/${encodeURIComponent(String(w.id))}:exportExerciseTcx?alt=media`,
+          { headers: { Authorization: `Bearer ${access}` } });
+        // Without the location permission every call is refused: say so once, and leave the sessions to try later.
+        if (res.status === 401 || res.status === 403) throw new HttpError(502, "routes need the location permission: reconnect the watch");
+        if (!res.ok) { w.fp = false; continue; }
+        w.fp = routeFingerprint(tcxPoints(await res.text())) || false;
       }
     });
     await part("total-calories", async () => { for (const [d, v] of Object.entries(await daily(access!, "total-calories", from, to))) on(d).kcalOut = Math.round(v); });
@@ -273,14 +319,6 @@ async function pull(c: Ctx, days: number, access?: string) {
     });
 
     // Merge into each day's row: what came back replaces what was there; what didn't stays.
-    const keys = Object.keys(days_).map((d) => `body/${d}`);
-    const have: Record<string, Record<string, unknown>> = {};
-    if (keys.length) {
-      const { data, error } = await c.db.from("app_data").select("key,value").eq("user_id", c.owner).eq("app", "training")
-        .eq("deleted", false).in("key", keys);
-      if (error) throw error;
-      for (const r of data || []) have[r.key] = r.value || {};
-    }
     const rows = Object.entries(days_).map(([d, v]) => ({ user_id: c.owner, app: "training", key: `body/${d}`,
       value: { ...(have[`body/${d}`] || {}), ...v, at: ranAt }, deleted: false }));
     if (rows.length) {
@@ -289,7 +327,7 @@ async function pull(c: Ctx, days: number, access?: string) {
     }
     const failed = Object.keys(parts);
     await setState(c, { ran_at: ranAt, days: rows.length, parts, shapes,
-      error: failed.length === 7 ? Object.values(parts)[0] : null });
+      error: ["sleep", "exercise", "steps", "total-calories"].every((k) => parts[k]) ? Object.values(parts)[0] : null });
     return { days: rows.length, failed };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
