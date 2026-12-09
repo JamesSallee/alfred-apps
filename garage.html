@@ -604,7 +604,7 @@ function manualCard(c) {
     <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages${store.get(`manual-file/${c}`) ? ", in the Study" : ", on this device"}` : ""}</span></div>
     ${adding ? `<p class="small">${adding.up ? `<span class="busy"></span>Putting it in the Study for your other devices…` : adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>${adding.from ? "Fetching it from the Study…" : "Opening the PDF…"}`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
     : kept ? `<form class="msearch" data-msearch="${c}" role="search"><input id="mq" type="search" enterkeyhint="search" placeholder="Ask it: check engine light, fuses…" value="${esc(UI.q[c] || "")}" aria-label="Search the manual"><button class="btn" type="submit">Search</button></form>${results}`
-    : `${UI.fetchErr?.[c] && store.get(`manual-file/${c}`) ? `<p class="small">${esc(UI.fetchErr[c])}</p><button class="btn" type="button" data-manual-fetch="${c}">Try again</button>` : ""}
+    : `${UI.addErr?.[c] ? `<p class="small caution">Couldn't add it: ${esc(UI.addErr[c])}</p>` : ""}${UI.fetchErr?.[c] && store.get(`manual-file/${c}`) ? `<p class="small">${esc(UI.fetchErr[c])}</p><button class="btn" type="button" data-manual-fetch="${c}">Try again</button>` : ""}
        <p class="small muted">${esc(S.how)} Add it once: it goes in the Study's private storage, every device that signs in gets a copy, and search works with no signal.</p>
        <div class="chips">${get}${Manual.supported() ? addBtn("Add the PDF") : ""}</div>`}
     </div>
@@ -617,7 +617,7 @@ function manualCard(c) {
 // signed-in device in the household sees that row and fetches the copy (syncManuals).
 const owner = () => store.ownerId; // the household's owner once sync has worked it out; null when signed out
 async function addManual(c, file) {
-  UI.adding[c] = { done: 0, total: 0 }; render();
+  UI.adding[c] = { done: 0, total: 0 }; UI.addErr = { ...UI.addErr, [c]: null }; render();
   const at = new Date().toISOString();
   try {
     const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); }, at);
@@ -634,8 +634,8 @@ async function addManual(c, file) {
     toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan."
       : shared ? `In the Study: ${r.count} pages, on every device that signs in.` : `On this device only. ${why}`);
   } catch (err) {
-    delete UI.adding[c]; render();
-    toast(err?.message?.length < 90 ? err.message : "That PDF wouldn't open.");
+    console.error("[garage manual]", err);
+    delete UI.adding[c]; UI.addErr = { ...UI.addErr, [c]: err?.message || String(err) }; render();
   }
 }
 // Fetch a manual the Study has and this device doesn't (or has an older copy of). One car at a time.
