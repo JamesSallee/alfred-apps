@@ -13,6 +13,9 @@ const when = (iso) => new Date(iso).toLocaleString("en-GB", { weekday: "short", 
 
 export function bodyRoom({ store, $ }) {
   let busy = "";
+  // How far back the chart looks: a per-device choice, so it lives in localStorage.
+  const RANGES = [["60", "2 months"], ["182", "6 months"], ["365", "1 year"], ["all", "All"]];
+  let range = (() => { try { return localStorage.getItem("alfred:training:wrange") || "60"; } catch { return "60"; } })();
 
   const weights = () => store.list("weight/").map((x) => ({ date: x.key.slice(7), ...x.value }));
   const kcalOn = (d) => { const es = store.get(`food/${d}`)?.entries || []; return es.length ? dayTotals(es).kcal : null; };
@@ -34,9 +37,9 @@ export function bodyRoom({ store, $ }) {
     render();
   }
 
-  /** Sixty days: each weigh-in a small dot, the trend a line through them. No goal line, no colour for up or down. */
+  /** The chosen range: each weigh-in a small dot, the trend a line through them. No goal line, no colour for up or down. */
   function chart(series) {
-    const from = addDays(today(), -60);
+    const from = range === "all" ? "" : addDays(today(), -Number(range));
     const pts = series.filter((r) => r.date >= from);
     if (pts.length < 2) return "";
     const W = 360, H = 150, L = 34, R = 8, T = 10, Bm = 20;
@@ -47,11 +50,13 @@ export function bodyRoom({ store, $ }) {
     const sy = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - Bm);
     const step = Math.max(1, Math.round((y1 - y0) / 3));
     const ticks = []; for (let v = y0; v <= y1; v += step) ticks.push(v);
-    const short = (d) => parse(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight trend over the last 60 days">
+    const long = parse(pts.at(-1).date) - parse(pts[0].date) > 300 * 864e5;
+    const short = (d) => parse(d).toLocaleDateString("en-GB", long ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+    const r = pts.length > 150 ? 1.6 : 3;
+    return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight trend">
       ${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" class="grid"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end" class="axis">${v}</text>`).join("")}
       <text x="${L}" y="${H - 4}" class="axis">${short(pts[0].date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end" class="axis">${short(pts.at(-1).date)}</text>
-      ${pts.map((p) => `<circle cx="${sx(p.date)}" cy="${sy(B.toLb(p.kg))}" r="3" class="wdot"><title>${short(p.date)}: ${lb(p.kg)}</title></circle>`).join("")}
+      ${pts.map((p) => `<circle cx="${sx(p.date)}" cy="${sy(B.toLb(p.kg))}" r="${r}" class="wdot"><title>${short(p.date)}: ${lb(p.kg)}</title></circle>`).join("")}
       <polyline fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
         points="${pts.map((p) => `${sx(p.date)},${sy(B.toLb(p.trend))}`).join(" ")}"/></svg>`;
   }
@@ -80,6 +85,7 @@ export function bodyRoom({ store, $ }) {
       <div class="fbig">${lb(trendNow)}</div>
       <p class="muted">Last weigh-in ${lb(last.kg)}, ${esc(when(last.at || last.date))}${change ? `. The trend is ${esc(change)}.` : "."}</p>
       ${chart(series)}
+      <div class="row wranges" role="group" aria-label="How far back">${RANGES.map(([v, l]) => `<button class="chip" type="button" data-wrange="${v}" aria-pressed="${v === range}">${l}</button>`).join("")}</div>
       ${muscleNow ? `<p class="wline"><span class="label">Muscle</span> ${lb(muscleNow.muscleKg)}${muscleThen ? `, ${(() => {
         const d = B.toLb(muscleNow.muscleKg) - B.toLb(muscleThen.muscleKg); const r = Math.round(Math.abs(d) * 10) / 10;
         return r < 0.3 ? "level over two weeks" : `${d < 0 ? "down" : "up"} ${r} lb over two weeks`; })()}` : ""}${muscleNow.fatPct ? ` · <span class="label">Body fat</span> ${muscleNow.fatPct}%` : ""}</p>` : ""}
@@ -89,6 +95,8 @@ export function bodyRoom({ store, $ }) {
   }
 
   document.addEventListener("click", (e) => {
+    const rb = e.target.closest("[data-wrange]");
+    if (rb) { range = rb.dataset.wrange; try { localStorage.setItem("alfred:training:wrange", range); } catch { /* fine */ } render(); return; }
     const b = e.target.closest("[data-w]");
     if (!b) return;
     if (b.dataset.w === "connect") connect(); else pullNow();

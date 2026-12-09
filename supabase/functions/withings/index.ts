@@ -10,7 +10,7 @@
 // POST { a: "start" }  + the owner's sign-in   -> { url }: Withings' consent page (the page sends him there)
 // POST { a: "pull" }   + the owner's sign-in   -> pulls new weigh-ins now
 // GET  ?code=&state=                            Withings' return trip: stores the token, subscribes to weigh-in
-//                                               notifications, pulls the last year, then sends him back to the room
+//                                               notifications, pulls the whole history, then sends him back to the room
 // POST (form: userid, startdate, enddate, appli) Withings' "new weigh-in" notification: pulls what's new
 // POST { a: "pull" }   + x-cron-secret          the daily backstop (supabase/withings.sql)
 // HEAD / plain GET                               200, so Withings can check the callback address
@@ -26,7 +26,6 @@ const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/withings";
 const ROOM = "https://jamessallee.github.io/alfred-apps/training.html";
 const API = "https://wbsapi.withings.net";
 const TYPES = { weight: 1, fatPct: 6, muscleKg: 76 };
-const FIRST_PULL_DAYS = 365;
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -208,11 +207,11 @@ async function pull(c: Ctx, access?: string) {
   try {
     access = access || await accessToken(c);
     const st = ((await row(c, "health-sync/last")) || {}).withings || {};
-    const since = st.lastupdate || Math.floor(Date.now() / 1000) - FIRST_PULL_DAYS * 86400;
+    const since = Number(st.lastupdate) || 0; // 0 on the first pull: everything the scale has ever recorded
     const groups: Group[] = [];
     let offset: number | undefined;
     let updatetime = since;
-    for (let page = 0; page < 20; page++) {
+    for (let page = 0; page < 100; page++) {
       const body = await call(access, "/measure", { action: "getmeas", meastypes: Object.values(TYPES).join(","), category: "1",
         lastupdate: String(since), ...(offset ? { offset: String(offset) } : {}) });
       groups.push(...(body.measuregrps || []));
@@ -221,13 +220,22 @@ async function pull(c: Ctx, access?: string) {
       offset = body.offset;
     }
     const days = byDay(groups);
-    let added = 0;
-    for (const [day, v] of Object.entries(days)) {
-      const have = await row(c, `weight/${day}`);
-      if (have?.at && have.at <= v.at) continue; // keep the day's first weigh-in
-      await put(c, `weight/${day}`, v);
-      added += 1;
+    // One read of the days we already have, one write of the new ones (years of history on the first pull).
+    const keys = Object.keys(days).map((d) => `weight/${d}`);
+    const have: Record<string, string> = {};
+    for (let i = 0; i < keys.length; i += 500) {
+      const { data, error } = await c.db.from("app_data").select("key,value").eq("user_id", c.owner).eq("app", "training")
+        .eq("deleted", false).in("key", keys.slice(i, i + 500));
+      if (error) throw error;
+      for (const r of data || []) have[r.key] = r.value?.at;
     }
+    const rows = Object.entries(days).filter(([d, v]) => !(have[`weight/${d}`] && have[`weight/${d}`] <= v.at)) // keep the day's first weigh-in
+      .map(([d, v]) => ({ user_id: c.owner, app: "training", key: `weight/${d}`, value: v, deleted: false }));
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await c.db.from("app_data").upsert(rows.slice(i, i + 500), { onConflict: "user_id,app,key" });
+      if (error) throw error;
+    }
+    const added = rows.length;
     await setState(c, { ran_at: ranAt, added, lastupdate: updatetime, error: null });
     return { added };
   } catch (e) {
