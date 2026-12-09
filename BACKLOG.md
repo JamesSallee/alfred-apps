@@ -26,7 +26,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ### The Training Room as a fitness centre: food, energy and sleep (replacing MyFitnessPal)
 - Status: idea (approach agreed with James 8 Dec 2026; widened the same evening from a food log to food, calories
-  burned and sleep, all built together)
+  burned and sleep, all built together; all his open questions answered)
 - Why: James uses MyFitnessPal almost only for daily calorie and macro targets and wants to cancel it. Packaged food
   is easy; restaurant meals and food that didn't come from a box are the hard part. He also wants what his watch knows
   (calories burned, sleep) in the same place, so the Training Room becomes one fitness centre rather than a Peloton log.
@@ -50,6 +50,9 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - **Log, Lifts, Rides** stay as they are. Watch workouts that aren't Peloton (walks, other sessions) appear in Log
     marked "watch", without duplicating a Peloton class that the watch also recorded.
   - **Week view** (on Today): seven days of food against targets, calories out, sleep and workouts side by side.
+  - **Larder:** an "I ate this" button on a cookbook recipe logs a portion into the food log.
+  - **Ledger:** a watch workout shows as a suggestion on the Workout habit, never a tick.
+  - **Study:** the "This week" card adds a food figure and a sleep figure.
 - Watch data route: the Google Health API (the Fitbit Web API's replacement), through a new edge function on the
   same Google Cloud project and sign-in pattern as `alfred-gtasks`. Read-only scopes: `.sleep.readonly`,
   `.activity_and_fitness.readonly`, `.health_metrics_and_measurements.readonly`. Sleep, exercise and resting heart
@@ -61,6 +64,11 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - Meal photos are read and dropped, never kept.
   - Chains are rare: no list of chain pages to prepare.
   - Build food, calories out and sleep together (this reverses an earlier "no watch integration for now").
+  - The room keeps its name, "The Training Room".
+  - A watch workout that isn't Peloton only suggests the Ledger's Workout tick (tap to confirm); it never ticks it.
+  - "I ate this" on a Larder cookbook recipe logs one portion from its servings (recipes already carry `protein_g`;
+    the other macros come from USDA or a soft estimate). It writes only to `training`, never to the shared Larder.
+  - The Study's "This week" card gains food (days near target, of those logged) and sleep (average) figures.
 - Data (proposed; lands in DATA.md with the build PR). All in `training`, private to James (not in `SHARED_APPS`);
   not the Larder, which is shared with the household.
   - `food/<date>`: `{ entries: [{ id, at, meal, name, qty, unit, kcal, protein, carbs, fat, source, ref, soft,
@@ -83,16 +91,9 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     entries are unknown, not misses. Calories out never change the food target.
   - Never write `food/*` or `body/*`; he may log a meal only when James asks him to in the chat. Targets change only
     when James says so.
-- Open questions:
-  - Keep the name "The Training Room", or rename it for its wider job (e.g. "The Gym")? Name only; it stays the
-    same room and app.
-  - Should a watch workout (not Peloton) tick the Ledger's Workout habit, as Peloton classes do, or only suggest it?
-  - Google sign-in: the Health API's scopes are "restricted". Fine for one user unverified, but refresh tokens may
-    expire weekly if the Cloud project is in testing mode. Check at first sign-in; if they do, the room needs a
-    gentle "reconnect the watch" line.
-  - "I ate this" on a Larder cookbook recipe, logging a portion from its servings (recipes already carry
-    `protein_g`): wanted?
-  - Does food or sleep belong on the Study's "This week" card, or only in the room and the Sunday plan?
+- Still to check at build time (not a question for James): the Health API's scopes are "restricted". Fine for one
+  user unverified, but refresh tokens may expire weekly if the Cloud project is in testing mode. Check at first
+  sign-in; if they do, the room needs a gentle "reconnect the watch" line.
 
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
