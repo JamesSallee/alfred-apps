@@ -246,6 +246,9 @@ Peloton classes come in on their own; you only confirm the weights.
   scale's whole history), muscle mass and body fat when
   the scale reports them, and the **real burn**: average calories on logged days over three weeks, less what the
   trend's change stands for. It appears after 10 logged days and never changes the targets.
+  An optional goal weight (set on the card) adds a faint chart line and "at this pace, around …".
+- **Month by month.** Today shows this month so far and the last three: food, calories out, sleep, weight and
+  workouts. Each finished month is kept as `month/<YYYY-MM>` for Alfred's longer plans.
 - **Watch.** The Pixel Watch (through the Google Health API, `supabase/functions/google-health`, read-only) writes
   `body/<date>`: last night's sleep with its stages, calories out, active calories, steps, resting heart rate, HRV
   and workouts. It pulls six times a day (`supabase/google-health.sql`), re-reading the last three days. Today shows
