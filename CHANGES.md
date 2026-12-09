@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #135 · Strava history brought in from the archive
+- For Alfred: James can bring his whole Strava history into the Training Room from Strava's archive zip
+  (`training` `strava/<year>`: totals, heart rate and route fingerprints, never GPS points). Those sessions now count
+  in `fitness/*`, goals and Repeats like any other, the same outing counted once. Use them only when James asks how
+  something compares with the past. Never write `strava/*`.
+- Data: new `training` `strava/<YYYY>`; `settings.fitness.strava`. See DATA.md.
+
 ## 2026-12-09 · PR #133 · Repeats: the same effort over time (Strava, part 3 of 3)
 - For Alfred: the Training Room has a Repeats tab. Peloton classes taken again line up, and so do walks, runs and
   rides outdoors over a route seen before (`training` `routes/*`: a fingerprint and James's own name for it, never

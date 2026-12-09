@@ -1,7 +1,7 @@
 // The Training Room's freshness card (Today tab): one word for the day, effort this week against James's usual, a
 // 12-week chart behind a tap, and the `fitness/<date>` rows Alfred reads when placing workouts. Maths in
 // fitness-core.js. Reads training workouts/*, body/*, settings, health-sync/last and the Ledger's weeks/* (light
-// weeks); writes only training fitness/* and settings.fitness.
+// weeks) and strava/* (an imported Strava archive); writes training fitness/*, settings.fitness and strava/*.
 import { esc } from "./ui.js";
 import { today, addDays, mondayOf, parse, ymd } from "./dates.js";
 import { openStore, supabase } from "./sync.js";
@@ -28,7 +28,8 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
     const seen = [...peloton.filter((p) => dayOf(p.start) >= recentFrom).map((p) => p.hr?.max),
       ...watch.filter((b) => b.day >= recentFrom).flatMap((b) => b.workouts.map((w) => w.hrMax))].filter(Boolean);
     const maxHr = F.maxHrOf({ settings: settings(), seen });
-    const byDay = F.sessionsByDay({ peloton, watch, maxHr, dayOf });
+    const strava = F.stravaActivities(store, from.slice(0, 4)).filter((a) => dayOf(a.start) >= from);
+    const byDay = F.sessionsByDay({ peloton, watch, strava, maxHr, dayOf });
     const days = Object.keys(byDay).filter((d) => d >= from && d <= t).sort();
     const loads = Object.fromEntries(days.map((d) => [d, byDay[d].reduce((a, s) => a + s.load, 0)]));
     const rows = F.series({ loads, first: days[0], last: t, addDays });
@@ -145,6 +146,23 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
     } catch (e) { say(`Stopped: ${e.message}`); return; }
     sheet();
   }
+  /** A Strava archive zip, read on this device: totals, heart rate and route fingerprints into strava/<year>. */
+  async function importStrava(file) {
+    const say = (m) => { busy = m; sheet(); };
+    try {
+      const { importArchive } = await import("./strava-import.js");
+      const existing = Object.fromEntries(store.list("strava/").map((r) => [r.key.slice(7), r.value]));
+      const { years, summary } = await importArchive(file, { existing, onStep: say });
+      if (!summary.activities) throw new Error("No activities in that archive.");
+      const at = new Date().toISOString();
+      for (const [y, activities] of Object.entries(years)) store.set(`strava/${y}`, { activities, at });
+      setFitness({ strava: { at, ...summary } });
+      await store.sync();
+      busy = "";
+      toast(`${summary.activities} Strava activities brought in.`);
+    } catch (e) { say(`Stopped: ${e.message}`); return; }
+    sheet();
+  }
   async function reconnect() {
     busy = "Opening Google…"; sheet();
     try { location.href = (await call("google-health", { a: "start" })).url; } catch (e) { busy = e.message; sheet(); }
@@ -170,6 +188,10 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
       <div class="row"><button class="btn ${s.backfilledAt ? "quiet" : "solid"}" type="button" data-fx="backfill"${busy ? " disabled" : ""}>Bring in 90 days</button>
       ${routesNeed ? `<button class="btn quiet" type="button" data-fx="reconnect">Reconnect for routes</button>` : ""}</div>
       ${routesNeed ? `<p class="muted">Repeats of a walk, run or ride need Google's location permission: one more sign-in. Only a fingerprint of each route is kept, never the map.</p>` : ""}
+      <h3 class="sh">Strava archive</h3>
+      ${s.strava ? `<p class="muted">${s.strava.activities} activities${s.strava.span ? `, ${esc(s.strava.span[0] === s.strava.span[1] ? s.strava.span[0] : s.strava.span.join(" to "))}` : ""}, brought in ${esc(dlong(s.strava.at.slice(0, 10)))}: ${s.strava.withHr} with heart rate, ${s.strava.routes} routes${s.strava.fit ? ` (${s.strava.fit} in a format not read yet)` : ""}.</p>`
+        : `<p class="muted">Strava's archive holds every activity you've recorded there. Request it from Strava (Settings, My Account, Download or Delete Your Account), then choose the zip here. It's read on this phone; only the totals, heart rate and a fingerprint of each route are kept, never the map.</p>`}
+      <div class="row"><label class="btn quiet"${busy ? ` aria-disabled="true"` : ""}>Choose the zip<input type="file" accept=".zip,application/zip" id="stravaZip" hidden${busy ? " disabled" : ""}></label></div>
       ${busy ? `<p class="muted">${esc(busy)}</p>` : ""}`);
     const panel = document.getElementById("panel");
     panel.querySelector("#maxHrForm").addEventListener("submit", (e) => {
@@ -178,6 +200,7 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
       setFitness({ maxHr: v >= 120 && v <= 230 ? v : null });
       sheet();
     });
+    panel.querySelector("#stravaZip").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) importStrava(f); });
   }
 
   document.addEventListener("click", (e) => {

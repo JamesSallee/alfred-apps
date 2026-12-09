@@ -1,7 +1,7 @@
 // The Training Room's Repeats tab: the same effort compared over time. Peloton classes taken again, and walks, runs
-// and rides outdoors over a route seen before. Maths in repeats-core.js. Reads training workouts/*, body/* and
-// routes/*; writes only training routes/* (a repeat route's fingerprint and the name James gives it). Nothing here
-// is ranked: no best, no fastest.
+// and rides outdoors over a route seen before. Maths in repeats-core.js. Reads training workouts/*, body/*, strava/*
+// (an imported Strava archive) and routes/*; writes only training routes/* (a repeat route's fingerprint and the
+// name James gives it). Nothing here is ranked: no best, no fastest.
 import { esc } from "./ui.js";
 import { KIND } from "./rooms.js";
 import * as P from "./repeats-core.js";
@@ -11,7 +11,9 @@ const KIND_WORD = { walk: "Walk", cardio: "Run or ride", strength: "Strength", y
 
 export function repeatsRoom({ store, $, openSheet, closeSheet, toast }) {
   const known = () => store.list("routes/").map(({ key, value }) => ({ id: key.slice(7), ...value }));
-  const outdoor = () => store.list("body/").flatMap((r) => (r.value?.workouts || []).filter((w) => w?.fp && w.distanceM && !w.peloton));
+  const outdoor = () => P.withStrava(
+    store.list("body/").flatMap((r) => (r.value?.workouts || []).filter((w) => w?.fp && w.distanceM && !w.peloton)),
+    store.list("strava/").flatMap((r) => r.value?.activities || []));
 
   /** Keep a routes/* row for each repeat: its fingerprint (never coordinates), how often, when first seen. */
   function keep(routes) {

@@ -41,6 +41,15 @@ export function groupRoutes(sessions, known = []) {
   return routes.filter((r) => r.sessions.length >= 2).map(({ ref: _r, ...r }) => ({ ...r, firstAt: r.sessions[0].start }));
 }
 
+/** Outdoor sessions from the watch and the Strava archive together; a Strava one recorded within 15 minutes of a
+ *  watch one is the same outing and is dropped (the watch copy is kept). */
+export function withStrava(watch, strava) {
+  const starts = watch.map((w) => Date.parse(w.start));
+  const extra = (strava || []).filter((a) => a?.fp && a.distanceM && !starts.some((t) => Math.abs(t - Date.parse(a.start)) <= 15 * 60 * 1000))
+    .map((a) => ({ ...a, id: `strava-${a.id}` }));
+  return [...watch, ...extra];
+}
+
 /** Peloton classes taken more than once: [{ classId, title, attempts: [workout, ...] }], newest repeat first. */
 export function classRepeats(workouts) {
   const by = new Map();
