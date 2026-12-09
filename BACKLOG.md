@@ -53,7 +53,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     marked "watch", without duplicating a Peloton class that the watch also recorded.
   - **Week view** (on Today): seven days of food against targets, calories out, sleep and workouts side by side.
   - **Weight:** weigh-ins from the Withings scale as a quiet trend line (a rolling average, so one day's water
-    doesn't read as news), on Today and in its own small section. No goal line unless James sets one; no colour for
+    doesn't read as news), with muscle mass beside it where the scale reports it, on Today and in its own small
+    section. No goal line unless James sets one; no colour for
     up or down.
   - **Larder:** an "I ate this" button on a cookbook recipe logs a portion into the food log.
   - **Ledger:** a watch workout shows as a suggestion on the Workout habit, never a tick.
@@ -82,7 +83,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - "I ate this" on a Larder cookbook recipe logs one portion from its servings (recipes already carry `protein_g`;
     the other macros come from USDA or a soft estimate). It writes only to `training`, never to the shared Larder.
   - The Study's "This week" card gains food (days near target, of those logged) and sleep (average) figures.
-  - Add the Withings scale (weight, plus body fat if it reports it), with the Wardrobe re-measure nudge and Alfred's
+  - Add the Withings scale (weight, plus body fat and muscle mass where it reports them), with the Wardrobe re-measure nudge and Alfred's
     low-energy check as its uses.
 - Data (proposed; lands in DATA.md with the build PR). All in `training`, private to James (not in `SHARED_APPS`);
   not the Larder, which is shared with the household.
@@ -93,7 +94,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - `body/<date>`: `{ kcalOut, activeKcal, steps, restingHr, sleep: { start, end, asleepMin, awakeMin, stages },
     workouts: [{ id, kind, start, minutes, kcal, peloton? }], at }`. Written by the new function; `sleep` belongs to
     the morning it ended on. No row = unknown, not a miss.
-  - `weight/<date>`: `{ kg, fatPct?, at, source: "withings" }`: the day's first weigh-in (more in a day keep the
+  - `weight/<date>`: `{ kg, fatPct?, muscleKg?, at, source: "withings" }`: the day's first weigh-in (more in a day keep the
     earliest). Written by the Withings function. No row = no weigh-in, not a miss.
   - `health-sync/last`: `{ ran_at, days, error, withings: { ran_at, error } }`. Google and Withings tokens live in
     the vault, never in `app_data`.
@@ -106,8 +107,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - **After a rough night** (under his rough-night threshold, kept in Alfred's memory, not here): suggest a lighter
     day and move the hard workout to another day. Never cut rest, meals or time with people to make up for it.
   - **Sunday plan:** one factual line from `food/*`, `body/*` and `weight/*`: average sleep, days on the food target
-    (of the days logged; "two mostly estimates" where it matters) and workouts. Weight only as the trend, if it
-    moved. This replaces the weekly sleep screenshot once the data is flowing.
+    (of the days logged; "two mostly estimates" where it matters), workouts, and the week's change in weight and
+    muscle mass from the rolling trend (James weighs often, so a weekly trend is fair). This replaces the weekly sleep screenshot once the data is flowing.
   - **Patterns:** only after about two weeks of evidence, and only to change the plan (timing, a lighter target, an
     earlier night), never to ask James to try harder. One pattern at a time, under his usual follow-through rules.
   - **Meals:** when planning meals or asked "what's for dinner", suggest Larder recipes that fit the day's remaining
