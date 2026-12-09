@@ -18,6 +18,12 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #115 · Withings scale in the Training Room
+- For Alfred: weigh-ins now arrive on their own in `training` `weight/<date>` (kg; the day's first). Use the trend,
+  never a single weigh-in: the Sunday plan's line may give the week's change in weight and muscle mass. The page's
+  "real burn" is for James to read; never change food targets because of it. Write nothing here.
+- Data: `training` gains `weight/*` and `health-sync/last`; new `withings` function and `supabase/withings.sql` (see DATA.md).
+
 ## 2026-12-09 · PR #114 · Food log in the Training Room (Today and Food tabs)
 - For Alfred: James logs food in the Training Room now (replacing MyFitnessPal). Read `training` `food/<date>` and
   `settings.food.targets` (dated: use the entry in force on each day) for the Sunday plan's food line (days near the
