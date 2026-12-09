@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-09 · PR #136 · FIT files from the Strava archive
+- For Alfred: nothing new to do. Strava sessions recorded on a Garmin or bike computer now carry routes and heart
+  rate too (`strava/*` activities may have `hrHist`), so a few more old sessions appear in Repeats.
+- Data: `strava/<YYYY>` activities gain `hrHist`; `settings.fitness.strava.fit` becomes `unread`. See DATA.md.
+
 ## 2026-12-09 · PR #135 · Strava history brought in from the archive
 - For Alfred: James can bring his whole Strava history into the Training Room from Strava's archive zip
   (`training` `strava/<year>`: totals, heart rate and route fingerprints, never GPS points). Those sessions now count

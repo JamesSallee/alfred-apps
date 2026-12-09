@@ -267,7 +267,7 @@ Peloton classes come in on their own; you only confirm the weights.
 - **Strava archive.** In the Freshness sheet, James chooses the zip Strava emails him (`js/strava-import.js`). It's
   read on the device: each activity's totals, heart rate and a route fingerprint go into `strava/<year>`, never the
   GPS points. Those sessions count in freshness, goals, the year card and Repeats; one recorded within 15 minutes
-  of a Peloton or watch session is the same outing and counts once. FIT files (binary) bring totals but no route yet.
+  of a Peloton or watch session is the same outing and counts once. GPX, TCX and FIT files (`js/fit.js`) are all read, heart rate second by second where the file has it.
 - **Goals.** Monthly or yearly targets for minutes, distance or sessions (any kind, or one), each with a calm bar
   and "on pace" or "a little behind". Only full sessions (20 minutes unless he says otherwise) count towards a
   session goal, and light weeks trim the target. A goal can carry a Ledger bonus (25 for a month and 100 for a year

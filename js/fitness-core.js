@@ -55,7 +55,7 @@ export function maxHrOf({ settings, seen }) {
 
 /** Every session on every day, each counted once, with its load.
  *  peloton: [{ id, start, kind, minutes, title, hr: { zones? } }], watch: [{ day, workouts }] (body rows),
- *  strava: [{ id, start, kind, minutes, name, hrAvg?, distanceM? }] (from `strava/<year>`, the old archive): one is
+ *  strava: [{ id, start, kind, minutes, name, hrHist?, hrAvg?, distanceM? }] (from `strava/<year>`, the old archive): one is
  *  dropped when a Peloton or watch session started within 15 minutes of it (Peloton posts its rides to Strava).
  *  dayOf: iso -> "YYYY-MM-DD". Returns { "<day>": [{ id, name, kind, minutes, load, soft, src }] }. */
 export function sessionsByDay({ peloton, watch, strava, maxHr, dayOf }) {
@@ -94,7 +94,7 @@ export function sessionsByDay({ peloton, watch, strava, maxHr, dayOf }) {
   for (const a of strava || []) {
     if (!a?.start || near(a.start)) continue;
     const kind = a.kind || "other";
-    const load = avgLoad(a.hrAvg, a.minutes, maxHr);
+    const load = a.hrHist && maxHr ? edwards(zonesFromHist(a.hrHist, maxHr)) : avgLoad(a.hrAvg, a.minutes, maxHr);
     add(dayOf(a.start), { id: `strava-${a.id}`, name: a.name, kind, minutes: a.minutes, start: a.start,
       load: load ?? estimate(a.minutes, kind), soft: load == null, src: load == null ? "estimate" : "strava",
       ...(a.distanceM ? { distanceM: a.distanceM } : {}) });
