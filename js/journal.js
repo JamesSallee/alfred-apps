@@ -31,6 +31,7 @@ let tab = "today", month = today().slice(0, 7), picked = null, query = "";
 let editing = null;           // the entry open in the editor
 let shownPrompt = null, idleTimer = null, saveTimer = null, root = null, active = false;
 let note = "";               // Alfred's line above the view ("Saved. That counts.")
+let aside = false;           // a one-off screen is up (the recovery code, a new passphrase): syncs mustn't redraw over it
 let showingCode = false;      // the recovery code is on screen: printing it hides the page, which mustn't wipe it
 let picking = false;          // the phone's photo or file picker is open: it hides the page, which mustn't lock it
 let importing = false;        // an import is running
@@ -76,7 +77,7 @@ function nudgeIdle() {
 /** Forget the key and everything decrypted, and wipe the page. */
 function lock() {
   flushSave();
-  key = null; plain = new Map(); editing = null; shownPrompt = null; query = ""; note = ""; showingCode = false; picking = false; importing = false;
+  key = null; plain = new Map(); editing = null; shownPrompt = null; query = ""; note = ""; showingCode = false; aside = false; picking = false; importing = false;
   for (const u of photoUrls.values()) URL.revokeObjectURL(u);
   photoUrls.clear();
   clearTimeout(idleTimer);
@@ -126,14 +127,14 @@ function renderSetupGate() {
 }
 
 function renderRecoveryCode(code, then) {
-  showingCode = true;
+  showingCode = true; aside = true;
   root.innerHTML = `
     <div class="j-lock card">
       <h2>Your recovery code</h2>
       <p>Print this and keep it with the house papers. If you forget the passphrase, this code opens the Journal and lets you set a new one.</p>
       <p class="j-code" id="jCode">${esc(code)}</p>
       <p class="muted">It is shown once and never stored where it can be read. You can make a new one later from the Journal's menu, which retires this one.</p>
-      <div class="row"><button class="btn" type="button" data-act="print-code">Print it</button></div>
+      <div class="row"><button class="btn" type="button" data-act="print-code">Print it</button><button class="btn quiet" type="button" data-act="copy-code">Copy it</button><span class="muted" id="jCopied" aria-live="polite"></span></div>
       <label class="tick"><input type="checkbox" id="jKept"> I've printed it or written it down</label>
       <div class="row"><button class="btn solid" type="button" data-act="code-done" disabled>Carry on</button></div>
     </div>
@@ -144,7 +145,7 @@ function renderRecoveryCode(code, then) {
 }
 
 function renderNewPassphrase(reason) {
-  editing = null;
+  editing = null; aside = true;
   root.innerHTML = `
     <form class="j-lock card" data-form="repass" autocomplete="off">
       <h2>A new passphrase</h2>
@@ -222,13 +223,14 @@ async function refresh(quiet = false) {
   }
   if (key !== k) return; // locked while we worked
   for (const id of plain.keys()) if (!seen.has(id) && editing?.id !== id) plain.delete(id);
-  if (!quiet && !editing && !importing) render();
+  if (!quiet && !editing && !importing && !aside) render();
 }
 
 // ---------- the open Journal ----------
 
 function render(n = null) {
   if (!root || !key) return;
+  aside = false;
   if (n !== null) note = n; // a note stays until the next tap, so a sync arriving just after doesn't wipe it
   if (editing) return renderEditor();
   const t = today();
@@ -420,6 +422,12 @@ async function onClick(ev) {
   const d = b.dataset;
   if (d.act === "suggest") { root.querySelector("#jSugg").textContent = suggestWords(5).join(" "); return; }
   if (d.act === "print-code") { window.print(); return; }
+  if (d.act === "copy-code") {
+    navigator.clipboard?.writeText(root.querySelector("#jCode").textContent)
+      .then(() => { root.querySelector("#jCopied").textContent = "Copied. Paste it somewhere safe, then clear it."; })
+      .catch(() => { root.querySelector("#jCopied").textContent = "Couldn't copy. Write it down instead."; });
+    return;
+  }
   if (d.act === "lock") { lock(); return; }
   if (!key) return;
   if (d.tab) { tab = d.tab; picked = null; render(); return; }
