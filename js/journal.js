@@ -274,7 +274,7 @@ function monthHtml() {
   const written = new Set(entries().map((e) => e.date)), t = today();
   const label = new Date(month + "-15T12:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const list = picked ? entries().filter((e) => e.date === picked).sort((a, b) => (a.created || 0) - (b.created || 0)) : [];
-  return `<section class="card">
+  return `<section class="card j-calcard">
     <div class="head"><button class="btn quiet" type="button" data-month="-1" aria-label="Previous month">‹</button><h2>${esc(label)}</h2>
       <button class="btn quiet" type="button" data-month="1" aria-label="Next month">›</button></div>
     <table class="j-cal"><thead><tr>${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<th scope="col">${d}</th>`).join("")}</tr></thead>
