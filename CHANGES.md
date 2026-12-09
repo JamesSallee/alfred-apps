@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #NNN · The Journal: photos and the import (part 2 of 3)
+## 2026-12-09 · PR #125 · The Journal: photos and the import (part 2 of 3)
 - For Alfred: nothing new to read. Journal entries can now hold photos, kept encrypted in a private Storage bucket
   `journal`; never open, list or copy that bucket. James's old journal is brought in on his phone from its JSON
   export, never through you. If he asks how, tell him: Settings in the Journal, "Bring in the old journal".
