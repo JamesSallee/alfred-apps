@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-09 · PR #NNN · The Journal (part 1 of 3)
+## 2026-12-09 · PR #124 · The Journal (part 1 of 3)
 - For Alfred: James's journal now lives in the Writing Desk, in its own private app `journal`. It is closed to you:
   `entries/*` and `keys` are encrypted on his phone, so never read, copy, summarise or try to open them, never ask
   for or keep his passphrase or recovery code, and don't treat how often he writes as a sign of anything. You may
