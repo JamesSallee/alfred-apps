@@ -8,7 +8,8 @@ globalThis.supabase = {
   }),
 };
 const mem = new Map();
-globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k),
+  key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
 
 /** A store with the same reading and writing calls as js/sync.js, held in memory. */
 export function fakeStore(rows = {}, status = "saved") {

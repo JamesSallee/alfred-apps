@@ -38,6 +38,8 @@ No build step: each page is plain HTML with its own `<style>` and `<script type=
 - `css/base.css`: palette (light and dark), type and shared rules. Every page links it before its own `<style>`.
 - `js/registry.js`: the one list of rooms (`ROOMS`), the console order and `DATA_APPS`. Adding a room: see README "Adding a room".
 - `js/sync.js`: local copy, offline queue and Supabase sync for each app (`openStore`). `SHARED_APPS` lists the shared ones.
+  The local copy lives in localStorage (about 5 MB for the whole Study); large rows go in IndexedDB instead (`BIG`).
+  A row kept up to date on every redraw must compare with `sameData` (`js/ui.js`), never `JSON.stringify`: jsonb re-sorts keys.
 - `js/rooms.js`: the joins between rooms (Training → Ledger, Focus → Desk, Booth ↔ Desk).
 - `js/ui.js`, `js/dates.js`: small helpers. Dates are `YYYY-MM-DD`, New York time.
 - `supabase/functions/*`: edge functions (each starts with a comment saying what it reads and writes). `supabase/*.sql`: schema, policies, cron.
