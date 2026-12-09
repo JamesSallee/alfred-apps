@@ -25,7 +25,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 ## Open
 
 ### A private journal in the Writing Desk (replaces Day One)
-- Status: building (approved by James, 9 Dec 2026), in three PRs: 1 the core (PR #124), 2 photos and the import,
+- Status: building (approved by James, 9 Dec 2026), in three PRs: 1 the core (PR #124), 2 photos and the import (PR #NNN),
   3 Download and Print this year. The brief moves to Done with PR 3.
 - Answers (James, 9 Dec 2026): place is typed, with recent places as one-tap chips (no location lookup); no mood;
   idle lock after 5 minutes (changeable in the Journal's settings); the name is "the Journal"; the printed year uses

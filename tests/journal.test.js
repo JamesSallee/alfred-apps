@@ -134,3 +134,65 @@ test("an entry ticks the Ledger's journal habit once, and an untick sticks", () 
   assert.equal(ledger.data["days/2026-12-09"].done.journal, false);
   mock.timers.reset();
 });
+
+// ---------- part 2: photos and the import ----------
+
+const I = await import("../js/journal-import.js");
+import { deflateRawSync } from "node:zlib";
+
+/** A made-up zip, built by hand: each file stored (method 0) or deflated (method 8). */
+function makeZip(files) {
+  const enc = new TextEncoder(), locals = [], central = [];
+  let off = 0;
+  for (const [name, text, deflate] of files) {
+    const raw = typeof text === "string" ? enc.encode(text) : text, data = deflate ? deflateRawSync(raw) : raw, nm = enc.encode(name);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(deflate ? 8 : 0, 8); lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(nm.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(deflate ? 8 : 0, 10); ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, nm, data); central.push(ch, nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+const OLD = { entries: [
+  { uuid: "U1", creationDate: "2025-12-10T03:30:00Z", timeZone: "America/New_York", text: "Late one\\. Snow on the car\\!\n\n\n![](dayone-moment://ABC)",
+    tags: ["snow"], location: { placeName: "Home", localityName: "Town" }, weather: { temperatureCelsius: 0, conditionsDescription: "Snow" },
+    photos: [{ md5: "m2", type: "jpeg", orderInEntry: 1 }, { md5: "m1", type: "jpeg", orderInEntry: 0 }] },
+  { uuid: "U2", creationDate: "2024-06-01T12:00:00Z", text: "A summer one" },
+  { uuid: "U3", creationDate: "2024-06-02T12:00:00Z", text: "" },
+] };
+
+test("the zip reader opens stored and deflated files", async () => {
+  const files = I.readZip(makeZip([["Journal.json", JSON.stringify(OLD), true], ["photos/m1.jpeg", "not really a jpeg", false], ["photos/", "", false]]));
+  assert.deepEqual([...files.keys()], ["Journal.json", "photos/m1.jpeg"]);
+  assert.equal(new TextDecoder().decode(await files.get("photos/m1.jpeg").read()), "not really a jpeg");
+  assert.throws(() => I.readZip(new Uint8Array(40)), /isn't a zip/);
+});
+
+test("old entries come across with their own day, plain words, place, weather in °F and photos in order", async () => {
+  const files = I.readZip(makeZip([["Journal.json", JSON.stringify(OLD), true]]));
+  const list = await I.oldEntries(files);
+  assert.equal(list.length, 2, "an empty entry with no photos is left out");
+  const [summer, late] = list;
+  assert.equal(summer.importedFrom, "U2");
+  assert.equal(late.date, "2025-12-09", "22:30 in New York is still the 9th");
+  assert.equal(late.text, "Late one. Snow on the car!");
+  assert.equal(late.place, "Home");
+  assert.deepEqual(late.weather, { temp: 32, sky: "Snow" });
+  assert.deepEqual(late.photoFiles.map((p) => p.file), ["photos/m1.jpeg", "photos/m2.jpeg"]);
+  assert.equal((await I.oldEntries(files, new Set(["U1", "U2"]))).length, 0, "a second run skips what's already in");
+});
+
+test("a photo is sealed to its id and copy, and opens again", async () => {
+  const { key } = await J.createJournal("kettle walrus gravel lantern plum", fast);
+  const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+  const sealed = await J.sealPhoto(key, "p1", "f", bytes);
+  assert.equal(sealed.length, 12 + 5 + 16);
+  assert.deepEqual([...await J.openPhoto(key, "p1", "f", sealed)], [1, 2, 3, 4, 5]);
+  await assert.rejects(J.openPhoto(key, "p1", "t", sealed), "the thumbnail can't be swapped for the full copy");
+  await assert.rejects(J.openPhoto(key, "p2", "f", sealed));
+  assert.deepEqual(J.fitSize(4000, 3000, 1600), { w: 1600, h: 1200 });
+  assert.deepEqual(J.fitSize(800, 600, 1600), { w: 800, h: 600 });
+});

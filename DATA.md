@@ -258,11 +258,19 @@ read of the Desk never touch it. Private, not in `SHARED_APPS`; in `DATA_APPS`, 
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `entries/<id>` | `{ date, updated, v, iv, ct }` | One entry (several a day allowed; a one-line day is an entry too). `ct` is AES-GCM ciphertext (base64) of `{ text, tags, place, prompt, weather: { temp, sky }, day: { events: [{ time, title }], ticks }, oneLine, shared, sharedAt, created }`, bound to the id and date. Only `date` and `updated` are readable. |
+| `entries/<id>` | `{ date, updated, v, iv, ct }` | One entry (several a day allowed; a one-line day is an entry too). `ct` is AES-GCM ciphertext (base64) of `{ text, tags, place, prompt, weather: { temp, sky }, day: { events: [{ time, title }], ticks }, photos: [{ id, w, h }], oneLine, shared, sharedAt, created, importedFrom? }`, bound to the id and date. Only `date` and `updated` are readable. |
 | `keys` | `{ v, kdf, wrapped: { salt, iterations, iv, ct }, recovery: { salt, iterations, iv, ct } }` | The journal key, wrapped twice: by the passphrase and by the recovery code. No passphrase, no hash of it. A new code replaces `recovery`; a new passphrase replaces `wrapped`. |
 | `shared/<id>` | `{ date, text, sharedAt }` | A readable copy of an entry James chose to share (off by default). Kept in step while he edits it; unsharing or deleting the entry deletes it. Never photos. |
 | `ticked/<date>` | `{ day, at }` | Marks that an entry ticked the Ledger's `journal` habit for that day, so an untick sticks. |
 | `settings` | `{ lockMinutes }` | Minutes untouched before it locks (default 5). Nothing personal. |
+
+Photos (listed inside an entry's ciphertext) live in the private Storage bucket `journal` (`supabase/journal.sql`):
+`<owner id>/<photo id>-f` (about 1600 px) and `-t` (400 px), each the IV plus AES-GCM ciphertext, sealed in the
+browser after the picture is redrawn (which drops its location and camera details). Each device keeps the sealed
+files in Cache Storage (`alfred-journal-photos`) and queues uploads while offline. The Notion backup doesn't copy
+them, so the bucket and James's own export are their only homes. `importedFrom` is the old journal app's entry id,
+kept so the import never brings the same entry in twice; the import runs on James's device from the app's JSON
+export (text, dates, tags, places, weather and photos; no video or audio).
 
 The day's strip inside each entry is filled on the device from `alfred` `calendar/<date>` (James's own events only;
 Alfred's ◆ blocks are left out, and the work calendar is never in `calendar/*`), the Ledger's ticks that day, and
@@ -312,4 +320,5 @@ doesn't nudge James to write.
 - `household_members`, `allowed_users`, `signup_passes` (`supabase/larder.sql`, `supabase/allow-list.sql`): who can get in.
 - `ai_usage` (`supabase/larder.sql`): every paid Claude call and the monthly cap.
 - Storage bucket `wardrobe`: piece thumbnails.
+- Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
