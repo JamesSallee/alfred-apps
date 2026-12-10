@@ -24,6 +24,38 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
+### Polish the Study's front page
+- Status: approved (10 Dec 2026, by James)
+- Why: James wants the Study to look more polished. Compared on phone, tablet and desktop, light and dark (10 Dec):
+  the basics hold, but the page is cool and flat, the headings have only one weight, and proportion and rhythm let it down.
+- What:
+  1. **Warmer paper, every room.** In `css/base.css`, move the cool grey-green ground to warm paper: parchment behind
+     cream cards in light mode (roughly `--bg #f3eee4`, `--paper #fbf8f1`, `--line #e0d6c4`, `--ink #262420`,
+     `--muted #6a6256`) and a brown-black at night (roughly `--bg #17140f`, `--paper #211d17`, `--line #352e24`).
+     Bottle green and brass stay. Check AA contrast for `--muted` and `--brass-ink` on both grounds; check the
+     Reading Room, Focus Room (dark), Writing Desk paper and Clubhouse grounds still sit well beside it.
+  2. **Literata headings.** Swap `--display` from Young Serif to Literata (upright, variable weight; Literata italic
+     is already the voice face), so the Study uses two families, not three. Titles around 600–650, card headings
+     around 600. Keep Figtree for body text. Offline fallback stays Georgia.
+  3. **Dim the scene at night.** In dark mode the Study scene (`js/fx-study-scene.js`) and plain sky stay a bright
+     cream panel. Give them an evening palette when the page is dark, whatever the hour.
+  4. **Tighter doors on the phone.** Under 640 px: one-line descriptions (clamped with an ellipsis), a slightly
+     smaller icon tile and padding, so the eleven doors fit in about one and a half screens rather than three. Long
+     names (the Clubhouse) shouldn't wrap.
+  5. **One composed top.** On tablet and desktop the title sits in a narrow column with empty space beneath it,
+     and the day's surprise line floats on its own. Put the date, title, greeting and surprise together as one
+     block beside the scene.
+  6. **Doors without figures.** Drop the live figure on each door (`doorFigures`): every door ends in the arrow.
+     Today's note and the "This week" card carry the numbers (James, 10 Dec). Keep the brass "Today" door.
+  7. **Fix: an empty "today" figure in This week.** `.week .stat` sets `display:flex`, which beats the `hidden`
+     attribute, so a hidden stat (the Training freshness figure with no reading) shows its label with no number.
+     Add `.week .stat[hidden]{display:none}`.
+- Data: none. If `doorFigures` has no other caller once the doors stop using it, remove it and its tests.
+- For Alfred: nothing to read or write. The Study's doors no longer show figures, so don't point James at a door
+  for a number; the note and "This week" have them.
+- Open questions: none. Reference screens and the palette/font mock-up were shared with James in his project;
+  build from the values above and check phone (390 px), tablet (1280×800) and dark mode.
+
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
