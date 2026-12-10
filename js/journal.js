@@ -17,7 +17,7 @@ import {
   createJournal, unlock, changePassphrase, newRecovery, sealEntry, openEntry, newEntryId, suggestWords,
   onThisDay, search, recentPlaces, monthGrid, shiftMonth, stripEvents, stripTicks, sky, pickPrompt,
   sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE,
-  makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64, formatHtml, plainOf, applyMark,
+  makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64, formatHtml, plainOf, applyMark, withHeadline, HEADLINE_MAX,
 } from "./journal-core.js";
 import { readZip, oldEntries } from "./journal-import.js";
 import { writeZip, exportJson, bookHtml, yearsWritten, offerBook } from "./journal-export.js";
@@ -268,8 +268,8 @@ async function refresh(quiet = false) {
         if (key !== k) return;
         const row = await sealEntry(k, id, date, body, updated);
         store.set(`entries/${id}`, row);
-        plain.set(id, { ...entry, updated: row.updated });
-      } else plain.set(r.id, await openEntry(k, r.id, r));
+        plain.set(id, withHeadline({ ...entry, updated: row.updated }));
+      } else plain.set(r.id, withHeadline(await openEntry(k, r.id, r)));
       for (const ph of plain.get(r.id)?.photos || []) if (ph.k) photoKeys.set(ph.id, ph.k);
     } catch { /* not readable with this key: leave it out */ }
   }
@@ -322,11 +322,11 @@ function menuHtml() {
 }
 
 function card(e, { showDate = true } = {}) {
-  const first = plainOf(String(e.text || "").trim()).split("\n")[0] || "(nothing written yet)";
+  const first = plainOf(String(e.text || "").trim()).split("\n")[0] || (e.title ? "" : "(nothing written yet)");
   const n = (e.photos || []).length;
   const meta = [showDate ? dayShort(e.date) : timeOf(e.created), e.place, n ? `${n} photo${n > 1 ? "s" : ""}` : "", e.shared ? "Shared with Alfred" : ""].filter(Boolean).join(" · ");
   return `<button class="j-entry" type="button" data-open="${esc(e.id)}">
-    <span class="j-meta">${esc(meta)}</span><span class="j-first">${esc(first.length > 160 ? first.slice(0, 157) + "…" : first)}</span></button>`;
+    <span class="j-meta">${esc(meta)}</span>${e.title ? `<span class="j-headline">${esc(e.title)}</span>` : ""}${first ? `<span class="j-first">${esc(first.length > 160 ? first.slice(0, 157) + "…" : first)}</span>` : ""}</button>`;
 }
 
 function todayHtml(t) {
@@ -382,7 +382,7 @@ const hitsHtml = (hits) => !query.trim() ? "" : hits.length ? hits.slice(0, 60).
 
 async function startEntry(date = today(), text = "", oneLine = false) {
   const id = newEntryId();
-  const e = { id, date, created: Date.now(), text, tags: [], place: "", prompt: "", oneLine, shared: false, weather: null, day: { events: [], ticks: [] } };
+  const e = { id, date, created: Date.now(), title: "", text, tags: [], place: "", prompt: "", oneLine, shared: false, weather: null, day: { events: [], ticks: [] } };
   fillContext(e);
   if (!key) Object.defineProperty(e, "drop", { value: await dropKeyFor(store.get("keys").drop.pub), enumerable: false, writable: true });
   if (date === today()) { const w = await weatherNow(); if (w) e.weather = w; }
@@ -411,6 +411,8 @@ function renderEditor() {
         ${e.day.ticks.length ? `<span class="j-pill">Ticked: ${esc(e.day.ticks.join(", "))}<button class="j-x" type="button" data-drop="ticks" aria-label="Remove the ticks">×</button></span>` : ""}
       </div>
       ${e.prompt ? `<p class="j-prompt voice">${esc(e.prompt)} <button class="j-x" type="button" data-drop="prompt" aria-label="Remove the prompt">×</button></p>` : ""}
+      <label class="sr" for="jTitle">Headline</label>
+      <input id="jTitle" class="j-title-in" value="${esc(e.title || "")}" maxlength="${HEADLINE_MAX}" placeholder="A headline, if you like" autocomplete="off" enterkeyhint="next">
       <div class="j-photos" id="jPhotos">${(e.photos || []).map((ph) => `<button type="button" class="j-thumb" data-photo="${esc(ph.id)}" aria-label="Open the photo"><img alt="" data-src="${esc(ph.id)}"></button>`).join("")}
         <button type="button" class="j-addphoto" data-act="add-photo">+ Photo</button>
         <input type="file" id="jPhotoIn" accept="image/*" multiple hidden></div>
@@ -427,12 +429,14 @@ function renderEditor() {
     </article>`;
   const ta = root.querySelector("#jText");
   if (!e.text && !(e.photos || []).length) ta.focus();
+  root.querySelector("#jTitle").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ta.focus(); } });
   hydratePhotos(root);
 }
 
 function readEditor() {
   const e = editing; if (!e || !root.querySelector("#jText")) return;
   e.text = root.querySelector("#jText").value;
+  e.title = root.querySelector("#jTitle").value.trim();
   e.place = root.querySelector("#jPlace").value.trim();
   e.tags = root.querySelector("#jTags").value.split(",").map((s) => s.trim()).filter(Boolean);
   if (e.oneLine && (e.text.includes("\n") || e.text.length > 400)) e.oneLine = false; // grown into a full entry
@@ -450,7 +454,7 @@ async function save(e = editing) {
   saveTimer = null;
   if (!e || (!key && !e.drop)) return;
   if (e === editing) readEditor();
-  if (!String(e.text).trim() && !(e.photos || []).length && !plain.has(e.id) && !store.get(`entries/${e.id}`)) return;
+  if (!String(e.text).trim() && !e.title && !(e.photos || []).length && !plain.has(e.id) && !store.get(`entries/${e.id}`)) return;
   const { id, date, updated, ...body } = e;
   const row = e.drop ? await sealDropped(e.drop, id, date, body) : await sealEntry(key, id, date, body);
   store.set(`entries/${id}`, row);
@@ -458,7 +462,7 @@ async function save(e = editing) {
   if (!key) return; // locked while it was being sealed: saved, but nothing more is kept in memory
   e.updated = row.updated;
   plain.set(id, { ...e });
-  if (e.shared) store.set(`shared/${id}`, { date, text: e.text, sharedAt: e.sharedAt || Date.now() });
+  if (e.shared) store.set(`shared/${id}`, { date, ...(e.title ? { title: e.title } : {}), text: e.text, sharedAt: e.sharedAt || Date.now() });
   else if (store.get(`shared/${id}`)) store.remove(`shared/${id}`);
   const s = root?.querySelector("#jSaved"); if (s && e === editing) s.textContent = "Saved, locked";
   tick();
@@ -568,7 +572,7 @@ async function onClick(ev) {
 
 function onInput(ev) {
   if (ev.target.id === "jSearch") { query = ev.target.value; root.querySelector("#jHits").innerHTML = hitsHtml(search(entries(), query)); return; }
-  if (editing && ["jText", "jPlace", "jTags"].includes(ev.target.id)) scheduleSave();
+  if (editing && ["jTitle", "jText", "jPlace", "jTags"].includes(ev.target.id)) scheduleSave();
 }
 
 async function onChange(ev) {
@@ -812,6 +816,7 @@ function renderReading() {
       <div class="row"><button class="btn" type="button" data-act="edit">Edit</button><button class="btn" type="button" data-act="lock">Lock</button></div></div>
     <article class="card j-page j-read">
       <span class="eyebrow">${esc(dayLong(e.date))}</span>
+      ${e.title ? `<h2 class="j-headline">${esc(e.title)}</h2>` : ""}
       ${meta ? `<p class="j-meta">${esc(meta)}</p>` : ""}
       ${e.prompt ? `<p class="j-prompt voice">${esc(e.prompt)}</p>` : ""}
       ${n ? `<div class="j-photos">${e.photos.map((ph) => `<button type="button" class="j-thumb" data-photo="${esc(ph.id)}" aria-label="Open the photo"><img alt="" data-src="${esc(ph.id)}"></button>`).join("")}</div>` : ""}

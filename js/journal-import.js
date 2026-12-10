@@ -3,6 +3,8 @@
 // are left behind). Nothing here sends anything anywhere; the page encrypts each entry before it is stored.
 // Pure functions plus a small zip reader that uses the browser's own DecompressionStream, so Node can test it.
 
+import { withHeadline } from "./journal-core.js";
+
 // ---------- a small zip reader ----------
 
 /** The files in a zip, as Map(name -> { size, read(): Promise<Uint8Array> }). Folders are left out. */
@@ -56,6 +58,10 @@ export function plainText(md) {
 
 /** One old entry -> a Journal entry body (not yet encrypted), with the photos it needs from the zip. */
 export function fromOldEntry(e) {
+  const body = oldBody(e);
+  return { title: "", ...withHeadline(body) };
+}
+function oldBody(e) {
   const loc = e.location || {}, w = e.weather || {};
   const photos = [...(e.photos || [])].sort((a, b) => (a.orderInEntry ?? 0) - (b.orderInEntry ?? 0))
     .map((p) => ({ file: `photos/${p.md5}.${p.type || "jpeg"}`, w: p.width, h: p.height }));

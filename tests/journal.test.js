@@ -288,3 +288,24 @@ test("the button bar wraps a selection, or marks and unmarks whole lines", () =>
   assert.equal(J.applyMark(l.text, 10, 20, "ul").text, "Shopping\neggs\ntoast");
   assert.equal(J.applyMark("one line", 3, 3, "q").text, "> one line");
 });
+
+test("headlines: imported '# Line' becomes the title; search, export and the book carry it", () => {
+  const old = { importedFrom: "u1", text: "# A long walk\n\nCold but bright.", date: "2025-03-01" };
+  const h = J.withHeadline(old);
+  assert.equal(h.title, "A long walk");
+  assert.equal(h.text, "Cold but bright.");
+  assert.equal(J.withHeadline({ ...old, title: "" }).title, "", "an entry with its own title is left alone");
+  assert.equal(J.withHeadline({ text: "# Not imported" }).title, undefined, "only imported entries are split");
+  assert.equal(J.withHeadline({ importedFrom: "u2", text: "No heading here" }).title, undefined);
+  assert.equal(J.withHeadline({ importedFrom: "u3", text: "## Only a title ##" }).text, "");
+
+  const body = I.fromOldEntry({ uuid: "X1", creationDate: "2025-03-01T15:00:00Z", timeZone: "America/New_York", text: "# Snow day\n\nWe built a fort." });
+  assert.equal(body.title, "Snow day");
+  assert.equal(body.text, "We built a fort.");
+  assert.equal(I.fromOldEntry({ uuid: "X2", creationDate: "2025-03-01T15:00:00Z", text: "Plain words" }).title, "");
+
+  const e = { id: "a", date: "2025-03-01", created: 1, title: "Snow day", text: "We built a fort.", photos: [] };
+  assert.equal(J.search([e], "snow").length, 1);
+  assert.equal(X.exportJson([e]).entries[0].title, "Snow day");
+  assert.match(X.bookHtml("2025", [e]), /<h4 class="b-headline">Snow day<\/h4>/);
+});

@@ -51,7 +51,7 @@ export function exportJson(entries, at = new Date()) {
     about: "The Journal from Alfred's Study. Photos are in photos/, named as listed under each entry.",
     entries: [...entries].sort(byTime).map((e) => ({
       date: e.date, created: e.created ? new Date(e.created).toISOString() : null,
-      text: e.text || "", tags: e.tags || [], place: e.place || "", weather: e.weather || null,
+      title: e.title || "", text: e.text || "", tags: e.tags || [], place: e.place || "", weather: e.weather || null,
       day: e.day || null, prompt: e.prompt || "", oneLine: !!e.oneLine,
       photos: (e.photos || []).map((p) => `photos/${p.id}.jpg`),
     })),
@@ -79,7 +79,7 @@ export function bookHtml(year, entries, photoSrc = () => "") {
     lastMonth = m;
     return `<section class="b-day">${head}<h3>${esc(longDay(d))}</h3>${mine.map((e) => {
       const meta = [e.place, e.weather ? `${e.weather.temp}°F${e.weather.sky ? ", " + e.weather.sky : ""}` : ""].filter(Boolean).join(" · ");
-      return `<article class="b-entry">${meta ? `<p class="b-meta">${esc(meta)}</p>` : ""}${e.prompt ? `<p class="b-prompt">${esc(e.prompt)}</p>` : ""}${paras(e.text)}
+      return `<article class="b-entry">${e.title ? `<h4 class="b-headline">${esc(e.title)}</h4>` : ""}${meta ? `<p class="b-meta">${esc(meta)}</p>` : ""}${e.prompt ? `<p class="b-prompt">${esc(e.prompt)}</p>` : ""}${paras(e.text)}
         ${(e.photos || []).map((p) => `<figure><img src="${esc(photoSrc(p.id))}" alt=""></figure>`).join("")}</article>`;
     }).join("")}</section>`;
   }).join("");

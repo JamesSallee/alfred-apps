@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-10 · PR #140 · Journal: headlines
+- For Alfred: a shared Journal entry (`journal` `shared/<id>`) may now carry a `title`, its headline. Use it as the entry's name when you mention it; nothing else changes.
+- Data: `journal` entries gain `title` inside the ciphertext; `shared/<id>` gains optional `title` (DATA.md).
+
 ## 2026-12-09 · PR #136 · FIT files from the Strava archive
 - For Alfred: nothing new to do. Strava sessions recorded on a Garmin or bike computer now carry routes and heart
   rate too (`strava/*` activities may have `hrHist`), so a few more old sessions appear in Repeats.
