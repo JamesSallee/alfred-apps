@@ -53,8 +53,41 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Data: none. If `doorFigures` has no other caller once the doors stop using it, remove it and its tests.
 - For Alfred: nothing to read or write. The Study's doors no longer show figures, so don't point James at a door
   for a number; the note and "This week" have them.
-- Open questions: none. Reference screens and the palette/font mock-up were shared with James in his project;
-  build from the values above and check phone (390 px), tablet (1280×800) and dark mode.
+- Open questions: none. The palette and font mock-up is in `briefs/study-polish/palette-and-fonts.png`; build
+  from the values above and check phone (390 px), tablet (1280×800) and dark mode.
+
+### Room colours and banners
+- Status: approved (10 Dec 2026, by James)
+- Why: ten of the eleven rooms share one green and one header, so they blur together. James wants each room to
+  have its own flourish: a colour and a banner with a drawing, rather than a coloured title. Build after (or with)
+  "Polish the Study's front page", since it assumes the warm paper and Literata headings.
+- What:
+  1. **A colour for each room**, as a token (`--room`, plus a soft and a night version) set per room. Starting
+     values from the sketch: Ledger plum `#6b3a5e`, Focus midnight `#2a3558`, Larder terracotta `#a4472f`, Desk ink
+     blue `#2b4c8c`, Training teal `#1d6a6a`, Errand Book slate `#3d5361`, Booth on-air orange `#b0521a`, Reading
+     Room oxblood `#7d2a2a` (its existing colour), Clubhouse lavender `#6a5a9a`, Garage olive `#4f5a2e`, Wardrobe
+     tweed brown `#6b4a32`. Tune them as a set so none two look alike, and check cream text on each passes AA.
+     Brass stays the shared "today" colour. Buttons, tabs and the rest of the page keep the shared green.
+  2. **A banner at the top of every tab** of each room: the back link, the date and the title in cream on the
+     room's colour, with the room's drawing on the right. Keep each tab's current title text (the Larder's
+     "Groceries", the Wardrobe's "What shall I wear?"). Once you scroll, it shrinks to a slim bar with the title.
+     Slightly dimmed at night. It replaces the current header, so the page grows no taller on a phone.
+  3. **A drawing for each room**: Ledger an open book and pen with coins; Focus a desk clock and candle; Larder jars
+     and a loaf on a shelf; Desk a ruled sheet with quill and inkwell; Training a kettlebell and barbell; Errand Book
+     a checklist and pencil; Booth a microphone and an ON AIR lamp; Reading Room stacked books and a lamp; Clubhouse
+     a ball, a bone and a paw; Garage a pegboard of tools; Wardrobe jackets on a rail. Rough SVG sketches are in
+     `briefs/study-polish/banner-sketches.cjs` (pictured in `room-banners.png`; `render-sketches.cjs` redraws the
+     picture). Redraw them all to one standard: same stroke, one brass accent each, cream on the room colour.
+     The Wardrobe and Reading Room sketches are the weakest. Drawings go in a `js/fx-*.js` file (WHIMSY.md rule 5).
+  4. **The Study's doors take the colours**: each door's icon tile and a coloured left edge in its room's colour, so
+     the door matches the banner behind it. Maggie's Study does the same for her shared rooms.
+  5. **One switch under Touches** ("Room colours"), per WHIMSY.md rule 12. Off: today's look (the shared green
+     header, plain doors). Rooms with their own ground (Focus dark, Desk paper, Clubhouse) must look right both ways.
+     Add a row to WHIMSY.md's touch table.
+- Data: none.
+- For Alfred: nothing to read or write. He can describe a room by its colour if it helps James find it.
+- Open questions: none for James. Shared rooms (Larder, Clubhouse, Garage) show their colours to the household too;
+  that's fine (WHIMSY.md rule 11: nothing James-only in them).
 
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
