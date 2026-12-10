@@ -2,7 +2,7 @@
 // Maths in month-core.js. A finished month's row is written once it's over (and once more three days later, for
 // a late watch sync); the current month is worked out live and never stored. Reads training food/*, body/*,
 // weight/*, workouts/*, settings; writes only training month/*.
-import { esc, sameData } from "./ui.js";
+import { esc, keepRow } from "./ui.js";
 import { today, addDays } from "./dates.js";
 import { monthSummary, prevMonth, daysOf } from "./month-core.js";
 import { toLb } from "./body-core.js";
@@ -35,8 +35,7 @@ export function monthRoom({ store, $ }) {
       const s = monthSummary({ month: m, get, weights: ws, workouts: wo });
       if (!s) continue;
       const row = { ...s, at: new Date().toISOString(), final: t >= settled };
-      const { at: _a, ...a } = have || {}, { at: _b, ...b } = row;
-      if (!sameData(a, b)) store.set(`month/${m}`, row);
+      keepRow(store, `month/${m}`, row, ({ at: _a, ...v }) => v);
     }
   }
 
