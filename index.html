@@ -120,6 +120,13 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
 .cup.open .door{pointer-events:auto}
 .cup.open .cup-bottle{z-index:3}
 @media (prefers-reduced-motion: reduce){.door{transition:none}}
+/* Room colours (whimsy "room-colours"): each door's tile and a left edge in its room's colour, matching the banner
+   behind it (colours in css/base.css). The brass "Today" door keeps its brass outline. */
+html.w-room-colours .room{box-shadow:inset 4px 0 0 var(--room-band)}
+html.w-room-colours .room .mark{background:var(--room-band);color:var(--on-room)}
+html.w-room-colours .room:hover{border-color:var(--room-band)}
+html.w-room-colours .room.today{box-shadow:inset 4px 0 0 var(--room-band), inset 0 0 0 1px var(--brass)}
+html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on-room)}
 /* Tablets in landscape and desktops: two columns of doors so all ten fit on one screen. */
 @media (min-width:900px){.wrap{max-width:var(--w-work)}.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion: reduce){.room,.room .mark svg{transition:none}.room:hover{transform:none}.room:hover .mark svg,.room:active .mark svg,.room:focus-visible .mark svg{transform:none}}
@@ -236,7 +243,7 @@ document.getElementById("touches").addEventListener("click", openTouches);
 
 // ---------- The doors, one per room (js/registry.js) ----------
 document.getElementById("rooms").innerHTML = ROOMS.map((r) => `
-      <a class="room" id="r-${r.id}" href="${r.href}">
+      <a class="room" id="r-${r.id}" data-room="${r.id}" href="${r.href}">
         <span class="mark" aria-hidden="true" style="view-transition-name:mark-${r.store}">${iconSvg(r.id)}</span>
         <span class="txt"><span class="name">${r.name}</span><span class="desc">${r.desc}</span></span>
         <span class="go" aria-hidden="true">→</span>

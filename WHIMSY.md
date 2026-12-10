@@ -43,6 +43,7 @@ The guiding line: **somewhere you want to come back to, and that's easy to be in
 | `scene` | Study | The window, lamp, cup and month's sprig drawn for the hour (`js/fx-study-scene.js`) |
 | `surprise` | Study | One line a day from `js/whimsy-data.js`; a Dolphins game on the calendar wins |
 | `tank-front` | Study | Today's aquarium under the note; tap it for the Ledger |
+| `room-colours` | Every room, the Study's doors | Each room's header is a banner in its own colour with a line drawing and one brass accent (`js/fx-banner.js`, colours in `css/base.css`); a slim bar in the same colour keeps the title once you scroll. The Study's and Maggie's doors take the colour on their tile and left edge. Off: the shared green header and plain doors |
 | `doors` | Study → every room | Arriving from the Study, a small brass doorway opens on warm light and fades while a paper veil lifts (0.85 s). The full-screen doors were too jarring (4 Dec) |
 | `voice` | Every room | Alfred's lines in Literata italic |
 | `pen` | Ledger | The tick draws itself in ink |
