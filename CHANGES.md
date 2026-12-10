@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-10 · PR #143 · Room colours and banners
+- For Alfred: each room now has its own colour and a banner with a drawing (the Ledger plum, the Focus Room midnight, the Larder terracotta, the Desk ink blue, the Training Room teal, the Errand Book slate, the Booth burnt orange, the Reading Room oxblood, the Clubhouse lavender, the Garage olive, the Wardrobe tweed brown). Nothing to read or write; you may name a room by its colour if it helps James find it. "Room colours" is a new switch under Touches.
+- Data: none.
+
 ## 2026-12-10 · PR #142 · The Study polished
 - For Alfred: the Study's doors no longer show a figure each; every door ends in an arrow. Don't point James at a door for a number: today's note and the "This week" card carry them.
 - Data: none.

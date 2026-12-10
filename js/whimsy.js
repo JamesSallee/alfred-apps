@@ -20,6 +20,7 @@ export const TOUCHES = [
   ["scene", "The Study through the day", "Front page: the window, lamp and tea follow the clock", true],
   ["surprise", "A small surprise each day", "Front page: one new line each morning", true],
   ["tank-front", "The aquarium on the front page", "Front page: today's tank under the note", true],
+  ["room-colours", "Room colours", "Every room: its own colour, and a banner with a drawing", true],
   ["doors", "A doorway into each room", "Every room, when you arrive from the Study: a small brass door opens", true],
   ["voice", "Alfred's lines in italics", "Every room", true],
   ["pen", "Ticks drawn in ink", "Daily Ledger", true],
