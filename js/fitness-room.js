@@ -2,7 +2,7 @@
 // 12-week chart behind a tap, and the `fitness/<date>` rows Alfred reads when placing workouts. Maths in
 // fitness-core.js. Reads training workouts/*, body/*, settings, health-sync/last and the Ledger's weeks/* (light
 // weeks) and strava/* (an imported Strava archive); writes training fitness/*, settings.fitness and strava/*.
-import { esc, sameData } from "./ui.js";
+import { esc, keepRow } from "./ui.js";
 import { today, addDays, mondayOf, parse, ymd } from "./dates.js";
 import { openStore, supabase } from "./sync.js";
 import { KIND } from "./rooms.js";
@@ -13,6 +13,7 @@ const HISTORY = 370; // days of sessions (a yearly goal needs the whole year)
 const MAX_HR_DAYS = 180; // the highest heart rate is taken from the last six months
 const dlong = (d) => parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const dayOf = (iso) => ymd(new Date(iso));
+const noAt = ({ at: _a, ...v }) => v;
 
 export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
   const ledger = openStore("ledger");
@@ -55,8 +56,7 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
         sessions: (c.byDay[r.date] || []).map((s) => ({ id: s.id, load: s.load, ...(s.soft ? { soft: true } : {}) })),
         ...(c.week && r.date >= mondayOf(t) ? { week: { load: c.week.load, low: c.week.low, high: c.week.high, place: c.week.place } } : {}),
       };
-      const { at: _a, ...have } = store.get(`fitness/${r.date}`) || {};
-      if (!sameData(have, row)) store.set(`fitness/${r.date}`, { ...row, at: new Date().toISOString() });
+      keepRow(store, `fitness/${r.date}`, { ...row, at: new Date().toISOString() }, noAt);
     }
   }
 
