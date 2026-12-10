@@ -14,7 +14,31 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 const TABLE = "app_data";
 const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: in-memory only */ } };
+/** The last local save that failed (the browser's offline space is full), or null. Shown in the sync sheet. */
+let trouble = null;
+const write = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); if (trouble?.key === k) trouble = null; return true; }
+  catch { trouble = { key: k, at: new Date().toISOString() }; return false; } // full or blocked: in memory only
+};
+
+// ---------- Big rows live in IndexedDB ----------
+// localStorage holds about 5 MB for the whole Study, shared by every app. Rows that are large and rarely change (the
+// imported Strava history) are kept on the device in IndexedDB instead, which has far more room. They sync as usual.
+const BIG = { training: ["strava/"] };
+const IDB = "alfred-rows", IDB_STORE = "rows";
+const idbOk = () => typeof indexedDB !== "undefined";
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const d = req.result, t = d.transaction(IDB_STORE, mode), r = fn(t.objectStore(IDB_STORE));
+      t.oncomplete = () => { d.close(); resolve(r?.result); };
+      t.onerror = t.onabort = () => { d.close(); reject(t.error || new Error("IndexedDB")); };
+    };
+  });
+}
 
 // ---------- Sign-in (emailed link, or a password once one is set) ----------
 
@@ -80,6 +104,10 @@ class Store {
     const cache = read(this.cacheKey, { rows: {}, since: null });
     this.rows = cache.rows;          // key -> { value, deleted, updated_at }
     this.since = cache.since;        // latest server updated_at we've seen
+    this.big = idbOk() ? BIG[app] || [] : [];
+    this.bigKeys = cache.bigKeys || []; // big rows kept in IndexedDB, so a lost copy can be noticed and fetched again
+    this.bigSaved = new Map();       // key -> the row object last written to IndexedDB
+    this.bigReady = this.big.length ? this.#loadBig() : Promise.resolve();
     this.outbox = read(this.outboxKey, {}); // key -> { value, deleted, seq }
     this.seq = 0;
     this.listeners = new Set();
@@ -118,6 +146,28 @@ class Store {
     this.#save();
     this.#emit();
     this.#scheduleFlush();
+  }
+
+  #isBig(key) { return this.big.some((p) => key.startsWith(p)); }
+
+  async #loadBig() {
+    const pre = `${this.app}\n`;
+    try {
+      const [keys, vals] = await Promise.all([
+        idb("readonly", (st) => st.getAllKeys(IDBKeyRange.bound(pre, `${pre}\uffff`))),
+        idb("readonly", (st) => st.getAll(IDBKeyRange.bound(pre, `${pre}\uffff`))),
+      ]);
+      keys.forEach((k, i) => {
+        const key = k.slice(pre.length);
+        if (this.rows[key]) return; // something newer already arrived from the server
+        this.rows[key] = vals[i];
+        this.bigSaved.set(key, vals[i]);
+      });
+    } catch (e) { console.warn(`[sync:${this.app}] big rows`, e); }
+    // A big row this device had but can't find now: read everything from the server again.
+    this.bigLoaded = true;
+    if (this.bigKeys.some((k) => !this.rows[k])) { this.since = null; this.sync(); }
+    this.#emit();
   }
 
   // ----- sync -----
@@ -214,8 +264,21 @@ class Store {
 
   // ----- helpers -----
   #save() {
-    write(this.cacheKey, { rows: this.rows, since: this.since });
-    write(this.outboxKey, this.outbox);
+    write(this.outboxKey, this.outbox); // first: unsent changes matter most
+    if (!this.big.length) { write(this.cacheKey, { rows: this.rows, since: this.since }); return; }
+    const small = {}, bigKeys = new Set(this.bigLoaded ? [] : this.bigKeys), puts = [];
+    for (const [k, r] of Object.entries(this.rows)) {
+      if (!this.#isBig(k)) { small[k] = r; continue; }
+      bigKeys.add(k);
+      if (this.bigSaved.get(k) !== r) puts.push([k, r]);
+    }
+    this.bigKeys = [...bigKeys];
+    write(this.cacheKey, { rows: small, since: this.since, bigKeys: this.bigKeys });
+    if (puts.length) {
+      puts.forEach(([k, r]) => this.bigSaved.set(k, r));
+      idb("readwrite", (st) => { puts.forEach(([k, r]) => st.put(r, `${this.app}\n${k}`)); })
+        .catch((e) => { trouble = { key: "indexeddb", at: new Date().toISOString() }; puts.forEach(([k]) => this.bigSaved.delete(k)); console.warn(e); });
+    }
   }
   #emit() { this.listeners.forEach((fn) => fn(this)); }
   #setStatus(s) { this.status = s; this.statusListeners.forEach((fn) => fn(s)); }
@@ -223,6 +286,23 @@ class Store {
   /** Everything this app holds, for backups. */
   snapshot() { return Object.fromEntries(this.list().map(({ key, value }) => [key, value])); }
 }
+
+/** How much of this device's offline space the Study uses: { bytes, byApp: [{ app, bytes }], waiting, trouble }.
+ *  bytes counts localStorage (about 5 MB is the browser's limit); `waiting` is changes not yet sent. */
+export function storageReport() {
+  const byApp = {};
+  let bytes = 0, waiting = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i), v = localStorage.getItem(k) || "";
+    const b = (k.length + v.length) * 2; // the browser keeps text as UTF-16
+    bytes += b;
+    const m = /^alfred:([^:]+):(cache|outbox)$/.exec(k);
+    if (m) byApp[m[1]] = (byApp[m[1]] || 0) + b;
+    if (m?.[2] === "outbox") { try { waiting += Object.keys(JSON.parse(v)).length; } catch { /* unreadable */ } }
+  }
+  return { bytes, byApp: Object.entries(byApp).map(([app, b]) => ({ app, bytes: b })).sort((a, b) => b.bytes - a.bytes), waiting, trouble };
+}
+export const STORAGE_LIMIT = 5 * 1024 * 1024;
 
 export const STATUS_TEXT = {
   starting: "Opening…",

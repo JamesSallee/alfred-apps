@@ -1,6 +1,6 @@
 // Offline support: always fetch the latest pages when online, fall back to the cache when not.
 // Database traffic (supabase.co) is never cached; the sync layer handles offline edits.
-const CACHE = "alfred-v119";
+const CACHE = "alfred-v120";
 // The Reading Room keeps offline copies in its own caches (js/reading-offline.js), and the Journal keeps its sealed
 // photos in "alfred-journal-photos" (js/journal.js); a new version mustn't wipe them.
 const PICS = "alfred-reading-pics";

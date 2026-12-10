@@ -1,9 +1,9 @@
 // Shared chrome for every app: a small sync-status pill, plus a sheet for
 // signing in with an emailed link, backups and signing out.
 
-import { openStore, STATUS_TEXT, currentUser, sendCode, signInWithPassword, setPassword, signOut, onAuthChange, exportBackup, importBackup } from "./sync.js";
+import { openStore, STATUS_TEXT, currentUser, sendCode, signInWithPassword, setPassword, signOut, onAuthChange, exportBackup, importBackup, storageReport, STORAGE_LIMIT } from "./sync.js";
 import { iconSvg } from "./icons.js";
-import { DATA_APPS } from "./registry.js";
+import { DATA_APPS, ROOMS } from "./registry.js";
 import { startWhimsy, arriveThroughDoors, openTouches } from "./whimsy.js";
 
 
@@ -29,6 +29,7 @@ const CSS = `
 .al-btn{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--al-line);background:transparent;color:inherit;cursor:pointer}
 .al-btn.primary{background:var(--al-ink);color:var(--al-bg);border-color:var(--al-ink)}
 .al-err{color:#b3261e}
+.al-store{font-size:13px;opacity:.75;margin:10px 0 0}
 .al-mark{display:inline-block;width:.95em;height:.95em;margin-right:.32em;vertical-align:-.08em;color:var(--green,currentColor)}
 .al-mark svg{display:block;width:100%;height:100%}
 .al-pill,.al-card{--al-bg:var(--paper,#fbf8f2);--al-ink:var(--ink,#22201c);--al-soft:var(--muted,#6b655b);--al-line:var(--line,#d9d2c5)}
@@ -106,6 +107,7 @@ export function mountShell(app) {
       card.innerHTML = `<h2>Signed in</h2><p>${escapeHtml(user.email || "")}. Everything saves automatically and syncs to your other devices.</p>
         <div class="al-row"><button class="al-btn" data-a="export">Export backup</button>
         <label class="al-btn">Restore backup<input type="file" accept="application/json" hidden data-a="import"></label></div>
+        ${storageHtml()}
         <div class="al-row"><button class="al-btn" data-a="password">Set or change password</button><button class="al-btn" data-a="touches">Touches</button></div>
         ${errHtml}<div class="al-row"><button class="al-btn" data-a="signout">Sign out</button><button class="al-btn primary" data-a="close">Done</button></div>`;
     } else if (step === "sent") {
@@ -115,6 +117,7 @@ export function mountShell(app) {
       card.innerHTML = `<h2>Sign in to sync</h2><p>Until you sign in, entries are kept on this device only.</p>
         <input type="email" autocomplete="email" placeholder="Email" data-f="email" value="${escapeHtml(email)}">
         <input type="password" autocomplete="current-password" placeholder="Password (leave blank for an emailed link)" data-f="pw">${errHtml}
+        ${storageHtml()}
         <div class="al-row"><button class="al-btn" data-a="close">Not now</button><button class="al-btn primary" data-a="send">Sign in</button></div>`;
     }
     card.querySelector("input")?.focus();
@@ -151,6 +154,21 @@ export function mountShell(app) {
     try { await importBackup(e.target.files[0]); flash = "Backup restored."; await renderSheet(null, ""); }
     catch { renderSheet(null, "That file isn't an Alfred backup."); }
   });
+}
+
+/** One line on this device's offline copy: how full, the biggest room, and anything not yet sent. */
+function storageHtml() {
+  let r;
+  try { r = storageReport(); } catch { return ""; }
+  const mb = (b) => (b / 1048576 < 0.1 ? "under 0.1" : (b / 1048576).toFixed(1));
+  const pct = Math.round((r.bytes / STORAGE_LIMIT) * 100);
+  const top = r.byApp[0];
+  const name = top ? (ROOMS.find((x) => x.store === top.app)?.short || top.app) : "";
+  const parts = [`Offline copy on this device: ${mb(r.bytes)} MB of about 5 MB (${pct}%)${top ? `, the most in ${escapeHtml(name)} (${mb(top.bytes)} MB)` : ""}.`];
+  parts.push(r.waiting ? `${r.waiting} change${r.waiting === 1 ? "" : "s"} waiting to send.` : "Nothing waiting to send.");
+  const warn = r.trouble ? `<p class="al-store">The last save on this device didn't fit (${escapeHtml(new Date(r.trouble.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}). Everything still syncs while you're online, but this device's offline copy may be behind.</p>`
+    : pct >= 80 ? `<p class="al-store">Getting full. Online, nothing is lost; offline, new changes may not be kept.</p>` : "";
+  return `<p class="al-store">${parts.join(" ")}</p>${warn}`;
 }
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
