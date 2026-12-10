@@ -5,9 +5,7 @@
 
 import { openStore, supabase } from "./sync.js";
 
-import { pad, ymd, parse, addDays, mondayOf, daysBetween } from "./dates.js";
-import { readingFigure } from "./reading.js";
-import { doorFigure as garageFigure } from "./garage.js";
+import { pad, ymd, parse, addDays, mondayOf } from "./dates.js";
 export { pad, ymd, addDays, mondayOf }; // the rooms import these from here
 
 // ---------- Training ----------
@@ -288,61 +286,3 @@ export function nextRepeat(x, doneDay = ymd(new Date())) {
 }
 /** Open tasks that are live today (not done, not snoozed). */
 export const openTasks = (todo, t = ymd(new Date())) => todoTasks(todo).filter((x) => x.status !== "done" && !(x.snoozeUntil > t));
-
-// ---------- The Study's doors: one live figure each ----------
-
-const shortDate = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
-/** { ledger, focus, larder, desk, training, wardrobe, todo, podcast } -> { v, c } (value, caption) or null. */
-export function doorFigures(stores) {
-  const t = ymd(new Date());
-  const out = {};
-  const { ledger, focus, larder, desk, training, wardrobe, todo, podcast, reading, garage } = stores;
-  if (ledger) {
-    const daily = activeHabits(ledger).filter((h) => h.kind !== "weekly");
-    const done = ledger.get(`days/${t}`)?.done || {};
-    out.ledger = daily.length ? { v: `${daily.filter((h) => done[h.id]).length}/${daily.length}`, c: "today" } : null;
-  }
-  if (focus) {
-    const t0 = parse(t).getTime();
-    const m = focus.list("log/").map((x) => x.value).filter((e) => e.k === "focus" && e.t >= t0).reduce((a, e) => a + (e.m || 0), 0);
-    out.focus = { v: m < 60 ? String(m) : fmtMins(m), c: m < 60 ? "min today" : "today" };
-  }
-  if (larder) {
-    const soon = larder.list("pantry/").filter((x) => x.value.useBy && daysBetween(t, x.value.useBy) <= 3).length;
-    const all = larder.list("pantry/").length;
-    out.larder = soon ? { v: String(soon), c: "to use soon" } : all ? { v: "Fresh", c: "nothing expiring" } : null;
-  }
-  if (desk) {
-    const p = nextPost(desk);
-    const d = p && daysBetween(t, p.publish);
-    out.desk = p ? { v: d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(p.publish), c: d > 1 ? `next post, in ${d} days` : "next post" } : null;
-  }
-  if (training) {
-    const from = mondayOf(t);
-    const n = new Set(workoutsOf(training).filter((w) => KIND(w.discipline) !== "other").map((w) => ymd(new Date(w.start)))
-      .filter((d) => d >= from && d <= t)).size; // days with a class, as the 7-a-week habit counts them
-    out.training = { v: `${n}/7`, c: "this week" };
-  }
-  if (wardrobe) {
-    const o = wardrobe.list("occasions/").map((x) => x.value).filter((x) => x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
-    const d = o && daysBetween(t, o.date);
-    out.wardrobe = o ? { v: d === 0 ? "Today" : d === 1 ? "Tomorrow" : `${d} days`, c: o.kind === "trip" ? "to the trip" : "to the occasion" } : null;
-  }
-  if (todo) {
-    const open = openTasks(todo, t);
-    const late = open.filter((x) => x.due && x.due < t).length;
-    const now = open.filter((x) => todoBucket(x, t) === "today").length;
-    out.todo = late ? { v: String(late), c: "overdue" } : now ? { v: String(now), c: "for today" } : open.length ? { v: String(open.length), c: "on the list" } : null;
-  }
-  if (podcast) {
-    const open = podcast.list("episodes/").map((x) => x.value).filter((e) => e.title && e.stage !== "out");
-    const next = open.filter((e) => e.publish).sort((a, b) => a.publish.localeCompare(b.publish))[0];
-    const d = next && daysBetween(t, next.publish);
-    out.podcast = next ? { v: d < 0 ? "Overdue" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(next.publish), c: "next episode" }
-      : open.length ? { v: String(open.length), c: "in progress" } : null;
-  }
-  if (reading) out.reading = readingFigure(reading);
-  if (garage) out.garage = garageFigure(garage, t);
-  return out;
-}

@@ -188,16 +188,6 @@ export function suggestDrawer(text, drawers = DRAWERS) {
   return null;
 }
 
-/** The figure on the Study's door. */
-export function readingFigure(store, now = Date.now()) {
-  const items = itemsOf(store);
-  if (!items.length) return null;
-  const shelf = items.filter((it) => placeOf(it, now) === "shelf");
-  if (shelf.length) return { v: String(shelf.length), c: "to read" };
-  const cab = items.filter((it) => placeOf(it, now) === "cabinet");
-  return cab.length ? { v: String(cab.length), c: "curiosities" } : null;
-}
-
 /** "1 hr 50 min" style totals. */
 export function fmtTotal(m) {
   if (!m) return "";

@@ -3,8 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
 
-const { shelfOf, findUrl, siteOf, placeOf, suggestDrawer, readingFigure, archiveUrl, fmtTotal, clearsIn, dueForClearing } = await import("../js/reading.js");
-const { doorFigures } = await import("../js/rooms.js");
+const { shelfOf, findUrl, siteOf, placeOf, suggestDrawer, archiveUrl, fmtTotal, clearsIn, dueForClearing } = await import("../js/reading.js");
 
 const NOW = Date.parse("2026-11-12T15:00:00Z");
 const ago = (d) => new Date(NOW - d * 864e5).toISOString();
@@ -42,16 +41,7 @@ test("a curiosity's drawer is guessed from its words, or left loose", () => {
   assert.equal(suggestDrawer("something"), null);
 });
 
-test("the Study door counts what's on the shelf, then the cabinet", () => {
-  const reading = fakeStore({
-    "items/a": { kind: "read", savedAt: new Date().toISOString(), minutes: 12 },
-    "items/b": { kind: "read", savedAt: new Date().toISOString(), readAt: new Date().toISOString() },
-    "items/c": { kind: "curio", savedAt: new Date().toISOString() },
-  });
-  assert.deepEqual(readingFigure(reading), { v: "1", c: "to read" });
-  assert.deepEqual(doorFigures({ reading }).reading, { v: "1", c: "to read" });
-  assert.deepEqual(readingFigure(fakeStore({ "items/c": { kind: "curio", savedAt: new Date().toISOString() } })), { v: "1", c: "curiosities" });
-  assert.equal(readingFigure(fakeStore({})), null);
+test("totals read in hours and minutes", () => {
   assert.equal(fmtTotal(110), "1 hr 50 min");
 });
 
@@ -175,7 +165,7 @@ test("Good sites: a site to visit stays put, never unread, never cleared, never 
   const store = fakeStore({ "items/s": site, "items/r": { kind: "read", savedAt: ago(40), readAt: ago(20) } });
   store.status = "saved";
   assert.deepEqual(dueForClearing(store, NOW).map((x) => x.id), ["r"]);
-  assert.equal(readingFigure(fakeStore({ "items/s": { ...site, savedAt: new Date().toISOString() } })).c, "curiosities", "never counted as to read");
+  assert.equal(placeOf({ ...site, savedAt: new Date().toISOString() }), "cabinet", "never counted as to read");
 });
 
 test("a link with no article to it is offered to Good sites, never moved", async () => {

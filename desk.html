@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Writing Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Layout: each piece lives in one place. Dated posts sit in "Coming up" (top left, the next one opened out),
@@ -47,7 +47,7 @@ html.w-desk-paper,html.w-desk-paper body{background:var(--desk-page)}
 html.w-desk-paper .card{background-color:var(--desk-sheet);
   background-image:linear-gradient(90deg,transparent 7px,var(--desk-margin) 7px 8px,transparent 8px),repeating-linear-gradient(transparent 0 27px,var(--desk-rule) 27px 28px);
   background-position:0 0,0 46px;background-repeat:repeat-y,repeat;border-color:color-mix(in srgb,var(--line) 70%,#c9b98f)}
-html.w-desk-paper .card h2{font-family:var(--display)}
+html.w-desk-paper .card h2{font-family:var(--display);font-weight:var(--display-w)}
 /* The wax seal: centred, pressed down, gone. */
 .seal-press{position:fixed;left:50%;top:42%;z-index:9000;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;
   animation:w-seal-out 1.6s ease forwards}
@@ -67,7 +67,7 @@ html.w-desk-paper .card h2{font-family:var(--display)}
 .nextpost{background:var(--brass-soft);border:1px solid var(--brass);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .nextpost .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .count{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
-.count .big{font-family:var(--display);font-size:40px;line-height:1;color:var(--brass-ink);font-variant-numeric:tabular-nums}
+.count .big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;line-height:1;color:var(--brass-ink);font-variant-numeric:tabular-nums}
 .count .sm{font-size:12px;color:var(--muted)}
 .nextpost h3{font-size:22px;line-height:1.15}
 .series{font-size:12px;color:var(--muted)}
@@ -172,11 +172,11 @@ body.in-journal #journal{display:flex}
 .j-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .j-bar .chip[aria-selected="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
 .j-lock{max-width:440px;width:100%;margin:6vh auto 0;box-sizing:border-box}
-.j-lock h2,.j-today h2,#journal h2{font-family:var(--display)}
+.j-lock h2,.j-today h2,#journal h2{font-family:var(--display);font-weight:var(--display-w)}
 .j-lock input:not([type=checkbox]),.j-oneline input,#jSearch,.j-menu select,.j-page .f input{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;font-size:15px;min-width:0}
 .j-lock p{margin:0}
 .j-err{color:var(--rust);font-size:13.5px;min-height:1.2em}
-.j-sugg{font-family:var(--display);font-size:15px;color:var(--brass-ink)}
+.j-sugg{font-family:var(--display);font-weight:var(--display-w);font-size:15px;color:var(--brass-ink)}
 .j-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.06em;text-align:center;background:var(--brass-soft);border:1px dashed var(--brass);border-radius:10px;padding:12px;word-break:break-all}
 .j-print{display:none}
 .j-oneline .row input{flex:1 1 200px}
@@ -240,7 +240,7 @@ body.in-journal #journal{display:flex}
   body.print-book #journal>*:not(.j-book){display:none!important}
   body.print-book,body.print-book html{background:#fff!important;padding:0!important}
   body.print-book .al-pill{display:none!important}
-  body.print-book #journal .j-book{display:block;font-family:"Young Serif",Georgia,serif;color:#111;font-size:11.5pt;line-height:1.55}
+  body.print-book #journal .j-book{display:block;font-family:"Literata",Georgia,serif;color:#111;font-size:11.5pt;line-height:1.55}
 }
 @page{size:6in 9in;margin:.75in .7in}
 .j-book .b-title{height:7in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}
@@ -398,7 +398,7 @@ function seal(caption) {
   const el = document.createElement("div");
   el.className = "seal-press" + (moves("seal") ? "" : " still");
   el.setAttribute("role", "status");
-  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8c8 0 10 6 17 8s14-1 18 6-1 12 2 19 10 9 9 17-8 9-9 17 4 13-2 19-14 2-19 6-6 12-16 12-10-8-17-10-14 3-18-5 2-12-1-19-11-9-11-17 8-10 9-17-4-13 2-19 13-1 18-5 9-11 18-11z" fill="#9b2f24"/><circle cx="60" cy="60" r="34" fill="none" stroke="#c4574a" stroke-width="3"/><circle cx="60" cy="60" r="27" fill="none" stroke="#7a2119" stroke-width="1.5"/><text x="60" y="72" text-anchor="middle" font-family="Young Serif, Georgia, serif" font-size="34" fill="#f3d6c9">A</text></svg><span>${esc(caption)}</span>`;
+  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8c8 0 10 6 17 8s14-1 18 6-1 12 2 19 10 9 9 17-8 9-9 17 4 13-2 19-14 2-19 6-6 12-16 12-10-8-17-10-14 3-18-5 2-12-1-19-11-9-11-17 8-10 9-17-4-13 2-19 13-1 18-5 9-11 18-11z" fill="#9b2f24"/><circle cx="60" cy="60" r="34" fill="none" stroke="#c4574a" stroke-width="3"/><circle cx="60" cy="60" r="27" fill="none" stroke="#7a2119" stroke-width="1.5"/><text x="60" y="72" text-anchor="middle" font-family="Literata, Georgia, serif" font-size="34" fill="#f3d6c9">A</text></svg><span>${esc(caption)}</span>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1600);
 }

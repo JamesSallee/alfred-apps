@@ -143,13 +143,6 @@ export function comingUp(store, t = ymd(new Date()), within = 60) {
 export const errands = (store, t = ymd(new Date())) => comingUp(store, t, 0).filter((s) => s.state === "due" || s.state === "soon")
   .map((s) => ({ car: s.car, job: s.job.id, title: `${car(s.car).name}: ${s.job.name.replace(/ \(.+\)$/, "")}`, when: whenText(s), state: s.state }));
 
-/** The Study's door figure: the next job across both cars. */
-export function doorFigure(store, t = ymd(new Date())) {
-  const next = comingUp(store, t, 3650)[0];
-  if (!next) return store.list("log/").length ? { v: "All well", c: "nothing due" } : null;
-  return { v: next.state === "due" ? "Due" : next.away < 1 ? "Today" : weeks(next.away).replace("~", ""), c: `${car(next.car).name} ${next.job.name.replace(/ \(.+\)$/, "").toLowerCase()}` };
-}
-
 /** MPG for each full fill-up against the previous full one: { entryId: mpg }. */
 export function mpg(log) {
   const out = {};

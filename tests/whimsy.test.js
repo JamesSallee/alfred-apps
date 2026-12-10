@@ -65,3 +65,11 @@ test("no element class collides with a switch class (html.w-<touch>)", async () 
     }
   }
 });
+
+test("on a dark page the Study scene keeps evening hours by day, and real night stays night", async () => {
+  const { sceneHour } = await import("../js/fx-study-scene.js");
+  assert.equal(sceneHour(10, false), 10, "a light page keeps the clock");
+  assert.ok(sceneHour(10, true) > 17, "mid-morning on a dark page is early evening");
+  assert.equal(sceneHour(21, true), 21, "night is night either way");
+  assert.equal(sceneHour(3, true), 3);
+});

@@ -38,11 +38,12 @@ function phaseAt(h) {
   return [3, 0, 0];
 }
 
-// The night palette, used whenever the page is dark (the console after the hard stop, or a dark device).
+// The night palette, used whenever the page is dark (the console after the hard stop, or a dark device). Dawn, day and
+// dusk are all evening skies here, so a dark page never holds a bright panel, whatever the hour.
 const DARK = `
-  --sky-dawn-top:#2a3f63; --sky-dawn-bot:#d98a5a; --sky-dawn-sun:#f2c27a;
-  --sky-day-top:#3f6f9f;  --sky-day-bot:#cfe6ee;  --sky-day-sun:#fdf6e3;
-  --sky-dusk-top:#3a3360; --sky-dusk-bot:#c4663f; --sky-dusk-sun:#e8934a;
+  --sky-dawn-top:#22304a; --sky-dawn-bot:#6a4a40; --sky-dawn-sun:#d9a35e;
+  --sky-day-top:#26385a;  --sky-day-bot:#76584a;  --sky-day-sun:#e2ae66;
+  --sky-dusk-top:#28274a; --sky-dusk-bot:#86492f; --sky-dusk-sun:#d98a4a;
   --sky-night-top:#101a2e; --sky-night-bot:#22324b; --sky-night-sun:#e8edf2;
   --sky-hill:#10261c; --sky-star:rgba(242,240,232,.9); --sky-ink:#e6ece7`;
 

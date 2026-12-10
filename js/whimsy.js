@@ -164,7 +164,7 @@ const SHEET_CSS = `
 .w-card{width:min(460px,100%);max-height:88vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:16px 16px 0 0;
   padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;font:15px/1.45 var(--body)}
 @media (min-width:600px){.w-sheet{align-items:center}.w-card{border-radius:16px}}
-.w-card h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.w-card h2{font-family:var(--display);font-weight:var(--display-w);font-size:22px;margin:0}
 .w-card>p{margin:0 0 8px;color:var(--muted);font-size:14px}
 .w-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
 .w-row b{font-weight:600;display:block}

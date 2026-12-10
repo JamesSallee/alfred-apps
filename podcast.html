@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Recording Booth</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Left: the episode on the desk (stage, checklist, music, credits) and the list of episodes.
@@ -87,7 +87,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .ro{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;counter-reset:ro}
 .ro li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);counter-increment:ro}
 .ro li:first-child{border-top:0}
-.ro li::before{content:counter(ro);font-family:var(--display);color:var(--muted);text-align:center}
+.ro li::before{content:counter(ro);font-family:var(--display);font-weight:var(--display-w);color:var(--muted);text-align:center}
 .ro .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
 .ro .k.song{color:var(--green)} .ro .k.bit{color:var(--rust)}
 .ro .acts{display:flex;gap:4px}
@@ -104,7 +104,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;font-family:var(--body);max-height:320px;overflow:auto}
 
 /* The licences, briefly */
-details summary{cursor:pointer;font-family:var(--display);font-size:19px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details summary{cursor:pointer;font-family:var(--display);font-weight:var(--display-w);font-size:19px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details summary::-webkit-details-marker{display:none}
 details summary::after{content:"+";font-family:var(--body);color:var(--muted);font-size:18px}
 details[open] summary::after{content:"–"}
