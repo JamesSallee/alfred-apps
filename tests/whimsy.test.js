@@ -73,3 +73,17 @@ test("on a dark page the Study scene keeps evening hours by day, and real night 
   assert.equal(sceneHour(21, true), 21, "night is night either way");
   assert.equal(sceneHour(3, true), 3);
 });
+
+test("every room has a banner drawing and a colour, and the colours are all different", async () => {
+  const { ART } = await import("../js/fx-banner.js");
+  const { ROOMS } = await import("../js/registry.js");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/base.css", import.meta.url), "utf8");
+  const colours = ROOMS.map((r) => {
+    assert.ok(ART[r.id], `${r.id} has no drawing in js/fx-banner.js`);
+    const m = css.match(new RegExp(`\\[data-room="${r.id}"\\]\\{--room:(#[0-9a-f]{6})\\}`));
+    assert.ok(m, `${r.id} has no --room in css/base.css`);
+    return m[1];
+  });
+  assert.equal(new Set(colours).size, colours.length);
+});

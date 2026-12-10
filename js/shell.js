@@ -5,6 +5,7 @@ import { openStore, STATUS_TEXT, currentUser, sendCode, signInWithPassword, setP
 import { iconSvg } from "./icons.js";
 import { DATA_APPS, ROOMS } from "./registry.js";
 import { startWhimsy, arriveThroughDoors, openTouches } from "./whimsy.js";
+import { mountBanner } from "./fx-banner.js";
 
 
 const CSS = `
@@ -55,6 +56,9 @@ export function mountShell(app) {
     mark.innerHTML = icon;
     h1.prepend(mark);
   }
+
+  // The room's colour, its banner and the slim bar (whimsy "room-colours"; shows only while that switch is on).
+  if (app) mountBanner(app, { icon });
 
   // Any element marked data-today shows the long date, the same way in every room.
   const longDate = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });

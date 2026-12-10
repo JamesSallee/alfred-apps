@@ -101,3 +101,41 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   @view-transition{navigation:none}
   .fx-pop,.fx-pop::after,.fx-ring .arc{animation:none}
 }
+
+/* ---------- Room colours (whimsy "room-colours") ----------
+   Each room has its own colour, set on <html data-room> by js/fx-banner.js and on each door in the Study. It colours
+   the room's banner, its slim bar and its door, nothing else: buttons, tabs and the rest of the page keep the shared
+   green, and brass stays the shared "today" colour. Cream text passes AA on every one (muted cream at 88% included). */
+[data-room="ledger"]{--room:#6b3a5e}
+[data-room="focus"]{--room:#2a3558}
+[data-room="larder"]{--room:#9c432c}
+[data-room="desk"]{--room:#2b4c8c}
+[data-room="training"]{--room:#1d6a6a}
+[data-room="todo"]{--room:#3d5361}
+[data-room="podcast"]{--room:#9a4414}
+[data-room="reading"]{--room:#7d2a2a}
+[data-room="clubhouse"]{--room:#62538f}
+[data-room="garage"]{--room:#4f5a2e}
+[data-room="wardrobe"]{--room:#6b4a32}
+[data-room]{--on-room:#fbf3e3; --on-room-soft:rgba(251,243,227,.88);
+  --room-soft:color-mix(in srgb, var(--room) 14%, var(--paper));
+  --room-night:color-mix(in srgb, var(--room) 80%, #000);
+  --room-band:var(--room)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) [data-room], :root:not([data-theme="light"])[data-room]{--room-band:var(--room-night)}}
+:root[data-theme="dark"] [data-room], :root[data-theme="dark"][data-room]{--room-band:var(--room-night)}
+
+/* The banner: the room's header in cream on its colour, the drawing on the right (js/fx-banner.js). */
+html.w-room-colours header.rb{position:relative;isolation:isolate;overflow:hidden;color:var(--on-room);
+  background:linear-gradient(160deg, var(--room-band) 30%, color-mix(in srgb, var(--room-band) 78%, #000));
+  border:0;border-radius:var(--r-card);padding:14px 16px 16px;padding-right:150px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+html.w-room-colours header.rb.rb-busy{padding-right:16px}
+@media (max-width:420px){html.w-room-colours header.rb{padding-right:104px}html.w-room-colours header.rb.rb-busy{padding-right:14px}
+  html.w-room-colours header.rb h1{font-size:26px}}
+html.w-room-colours header.rb > *{position:relative;z-index:1}
+html.w-room-colours header.rb *:not(.btn):not(button):not(input):not(select):not(option):not(svg *){color:inherit}
+html.w-room-colours header.rb :is(.eyebrow,.muted,.sub,.greet,.lbl,.back,p,.voice){color:var(--on-room-soft)}
+html.w-room-colours header.rb h1{color:var(--on-room);text-wrap:pretty}
+html.w-room-colours header.rb .al-mark{color:var(--on-room)}
+html.w-room-colours header.rb :is(.btn,button){background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:var(--on-room)}
+html.w-room-colours header.rb :is(.btn,button):hover{background:rgba(255,255,255,.22)}
+html.w-room-colours header.rb a:focus-visible,html.w-room-colours header.rb :is(.btn,button):focus-visible{outline-color:var(--on-room)}
