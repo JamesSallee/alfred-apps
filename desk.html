@@ -184,6 +184,11 @@ body.in-journal #journal{display:flex}
 .j-entry{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;cursor:pointer}
 .j-meta{font-size:12px;color:var(--muted)}
 .j-first{font-family:var(--display);font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.j-entry .j-headline{font-family:var(--display);font-weight:600;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
+.j-read h2.j-headline{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.25;margin:.15em 0 .1em;overflow-wrap:anywhere}
+.j-title-in{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-family:var(--display);font-weight:600;font-size:21px;padding:6px 8px 6px 22px}
+.j-title-in::placeholder{font-weight:400;font-style:italic;color:var(--muted)}
+.j-title-in:focus{outline:none;border-bottom-color:var(--brass)}
 .j-year{display:flex;flex-direction:column;gap:6px}
 .j-note{margin:0}
 .j-menu h3{font-size:16px}
@@ -245,6 +250,7 @@ body.in-journal #journal{display:flex}
 .j-book .b-month{font-size:22pt;font-weight:400;margin:0 0 .6em;border-bottom:1px solid #999;padding-bottom:.2em}
 .j-book h3{font-size:13pt;font-weight:400;font-style:italic;margin:0 0 .5em}
 .j-book .b-meta{font-size:9pt;color:#555;margin:0 0 .4em}
+.j-book .b-headline{font-size:14pt;font-weight:600;margin:0 0 .25em}
 .j-book .b-prompt{font-style:italic;color:#444}
 .j-book .b-entry+.b-entry{margin-top:1.2em;padding-top:.8em;border-top:1px solid #ccc}
 .j-book figure{margin:.8em 0;break-inside:avoid}

@@ -147,10 +147,20 @@ export function search(entries, q) {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return entries.filter((e) => {
-    const hay = fold([e.text, e.place, ...(e.tags || [])].join(" "));
+    const hay = fold([e.title, e.text, e.place, ...(e.tags || [])].join(" "));
     return words.every((w) => hay.includes(w));
   }).sort(byNewest);
 }
+
+/** An entry brought in from the old journal kept its headline as a first line "# Like this". Give it back as
+ *  `title` and take it off the words. Entries that already have a `title` (even "") are left alone. */
+export function withHeadline(e) {
+  if (!e || e.title != null || !e.importedFrom) return e;
+  const m = /^#{1,6}[ \t]+(.+?)[ \t#]*(?:\n+|$)/.exec(String(e.text || ""));
+  if (!m) return e;
+  return { ...e, title: m[1].trim().slice(0, HEADLINE_MAX), text: String(e.text).slice(m[0].length).trim() };
+}
+export const HEADLINE_MAX = 140;
 
 /** Places used before, most recent first, without repeats (case ignored). */
 export function recentPlaces(entries, n = 6) {

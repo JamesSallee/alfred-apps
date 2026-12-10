@@ -268,9 +268,9 @@ read of the Desk never touch it. Private, not in `SHARED_APPS`; in `DATA_APPS`, 
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `entries/<id>` | `{ date, updated, v, iv, ct, epk? }` | One entry (several a day allowed; a one-line day is an entry too). `ct` is AES-GCM ciphertext (base64) of `{ text, tags, place, prompt, weather: { temp, sky }, day: { events: [{ time, title }], ticks }, photos: [{ id, w, h }], oneLine, shared, sharedAt, created, importedFrom? }`, bound to the id and date. Only `date` and `updated` are readable. An entry written while the journal was locked also carries `epk` (its one-off public key) until the next unlock re-seals it under the journal key. |
+| `entries/<id>` | `{ date, updated, v, iv, ct, epk? }` | One entry (several a day allowed; a one-line day is an entry too). `ct` is AES-GCM ciphertext (base64) of `{ title, text, tags, place, prompt, weather: { temp, sky }, day: { events: [{ time, title }], ticks }, photos: [{ id, w, h }], oneLine, shared, sharedAt, created, importedFrom? }`, bound to the id and date. Only `date` and `updated` are readable. An entry written while the journal was locked also carries `epk` (its one-off public key) until the next unlock re-seals it under the journal key. |
 | `keys` | `{ v, kdf, wrapped: { salt, iterations, iv, ct }, recovery: { salt, iterations, iv, ct }, drop: { pub, iv, ct } }` | The journal key, wrapped twice: by the passphrase and by the recovery code. No passphrase, no hash of it. `drop` lets James write without the passphrase: `pub` is a readable P-256 public key, `iv`/`ct` its private half sealed under the journal key. A locked entry's AES key comes from ECDH between a one-off key pair and `pub` (then HKDF), so only an unlocked journal can open it. A new code replaces `recovery`; a new passphrase replaces `wrapped`. |
-| `shared/<id>` | `{ date, text, sharedAt }` | A readable copy of an entry James chose to share (off by default). Kept in step while he edits it; unsharing or deleting the entry deletes it. Never photos. |
+| `shared/<id>` | `{ date, title?, text, sharedAt }` | A readable copy of an entry James chose to share (off by default). Kept in step while he edits it; unsharing or deleting the entry deletes it. Never photos. |
 | `ticked/<date>` | `{ day, at }` | Marks that an entry ticked the Ledger's `journal` habit for that day, so an untick sticks. |
 | `settings` | `{ lockMinutes, bookOffered }` | Minutes untouched before it locks (default 5); the year the December "Print this year" card was last offered and taken up or put aside. Nothing personal. |
 
@@ -278,7 +278,7 @@ Photos (listed inside an entry's ciphertext) live in the private Storage bucket 
 `<owner id>/<photo id>-f` (about 1600 px) and `-t` (400 px), each the IV plus AES-GCM ciphertext, sealed in the
 browser after the picture is redrawn (which drops its location and camera details). Each device keeps the sealed
 files in Cache Storage (`alfred-journal-photos`) and queues uploads while offline. The Notion backup doesn't copy
-them, so the bucket and James's own export are their only homes. `importedFrom` is the old journal app's entry id,
+them, so the bucket and James's own export are their only homes. `title` is the entry's optional headline ("" for none); an imported entry whose words began "# Headline" shows that line as its headline, and it is saved that way the next time the entry is edited. `importedFrom` is the old journal app's entry id,
 kept so the import never brings the same entry in twice; the import runs on James's device from the app's JSON
 export (text, dates, tags, places, weather and photos; no video or audio).
 
