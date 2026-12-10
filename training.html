@@ -49,7 +49,10 @@ header .t{display:flex;flex-direction:column;gap:4px}
 
 /* Week */
 .week{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.goal{display:flex;flex-direction:column;gap:6px}
+/* Each goal spans two rows of the week grid (subgrid), so a label that wraps ("Yoga or stretch") lifts the rings beside it
+   too and all three rings sit on one line. */
+.goal{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:6px}
+.goal .label{align-self:end}
 .goal .n{font-family:var(--display);font-weight:var(--display-w);font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .goal .n small{font-family:var(--body);font-size:13px;color:var(--muted)}
 .ringrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
