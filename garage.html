@@ -10,7 +10,7 @@
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Garage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Garage: both cars, shared with Maggie. The two cars up top, one Log button, what's coming up across both,
@@ -50,7 +50,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .cars{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .car{padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:var(--r-card);cursor:pointer}
 .car .name{display:flex;align-items:center;gap:8px;font-weight:700}
-.odo{font-family:var(--display);font-size:24px;line-height:1.1;display:flex;align-items:baseline;gap:5px}
+.odo{font-family:var(--display);font-weight:var(--display-w);font-size:24px;line-height:1.1;display:flex;align-items:baseline;gap:5px}
 .odo small{font-family:var(--body);font-size:12px;color:var(--muted)}
 .next{font-size:13px;border-top:1px solid var(--rule);padding-top:6px;color:var(--muted)}
 .next b{display:block;font-size:14px;color:var(--ink);font-weight:600}
@@ -89,7 +89,7 @@ html.w-stamps .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(1
 html.w-stamps .book .entry{border:2px solid var(--ink-stamp);outline:1px solid var(--ink-stamp);outline-offset:2px;border-radius:6px;padding:8px 10px;color:var(--ink-stamp);
   transform:rotate(var(--tilt,0deg));display:flex;flex-direction:column;gap:2px;margin:4px;background:transparent}
 html.w-stamps .book .entry .yr{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-html.w-stamps .book .entry b{font-family:var(--display);font-weight:400;font-size:17px;line-height:1.1}
+html.w-stamps .book .entry b{font-family:var(--display);font-weight:var(--display-w);font-size:17px;line-height:1.1}
 html.w-stamps .book .entry .jobs{font-size:12.5px;line-height:1.3;color:inherit}
 html.w-stamps .book .entry.mile{border-color:var(--brass);outline-color:var(--brass);color:var(--brass-ink);border-radius:50%;aspect-ratio:1;align-items:center;justify-content:center;text-align:center;max-width:150px}
 html.w-stamps .book .entry.fresh{animation:stamp .35s ease-out both}
@@ -104,11 +104,11 @@ details.rc p{margin-top:6px}
 a.btn{color:var(--ink);text-decoration:none}
 
 /* One car */
-.big{font-family:var(--display);font-size:40px;line-height:1.1}
+.big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;line-height:1.1}
 .rows .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .kr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kr div{background:var(--bg);border-radius:10px;padding:10px 12px}
-.kr b{font-family:var(--display);font-weight:400;font-size:22px;display:block}
+.kr b{font-family:var(--display);font-weight:var(--display-w);font-size:22px;display:block}
 .meter{height:10px;border-radius:99px;background:var(--rule);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--brass)}
 
@@ -149,7 +149,7 @@ details.rd .body,.guide{font-size:14px}
 .guide ul.plain{margin:0;padding-left:18px}
 .hit .snip{font-size:13px;color:var(--muted);display:block;margin-top:2px}
 mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
-.pg{font-family:var(--display);font-size:18px;min-width:44px;text-align:center;flex:none}
+.pg{font-family:var(--display);font-weight:var(--display-w);font-size:18px;min-width:44px;text-align:center;flex:none}
 progress{width:100%;accent-color:var(--green)}
 dialog#pageDlg{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;margin:0}
 dialog#pageDlg[open]{display:flex;flex-direction:column}

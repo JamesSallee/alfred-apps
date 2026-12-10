@@ -1,18 +1,21 @@
-/* Alfred's lines in serif italics (whimsy "voice"): Literata italic, the one face the rooms share for his voice. */
-@import url("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@1,7..72,400&display=swap");
+/* Literata: upright for headings (--display), italic for Alfred's lines (whimsy "voice"). With Figtree for body text,
+   the Study uses two families. Offline, both fall back to Georgia. */
+@import url("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400&display=swap");
 /* Alfred's shared stylesheet: the palette, the type and the few rules every room uses.
    Each page loads this first, then its own <style> for its layout and anything it does differently.
    Change a colour here and every room follows. A page that needs its own token sets it in its own
    :root block (same three selectors as below), which wins because it comes later. */
 
-/* ---------- Palette: paper, green and brass ---------- */
+/* ---------- Palette: warm paper, green and brass ---------- */
 :root{
-  --bg:#eef1ec; --paper:#f8faf6; --ink:#1d2b24; --muted:#5d6b63; --line:#d3dbd4; --rule:#e3e9e4;
-  --green:#1f4d3a; --green-soft:#dce8e0; --on-green:#f4f7f2; --green-ink:#f4f7f2;
+  --bg:#f3eee4; --paper:#fbf8f1; --ink:#262420; --muted:#665e52; --line:#e0d6c4; --rule:#ebe3d4;
+  --green:#1f4d3a; --green-soft:#e2e8dc; --on-green:#f4f7f2; --green-ink:#f4f7f2;
   --brass:#a87a1f; --brass-soft:#f3e7c8; --brass-ink:#7a5810; --on-brass:#fffaf0;
   --rust:#a4472f; --rust-soft:#f6e1d9; --danger:#9b3b2e; --danger-soft:#f4dfdb;
   --done:#1f4d3a; --done-ink:#f4f7f2;
-  --display:"Young Serif", Georgia, "Times New Roman", serif;
+  --display:"Literata", Georgia, "Times New Roman", serif;
+  /* Headings and figures in Literata at 600; h1 a touch heavier. */
+  --display-w:600;
   --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Type scale: labels never go below --t-xs. */
   --t-xs:12px; --t-sm:14px; --t-md:16px; --t-lg:19px; --t-xl:26px; --t-2xl:34px;
@@ -24,14 +27,14 @@
 /* A finger on a tablet in a stand needs a bigger target than a mouse. */
 @media (pointer: coarse){:root{--tap:44px}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#111a16; --paper:#18241f; --ink:#e6ece7; --muted:#9aa9a0; --line:#2b3a33; --rule:#22302a;
-  --green:#7fbf9d; --green-soft:#21352c; --on-green:#10201a; --green-ink:#10201a;
+  --bg:#17140f; --paper:#211d17; --ink:#ece6da; --muted:#a69c8c; --line:#352e24; --rule:#2a251d;
+  --green:#7fbf9d; --green-soft:#253128; --on-green:#10201a; --green-ink:#10201a;
   --brass:#d9ad55; --brass-soft:#3a3020; --brass-ink:#e6c27a; --on-brass:#2a2110;
   --rust:#e58f75; --rust-soft:#3d2620; --danger:#e08a7b; --danger-soft:#3a2420;
   --done:#2f6b51; --done-ink:#f4f7f2; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111a16; --paper:#18241f; --ink:#e6ece7; --muted:#9aa9a0; --line:#2b3a33; --rule:#22302a;
-  --green:#7fbf9d; --green-soft:#21352c; --on-green:#10201a; --green-ink:#10201a;
+  --bg:#17140f; --paper:#211d17; --ink:#ece6da; --muted:#a69c8c; --line:#352e24; --rule:#2a251d;
+  --green:#7fbf9d; --green-soft:#253128; --on-green:#10201a; --green-ink:#10201a;
   --brass:#d9ad55; --brass-soft:#3a3020; --brass-ink:#e6c27a; --on-brass:#2a2110;
   --rust:#e58f75; --rust-soft:#3d2620; --danger:#e08a7b; --danger-soft:#3a2420;
   --done:#2f6b51; --done-ink:#f4f7f2; color-scheme:dark}
@@ -46,8 +49,8 @@ html,body{background:var(--bg)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
 /* ---------- Type and controls ---------- */
-h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
-h1{font-size:30px;line-height:1.1}
+h1,h2,h3{font-family:var(--display);font-weight:var(--display-w);margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1;font-weight:650;letter-spacing:-.005em}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 .eyebrow,.label{font-size:var(--t-xs);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}

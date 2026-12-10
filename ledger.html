@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>Alfred's Daily Ledger</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Layout: one narrow column, like a pocket ledger. Balance up top, the day's list, then store and habits behind tabs. */
@@ -25,7 +25,7 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .top .sub{color:var(--muted);font-size:13px}
 .back{display:inline-block;font-size:14px;font-weight:600;color:var(--green);text-decoration:none;margin-bottom:4px}
 .purse{text-align:right}
-.purse .amt{font-family:var(--display);font-size:34px;line-height:1;color:var(--brass-ink)}
+.purse .amt{font-family:var(--display);font-weight:var(--display-w);font-size:34px;line-height:1;color:var(--brass-ink)}
 .purse .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 
 nav.tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -68,12 +68,12 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .habit.on .info{color:var(--done-ink);opacity:.8}
 .habit.on .pv{color:var(--done-ink)}
 .habit .right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
-.habit .sk{font-family:var(--display);font-size:20px;line-height:1;color:var(--green)}
+.habit .sk{font-family:var(--display);font-weight:var(--display-w);font-size:20px;line-height:1;color:var(--green)}
 .habit .sk small{font-family:var(--body);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:3px}
 .habit.on .sk,.habit.on .sk small{color:var(--done-ink)}
 .streaks{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:14px;align-items:baseline}
 .streaks .h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.streaks .c{font-family:var(--display);font-size:17px;color:var(--green);text-align:right}
+.streaks .c{font-family:var(--display);font-weight:var(--display-w);font-size:17px;color:var(--green);text-align:right}
 .streaks .b{color:var(--muted);text-align:right}
 .variants{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 4px 54px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
@@ -87,7 +87,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .bar i{display:block;height:100%;background:var(--green)}
 .mix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mix div{display:flex;flex-direction:column;gap:4px;font-size:13px}
-.mix b{font-family:var(--display);font-weight:400;font-size:18px}
+.mix b{font-family:var(--display);font-weight:var(--display-w);font-size:18px}
 /* Phone time, recent weeks: a short column per week, the target as a brass rule across it. */
 .phtrend{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
 .phtrend div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
@@ -95,7 +95,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .phtrend .col i{position:absolute;left:0;right:0;bottom:0;background:var(--green)}
 .phtrend .over .col i{background:var(--brass)}
 .phtrend .col s{position:absolute;left:-2px;right:-2px;height:2px;background:var(--brass-ink);text-decoration:none}
-.phtrend b{font-family:var(--display);font-weight:400;font-size:15px}
+.phtrend b{font-family:var(--display);font-weight:var(--display-w);font-size:15px}
 .phtrend .none b{color:var(--muted)}
 .phtrend .on .small{color:var(--ink);font-weight:600}
 .small{font-size:12.5px;color:var(--muted)}
@@ -105,7 +105,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .item .name{font-weight:600}
 .item a.name{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .item a.name:hover{text-decoration-color:currentColor}
-.item .cost{font-family:var(--display);color:var(--brass-ink);font-size:18px;white-space:nowrap}
+.item .cost{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink);font-size:18px;white-space:nowrap}
 .btn{border:1px solid var(--green);background:var(--green);color:var(--paper);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px}
 .btn.ghost{background:transparent;color:var(--green)}
 .btn.warn{border-color:var(--danger);background:transparent;color:var(--danger)}
@@ -127,7 +127,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .toast div{max-width:520px;background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 16px;font-size:14px;box-shadow:0 6px 24px rgb(0 0 0 / .18);
   opacity:0;transform:translateY(8px);transition:opacity .25s, transform .25s}
 .toast.show div{opacity:1;transform:none}
-.toast .who{font-family:var(--display);color:var(--brass-ink);margin-right:6px}
+.toast .who{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink);margin-right:6px}
 .status{font-size:13px;color:var(--muted);text-align:center}
 .tmain,.tside{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* Tablets in landscape and desktops: today's habits on the left, the week and streaks beside them. */
@@ -142,7 +142,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .mara .chip.quiet{border-style:dashed}
 .mara .chips.scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .mara .scale .chip{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:6px 2px;border-radius:12px}
-.mara .scale .chip b{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.1}
+.mara .scale .chip b{font-family:var(--display);font-weight:var(--display-w);font-size:18px;line-height:1.1}
 .mara .scale .chip span{font-size:11.5px;font-weight:500;color:var(--muted)}
 .mara .scale .chip.hi b{color:var(--danger)}
 .mara .fields{display:grid;grid-template-columns:110px 1fr;gap:8px}
@@ -151,7 +151,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:2px}
 .sec h3{font-size:16px}
 .calrow{display:flex;flex-direction:column;gap:6px}
-.habit .time{font-family:var(--display);font-size:14px;color:var(--muted);width:46px;flex:none;text-align:right}
+.habit .time{font-family:var(--display);font-weight:var(--display-w);font-size:14px;color:var(--muted);width:46px;flex:none;text-align:right}
 .habit.on .time{color:var(--done-ink);opacity:.8}
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:999px;margin-right:4px;vertical-align:1px}
 .tag.alf{background:var(--green-soft);color:var(--green)}
@@ -162,10 +162,10 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .outcome .chip.skip[aria-pressed="true"]{background:var(--rust);border-color:var(--rust);color:var(--paper)}
 .calnote{font-size:12.5px;color:var(--muted);padding-left:58px}
 .desknote{margin-left:58px;font-size:13.5px;background:var(--brass-soft);border:1px solid var(--brass);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.desknote b{font-family:var(--display);font-weight:400;color:var(--brass-ink)}
+.desknote b{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink)}
 .notask{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px;padding:0 0 0 58px;align-self:flex-start;min-height:0}
 .suggest{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px dashed var(--green);border-radius:14px;padding:12px 14px;font-size:14px}
-.suggest .who{font-family:var(--display);color:var(--green)}
+.suggest .who{font-family:var(--display);font-weight:var(--display-w);color:var(--green)}
 .suggest .acts{display:flex;gap:6px;flex:none;margin-left:auto}
 .yday{display:flex;flex-direction:column;gap:8px}
 .yday .yrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
@@ -694,7 +694,7 @@ function toggleRest(){ const body = dayDoc(S.sel); body.rest = !body.rest; saveD
 function renderStore(R){
   const Wl = R.wallet, cfg = R.cfg, t = today(), rec = S.days[t]||{};
   const bank = S.settings.bank, bankAge = bank && bank.at ? Math.floor((Date.now()-Date.parse(bank.at))/864e5) : null;
-  let html = `<div class="panel"><div class="kv"><span>Yours to spend</span><span class="num" style="font-family:var(--display);font-size:22px;color:var(--brass-ink)">${fmtUsd(Wl.available)}</span></div>
+  let html = `<div class="panel"><div class="kv"><span>Yours to spend</span><span class="num" style="font-family:var(--display);font-weight:var(--display-w);font-size:22px;color:var(--brass-ink)">${fmtUsd(Wl.available)}</span></div>
     <div class="kv"><span>Unlocked since ${esc(fmtShort(cfg.start))}</span><span class="num">${fmtUsd(Wl.unlocked)}</span></div>
     <div class="kv"><span>Spent on yourself</span><span class="num">${fmtUsd(Wl.spent)}</span></div>
     ${Wl.thisWeek?`<div class="small">Includes ${fmtUsd(Wl.thisWeek)} unlocked so far this week. A week's sum is settled the Wednesday after.</div>`:""}

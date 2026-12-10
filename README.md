@@ -144,7 +144,7 @@ The one app shared with another person. Everything else stays private to its own
   (`focusPlan` must start `FOCUS PLAN`; `blocks` is `[{ day: "YYYY-MM-DD", id, start: "HH:MM", end: "HH:MM", overflow }]` in 24-hour time,
   and the console falls back to reading the text when it's missing: see `js/study.js`). The Sunday Shutdown room that once
   owned this app was retired in December 2026; its old `shutdowns/*` records stay in Supabase as history.
-- **The Study.** Each door shows one live figure in place of its arrow. Today's note and the greeting are built in `js/study.js`,
+- **The Study.** Every door ends in its arrow; the numbers live in today's note and the "This week" card. Today's note and the greeting are built in `js/study.js`,
   shared by the Study and the console.
 - **The console.** `console.html` is for a 10-inch tablet in landscape, kept on in a kiosk browser. It runs its own Focus Room
   timer (not synced live: a session belongs to the device it started on) with the Focus Room's sounds from `js/focus-core.js`,

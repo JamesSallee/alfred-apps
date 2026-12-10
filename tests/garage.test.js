@@ -2,7 +2,7 @@ import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
-import { jobStatus, whenText, comingUp, errands, mpg, entries, keepOrReplace, milestone, milesPerDay, doorFigure, JOBS } from "../js/garage.js";
+import { jobStatus, whenText, comingUp, errands, mpg, entries, keepOrReplace, milestone, milesPerDay, JOBS } from "../js/garage.js";
 
 // Made-up history: oil at 98,000 on 1 Aug, 28 miles a day since.
 const accord = (extra = {}) => fakeStore({
@@ -81,8 +81,7 @@ test("passing a round 10,000 is a milestone; every 50,000 is a big one", () => {
   assert.equal(milestone(null, 1000), null);
 });
 
-test("the Study's door names the next job, and every car has a job list", () => {
-  assert.deepEqual(doorFigure(accord(), "2026-12-07"), { v: "7 weeks", c: "Accord engine oil" });
+test("every car has a job list", () => {
   assert.ok(JOBS.accord.length && JOBS.forester.length);
 });
 

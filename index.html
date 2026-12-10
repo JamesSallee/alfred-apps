@@ -2,36 +2,46 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>Alfred's Study</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
-/* Layout: one narrow column, like the Ledger. Greeting, today's note in brass, then the doors out of the study. */
+/* Layout: one narrow column, like the Ledger. Greeting, today's note in brass, then the doors out of the study.
+   Every door ends in its arrow: the note and "This week" carry the numbers. */
 
 body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 64px}
 .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
-h1,h2{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1,h2{font-family:var(--display);font-weight:var(--display-w);margin:0;text-wrap:balance}
 a:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 
 header{display:flex;flex-direction:column;gap:4px}
-/* The sky beside the greeting follows the real clock (js/fx-sky.js). */
+header h1{font-size:34px;line-height:1.05}
+/* The top of the page: the date, title, greeting and the day's surprise as one block, the sky or scene beside it.
+   The sky follows the real clock (js/fx-sky.js). */
 .hero{display:grid;gap:14px}
 .sky{height:96px;border-radius:14px;border:1px solid var(--line)}
 /* On a phone the sky closes the page instead, below the rooms and the footer. */
 @media (max-width:639px){.hero{display:contents}.sky{order:99;height:120px}}
-@media (min-width:640px){.hero{grid-template-columns:auto minmax(0,1fr);align-items:stretch}.sky{height:auto;min-height:96px}}
+@media (min-width:640px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:1fr auto auto 1fr;
+    grid-template-areas:". sky" "head sky" "surp sky" ". sky";column-gap:28px;row-gap:12px;align-items:start}
+  .hero header{grid-area:head}
+  .hero .surprise{grid-area:surp;padding:12px 0 0;border-top:1px solid var(--line)}
+  .sky{grid-area:sky;height:auto;min-height:150px}
+  header h1{font-size:40px}
+}
 /* With the "scene" touch the sky becomes the Study through the day (js/fx-study-scene.js), taller, and on a phone
    it sits at the top under the greeting rather than closing the page. */
 html.w-scene .sky{height:150px}
 @media (max-width:639px){html.w-scene .sky{order:0;height:160px}}
-@media (min-width:640px){html.w-scene .sky{min-height:170px}}
+@media (min-width:640px){html.w-scene .sky{min-height:190px}}
 /* The day's surprise (whimsy "surprise"): one line, a small drawing, in Alfred's voice. */
 .surprise{display:flex;gap:12px;align-items:center;padding:4px 2px;color:var(--ink)}
 .surprise svg{flex:none;width:48px;height:40px}
@@ -59,14 +69,19 @@ html.w-scene .sky{height:150px}
 .room.today{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 .room.today .mark{background:var(--brass-soft);color:var(--brass-ink)}
 .room .txt{min-width:0;display:flex;flex-direction:column;gap:2px}
-.room .name{font-family:var(--display);font-size:18px}
+.room .name{font-family:var(--display);font-weight:var(--display-w);font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room .desc{font-size:13px;color:var(--muted)}
 .room .go{color:var(--green);font-weight:700;font-size:18px}
 .room.today .go{color:var(--brass-ink)}
-/* A door's live figure takes the arrow's place. */
-.room .go.fig{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;max-width:9.5em}
-.room .go .fv{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.room .go .fc{font-family:var(--body);font-weight:500;font-size:12px;line-height:1.2;color:var(--muted)}
+/* On a phone the doors tighten: a one-line description and a smaller tile, so all of them fit in about a screen and a half. */
+@media (max-width:639px){
+  .rooms{gap:8px}
+  .room{grid-template-columns:36px 1fr auto;gap:12px;padding:10px 12px}
+  .room .mark{width:36px;height:36px;border-radius:10px}
+  .room .mark svg{width:20px;height:20px}
+  .room .name{font-size:17px}
+  .room .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 .room .tag{display:inline-block;margin-left:6px;font-family:var(--body);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass-ink);vertical-align:2px}
 
 .week{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -77,7 +92,8 @@ html.w-scene .sky{height:150px}
 .week .big span{font-size:inherit;color:inherit}
 .week .big .of{font-family:var(--body);font-size:13px;color:var(--muted)}
 .week .stat{display:flex;flex-direction:column;gap:2px}
-.week .big{font-family:var(--display);font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
+.week .stat[hidden]{display:none}
+.week .big{font-family:var(--display);font-weight:var(--display-w);font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
 .week .sm{font-size:12.5px;color:var(--muted)}
 .week ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .week li{display:flex;justify-content:space-between;gap:12px}
@@ -117,9 +133,8 @@ footer{font-size:12.5px;color:var(--muted);text-align:center;border-top:1px soli
       <span class="greet voice" id="greet"></span>
     </header>
     <div class="sky" id="sky"></div>
+    <p class="surprise" id="surprise" hidden></p>
   </div>
-
-  <p class="surprise" id="surprise" hidden></p>
 
   <section class="note" aria-labelledby="noteh">
     <h2 id="noteh">Today's note</h2>
@@ -165,12 +180,10 @@ import { esc } from "./js/ui.js";
 import { ymd } from "./js/dates.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { doorFigures } from "./js/rooms.js";
 import { greeting, todaysNote, weekFigures } from "./js/study.js";
 import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
 import { mountSky } from "./js/fx-sky.js";
-import { countTo } from "./js/fx-motion.js";
 import { mountScene, ICONS } from "./js/fx-study-scene.js";
 import { mountAquarium, keepsakes } from "./js/fx-aquarium.js";
 import { isOn, onWhimsy, leaveThroughDoors, markDoors, openTouches } from "./js/whimsy.js";
@@ -233,30 +246,6 @@ document.getElementById("rooms").innerHTML = ROOMS.map((r) => `
 document.getElementById("rooms").addEventListener("click", (e) => {
   if (e.target.closest("a.room") && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) markDoors();
 });
-
-// ---------- One live figure on each door ----------
-{
-  const names = ROOMS.map(r => r.id);
-  const stores = Object.fromEntries(ROOMS.map(r => [r.id, openStore(r.store)]));
-  let queued = false;
-  const paint = () => {
-    queued = false;
-    const F = doorFigures(stores);
-    names.forEach(n => {
-      const go = document.querySelector(`#r-${n} .go`); if (!go) return;
-      const f = F[n];
-      go.classList.toggle("fig", !!f);
-      go.setAttribute("aria-hidden", f ? "false" : "true");
-      // Count the figure up from what it showed before, rather than swapping it.
-      const fv = go.querySelector(".fv");
-      if (f && fv) { countTo(fv, String(f.v)); go.querySelector(".fc").textContent = f.c; }
-      else go.innerHTML = f ? `<span class="fv">${esc(f.v)}</span><span class="fc">${esc(f.c)}</span>` : "→";
-      if (f && !fv) go.querySelector(".fv").dataset.count = String(f.v);
-    });
-  };
-  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
-  Object.values(stores).forEach(s => s.subscribe(schedule));
-}
 
 // ---------- This week (Monday to today), read from the synced stores (js/study.js weekFigures) ----------
 {
