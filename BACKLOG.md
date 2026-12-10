@@ -24,38 +24,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### Polish the Study's front page
-- Status: approved (10 Dec 2026, by James)
-- Why: James wants the Study to look more polished. Compared on phone, tablet and desktop, light and dark (10 Dec):
-  the basics hold, but the page is cool and flat, the headings have only one weight, and proportion and rhythm let it down.
-- What:
-  1. **Warmer paper, every room.** In `css/base.css`, move the cool grey-green ground to warm paper: parchment behind
-     cream cards in light mode (roughly `--bg #f3eee4`, `--paper #fbf8f1`, `--line #e0d6c4`, `--ink #262420`,
-     `--muted #6a6256`) and a brown-black at night (roughly `--bg #17140f`, `--paper #211d17`, `--line #352e24`).
-     Bottle green and brass stay. Check AA contrast for `--muted` and `--brass-ink` on both grounds; check the
-     Reading Room, Focus Room (dark), Writing Desk paper and Clubhouse grounds still sit well beside it.
-  2. **Literata headings.** Swap `--display` from Young Serif to Literata (upright, variable weight; Literata italic
-     is already the voice face), so the Study uses two families, not three. Titles around 600–650, card headings
-     around 600. Keep Figtree for body text. Offline fallback stays Georgia.
-  3. **Dim the scene at night.** In dark mode the Study scene (`js/fx-study-scene.js`) and plain sky stay a bright
-     cream panel. Give them an evening palette when the page is dark, whatever the hour.
-  4. **Tighter doors on the phone.** Under 640 px: one-line descriptions (clamped with an ellipsis), a slightly
-     smaller icon tile and padding, so the eleven doors fit in about one and a half screens rather than three. Long
-     names (the Clubhouse) shouldn't wrap.
-  5. **One composed top.** On tablet and desktop the title sits in a narrow column with empty space beneath it,
-     and the day's surprise line floats on its own. Put the date, title, greeting and surprise together as one
-     block beside the scene.
-  6. **Doors without figures.** Drop the live figure on each door (`doorFigures`): every door ends in the arrow.
-     Today's note and the "This week" card carry the numbers (James, 10 Dec). Keep the brass "Today" door.
-  7. **Fix: an empty "today" figure in This week.** `.week .stat` sets `display:flex`, which beats the `hidden`
-     attribute, so a hidden stat (the Training freshness figure with no reading) shows its label with no number.
-     Add `.week .stat[hidden]{display:none}`.
-- Data: none. If `doorFigures` has no other caller once the doors stop using it, remove it and its tests.
-- For Alfred: nothing to read or write. The Study's doors no longer show figures, so don't point James at a door
-  for a number; the note and "This week" have them.
-- Open questions: none. The palette and font mock-up is in `briefs/study-polish/palette-and-fonts.png`; build
-  from the values above and check phone (390 px), tablet (1280×800) and dark mode.
-
 ### Room colours and banners
 - Status: approved (10 Dec 2026, by James)
 - Why: ten of the eleven rooms share one green and one header, so they blur together. James wants each room to
@@ -150,6 +118,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **Polish the Study's front page** (PR #142, 10 Dec 2026). Warm parchment paper in every room (brown-black at night), Literata headings at 600 in place of Young Serif, an evening scene and sky on a dark page, one-line doors on the phone, the date, title, greeting and surprise as one block beside the scene on tablet, doors without figures (`doorFigures` removed), and the hidden "This week" stat fixed.
 - **The Training Room after Strava** (PRs #131, #132 and #133, 9 Dec 2026). Freshness (Fresh, Building, Rest earned, Easing back) from a heart-rate load per session, with a 12-week chart and effort this week against his usual range. `fitness/<date>` is for Alfred. Goals for a month or a year, which can pay a Ledger bonus (inside the cap) or hold a prize on the Store shelf. Repeats: Peloton classes taken again, and outdoor routes matched by fingerprint (never coordinates), with heart rate compared at about the same pace. Built on the suggested defaults (dog walks count, 25/100 points, 20 minutes), which James can change per goal. Turned down: segment leaderboards, live tracking, and a heatmap.
 - **A private journal in the Writing Desk** (PRs #124, #125, #126, #127 and #128, 9 Dec 2026). Replaces the old journal app. The Journal at `desk.html#journal`, with its own home-screen icon. Encrypted on the device: you can write without the passphrase, but reading needs it or the printed recovery code. Today's page with one-line days, the day's strip, prompts on request, photos, a month calendar, On this day and search. The Ledger is ticked, and one entry can be shared with Alfred. The old app's JSON export is imported on the phone, and there's Download my journal and Print a year (offered once each December).
 - **The Training Room as a fitness centre** (PRs #114, #115, #116, #117, #118, #119 and #120, 9 Dec 2026). Food log against James's own targets, the Withings scale with a real burn, the Pixel Watch (sleep, calories out, workouts, resting heart and HRV) through the Google Health API, and joins to the Larder, Ledger, Study and Wardrobe. MyFitnessPal can go.
