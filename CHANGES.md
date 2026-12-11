@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-11 · PR #PRNUM · The link reader fixed (ran out of CPU)
+- For Alfred: nothing new to read or write. Once `reading-peek` is deployed, shelf pieces shared from X arrive with their real titles and reading times again, older "t.co" pieces get them on James's next visit, and "Pack for the trip" packs most of the shelf. If James mentions a pack that stopped, it now says how many it packed and skipped.
+- Data: none.
+
 ## 2026-12-10 · PR #143 · Room colours and banners
 - For Alfred: each room now has its own colour and a banner with a drawing (the Ledger plum, the Focus Room midnight, the Larder terracotta, the Desk ink blue, the Training Room teal, the Errand Book slate, the Booth burnt orange, the Reading Room oxblood, the Clubhouse lavender, the Garage olive, the Wardrobe tweed brown). Nothing to read or write; you may name a room by its colour if it helps James find it. "Room colours" is a new switch under Touches.
 - Data: none.

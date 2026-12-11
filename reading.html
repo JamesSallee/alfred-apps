@@ -532,7 +532,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, packToast, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 mountShell("reading");
@@ -640,11 +640,13 @@ async function lookAt(url, ms = 7000) {
     return await Promise.race([call, new Promise((ok) => setTimeout(() => ok(null), ms))]);
   } catch { return null; }
 }
+// Returns true once the link reader has answered for this piece (whatever it found), false if it didn't.
 async function peek(id, wantTitle) {
-  const it = get(id); if (!it?.url || !navigator.onLine) return;
+  const it = get(id); if (!it?.url || !navigator.onLine) return false;
   try {
     const data = await lookAt(it.url, 15000);
-    const now = get(id); if (!now || !data) return;
+    const now = get(id); if (!data) return false;
+    if (!now) return true;
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
     if ((wantTitle || isLinkTitle(now.title)) && data.title) next.title = data.title;
@@ -658,7 +660,8 @@ async function peek(id, wantTitle) {
       if (!now.price && data.price) next.price = data.price;
     }
     if (["minutes", "title", "url", "site", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
-  } catch { /* leave it unmeasured; a tap on the open card can set it */ }
+    return true;
+  } catch { return false; /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
 $("capForm").addEventListener("submit", (e) => {
@@ -865,18 +868,27 @@ function clearRead() {
 }
 store.onStatus((s) => { if (s === "saved") setTimeout(clearRead, 0); });
 
-// Pieces saved with a link for a title or a shortened address (X shares, before the link reader knew better):
-// look once more for the real title and address. A few at a time, and each piece only once per device.
+// Pieces saved with a link for a title ("t.co") or a shortened address (X shares, or while the link reader was
+// down): look once more for the real title and address. A few at a time, and each piece only once per device,
+// counted only when the reader actually answered: if it's still quiet, stop and try again on the next visit.
+// (A new key: pieces tried while the reader was failing, in Dec 2026, get their one retry.)
+const LOOKED = "alfred:reading:relooked2";
+try { localStorage.removeItem("alfred:reading:relooked"); } catch { /* blocked */ }
 let relooked = false;
 store.onStatus((st) => {
   if (st !== "saved" || relooked || !navigator.onLine) return;
   relooked = true;
-  const tried = new Set(JSON.parse(localStorage.getItem("alfred:reading:relooked") || "[]"));
+  let tried;
+  try { tried = new Set(JSON.parse(localStorage.getItem(LOOKED) || "[]")); } catch { tried = new Set(); }
   const due = itemsOf(store).filter((it) => needsBetterLook(it) && !tried.has(it.id)).slice(0, 12);
   if (!due.length) return;
-  due.forEach((it) => tried.add(it.id));
-  localStorage.setItem("alfred:reading:relooked", JSON.stringify([...tried].slice(-500)));
-  (async () => { for (const it of due) await peek(it.id, false); })();
+  (async () => {
+    for (const it of due) {
+      if (!(await peek(it.id, false))) break; // the reader isn't answering yet
+      tried.add(it.id);
+      try { localStorage.setItem(LOOKED, JSON.stringify([...tried].slice(-500))); } catch { /* full */ }
+    }
+  })();
 });
 
 document.addEventListener("submit", (e) => {
@@ -1286,8 +1298,7 @@ async function pack() {
   const r = await offline.syncCopies(itemsOf(store), lookCopy, { force: true, atticDays: atticDays(), onStep: (p) => { packing = p; render(); } });
   packing = null; render(); fillMinutes();
   const t = offline.tally(itemsOf(store).filter((it) => placeOf(it) === "shelf" && it.url));
-  toast(r.done < r.total ? `Stopped at ${r.done} of ${r.total}: the link reader didn't answer. Try again in a bit.`
-    : `Packed: ${t.ready} ready offline${t.online ? `, ${t.online} online only` : ""}.`);
+  toast(packToast(r, t));
 }
 let readerFor = null;
 async function openReader(id) {

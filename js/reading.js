@@ -219,7 +219,8 @@ export function routeFor(url, look) {
 }
 
 // ---------- Offline copies (kept on each device, never in the database: see js/reading-offline.js) ----------
-// saved: { <item id>: { ok, at, url, pics: [..], picsTried } }  ok false = "online only" (a paywall or a sign-in).
+// saved: { <item id>: { ok, at, url, pics: [..], picsTried } }  ok false = "online only" (a paywall, a sign-in, or a
+// page the link reader couldn't manage).
 export const RETRY_DAYS = 7;
 
 /**
@@ -238,4 +239,19 @@ export function offlinePlan(items, saved = {}, now = Date.now(), { force = false
   }).map((it) => it.id);
   const drop = Object.keys(saved).filter((id) => !ids.has(id));
   return { fetch, drop };
+}
+
+/**
+ * What "Pack for the trip" says when it's done. r is syncCopies' answer; t is the shelf's tally afterwards.
+ * Packed 40, skipped 2, then the reader went quiet with 143 to go:
+ *   "Packed 40 and skipped 2, then the link reader stopped answering with 143 still to go. Try again in a bit."
+ */
+export function packToast(r, t) {
+  if (r.stopped) {
+    if (!r.done) return "The link reader isn't answering, so nothing was packed. Try again in a bit.";
+    return `Packed ${r.packed}${r.skipped ? ` and skipped ${r.skipped}` : ""}, then the link reader stopped answering`
+      + ` with ${r.total - r.done} still to go. Try again in a bit.`;
+  }
+  return `Packed: ${t.ready} ready offline${t.online ? `, ${t.online} online only` : ""}`
+    + (r.skipped ? ` (${r.skipped} the reader couldn't manage).` : ".");
 }
