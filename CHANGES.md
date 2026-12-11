@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-11 · PR #PRNUM · The link reader fixed (ran out of CPU)
+## 2026-12-11 · PR #146 · The link reader fixed (ran out of CPU)
 - For Alfred: nothing new to read or write. Once `reading-peek` is deployed, shelf pieces shared from X arrive with their real titles and reading times again, older "t.co" pieces get them on James's next visit, and "Pack for the trip" packs most of the shelf. If James mentions a pack that stopped, it now says how many it packed and skipped.
 - Data: none.
 
