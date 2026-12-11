@@ -227,6 +227,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(520px,calc(100% -
 .offline .sw[aria-pressed="false"]{opacity:.7}
 .spine .sv{position:absolute;top:13px;font:700 9px var(--body);color:#f6eedd;opacity:.85}
 .spine.paper .sv{top:22px;color:#2b2218}
+.spine .sv.oo{font-size:10px;font-weight:400;opacity:.7}
 .onlineonly{font-size:var(--t-xs);color:var(--muted)}
 dialog.reader{max-width:min(760px,100%);height:100%;max-height:100%;margin:0 auto}
 dialog.reader::backdrop{background:rgba(20,14,8,.55)}
@@ -532,7 +533,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, packToast, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 mountShell("reading");
@@ -640,11 +641,13 @@ async function lookAt(url, ms = 7000) {
     return await Promise.race([call, new Promise((ok) => setTimeout(() => ok(null), ms))]);
   } catch { return null; }
 }
+// Returns true once the link reader has answered for this piece (whatever it found), false if it didn't.
 async function peek(id, wantTitle) {
-  const it = get(id); if (!it?.url || !navigator.onLine) return;
+  const it = get(id); if (!it?.url || !navigator.onLine) return false;
   try {
     const data = await lookAt(it.url, 15000);
-    const now = get(id); if (!now || !data) return;
+    const now = get(id); if (!data) return false;
+    if (!now) return true;
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
     if ((wantTitle || isLinkTitle(now.title)) && data.title) next.title = data.title;
@@ -658,7 +661,8 @@ async function peek(id, wantTitle) {
       if (!now.price && data.price) next.price = data.price;
     }
     if (["minutes", "title", "url", "site", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
-  } catch { /* leave it unmeasured; a tap on the open card can set it */ }
+    return true;
+  } catch { return false; /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
 $("capForm").addEventListener("submit", (e) => {
@@ -706,7 +710,7 @@ function render() {
     document.querySelectorAll(".shelf").forEach(fadeIfMore);
   } else {
     $("list").innerHTML = shown.length ? shown.map((it) => `<li><button type="button" data-open="${it.id}" ${it.id === openId ? 'aria-current="true"' : ""}>
-      <i class="dot" style="--c:${cloth(it)}"></i><span class="lt">${esc(it.title)}</span><span class="lm">${esc(it.site || "")} · ${it.minutes ? it.minutes + " min" : "?"} · ${shortDate(it.savedAt)}${isSaved(it) ? " · ⬇" : ""}</span></button></li>`).join("")
+      <i class="dot" style="--c:${cloth(it)}"></i><span class="lt">${esc(it.title)}</span><span class="lm">${esc(it.site || "")} · ${it.minutes ? it.minutes + " min" : "?"} · ${shortDate(it.savedAt)}${isSaved(it) ? " · ⬇" : isOnlineOnly(it) ? " · online only" : ""}</span></button></li>`).join("")
       : `<li class="muted" style="padding:8px 0">${q ? "Nothing matches." : "Nothing on the shelf."}</li>`;
   }
 
@@ -756,8 +760,8 @@ const titleLink = (it) => (it.url ? `<a href="${esc(it.url)}" target="_blank" re
 function spine(it) {
   const m = it.minutes, w = spineW(m);
   return `<button class="spine ${binding(it)}${w >= 40 ? " wide" : ""}" type="button" data-open="${it.id}" style="--h:${spineH(it)}px;--w:${w}px;--c:${cloth(it)}"
-    title="${esc(it.title)}" aria-label="${esc(it.title)}, ${m ? m + " minutes" : "length unknown"}${isSaved(it) ? ", ready offline" : ""}" ${it.id === openId ? 'aria-current="true"' : ""}>
-    ${w >= 16 ? `<span class="st">${esc(it.title)}</span>` : ""}${isSaved(it) ? '<span class="sv" title="Ready offline">⬇</span>' : ""}<span class="sm">${minTxt(m)}</span>${it.openedAt ? '<i class="rib" aria-hidden="true"></i>' : ""}</button>`;
+    title="${esc(it.title)}" aria-label="${esc(it.title)}, ${m ? m + " minutes" : "length unknown"}${isSaved(it) ? ", ready offline" : isOnlineOnly(it) ? ", online only" : ""}" ${it.id === openId ? 'aria-current="true"' : ""}>
+    ${w >= 16 ? `<span class="st">${esc(it.title)}</span>` : ""}${isSaved(it) ? '<span class="sv" title="Ready offline">⬇</span>' : isOnlineOnly(it) ? '<span class="sv oo" title="Online only: needs a signal">☁</span>' : ""}<span class="sm">${minTxt(m)}</span>${it.openedAt ? '<i class="rib" aria-hidden="true"></i>' : ""}</button>`;
 }
 
 function fadeIfMore(el) {
@@ -809,7 +813,7 @@ function openCard(it) {
       </div>
       <form class="inline" id="readForm" hidden><label for="readNote" hidden>What you took from it</label>
         <input id="readNote" placeholder="One line on what you took from it (optional)"><button class="btn ox" type="submit">Done</button></form>
-      ${offline.savedState()[it.id]?.ok === false ? '<div class="onlineonly">Online only: the site showed a paywall or a sign-in instead of the article.</div>' : ""}
+      ${isOnlineOnly(it) ? '<div class="onlineonly">☁ Online only: the site showed a paywall or a sign-in, or the link reader couldn\'t manage the page. It tries again at the next pack.</div>' : ""}
       ${errandsLine(it)}${deskLine(it)}
     </div></div>`;
 }
@@ -865,18 +869,27 @@ function clearRead() {
 }
 store.onStatus((s) => { if (s === "saved") setTimeout(clearRead, 0); });
 
-// Pieces saved with a link for a title or a shortened address (X shares, before the link reader knew better):
-// look once more for the real title and address. A few at a time, and each piece only once per device.
+// Pieces saved with a link for a title ("t.co") or a shortened address (X shares, or while the link reader was
+// down): look once more for the real title and address. A few at a time, and each piece only once per device,
+// counted only when the reader actually answered: if it's still quiet, stop and try again on the next visit.
+// (A new key: pieces tried while the reader was failing, in Dec 2026, get their one retry.)
+const LOOKED = "alfred:reading:relooked2";
+try { localStorage.removeItem("alfred:reading:relooked"); } catch { /* blocked */ }
 let relooked = false;
 store.onStatus((st) => {
   if (st !== "saved" || relooked || !navigator.onLine) return;
   relooked = true;
-  const tried = new Set(JSON.parse(localStorage.getItem("alfred:reading:relooked") || "[]"));
+  let tried;
+  try { tried = new Set(JSON.parse(localStorage.getItem(LOOKED) || "[]")); } catch { tried = new Set(); }
   const due = itemsOf(store).filter((it) => needsBetterLook(it) && !tried.has(it.id)).slice(0, 12);
   if (!due.length) return;
-  due.forEach((it) => tried.add(it.id));
-  localStorage.setItem("alfred:reading:relooked", JSON.stringify([...tried].slice(-500)));
-  (async () => { for (const it of due) await peek(it.id, false); })();
+  (async () => {
+    for (const it of due) {
+      if (!(await peek(it.id, false))) break; // the reader isn't answering yet
+      tried.add(it.id);
+      try { localStorage.setItem(LOOKED, JSON.stringify([...tried].slice(-500))); } catch { /* full */ }
+    }
+  })();
 });
 
 document.addEventListener("submit", (e) => {
@@ -1240,6 +1253,8 @@ $("deskForm").addEventListener("submit", () => {
 
 // ---------- Offline copies: words (and pictures) of every shelf piece, kept on this device ----------
 const isSaved = (it) => { const s = offline.savedState()[it.id]; return !!(s?.ok && s.url === it.url); };
+// Tried and no copy to keep (a paywall, a sign-in, or a page the reader couldn't manage): it needs a signal.
+const isOnlineOnly = (it) => { const s = offline.savedState()[it.id]; return !!(s && !s.ok && s.url === it.url); };
 function offlineLine(shelf) {
   const box = $("offline");
   const withLinks = shelf.filter((it) => it.url);
@@ -1286,8 +1301,7 @@ async function pack() {
   const r = await offline.syncCopies(itemsOf(store), lookCopy, { force: true, atticDays: atticDays(), onStep: (p) => { packing = p; render(); } });
   packing = null; render(); fillMinutes();
   const t = offline.tally(itemsOf(store).filter((it) => placeOf(it) === "shelf" && it.url));
-  toast(r.done < r.total ? `Stopped at ${r.done} of ${r.total}: the link reader didn't answer. Try again in a bit.`
-    : `Packed: ${t.ready} ready offline${t.online ? `, ${t.online} online only` : ""}.`);
+  toast(packToast(r, t));
 }
 let readerFor = null;
 async function openReader(id) {

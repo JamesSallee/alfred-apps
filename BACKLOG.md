@@ -24,42 +24,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### Bug: the link reader runs out of CPU, so "Pack for the trip" and new titles fail
-- Status: bug (reported by James, 11 Dec)
-- Why: "Pack for the trip" says "Stopped at 0 of 185: the link reader didn't answer." Only 20 of 205 shelf pieces
-  have an offline copy, so "Read here" is missing on most of the shelf. New pieces shared from X arrive titled just
-  "t.co" with no reading time, because the same reader fetches titles and follows the redirect.
-- What we know (Supabase logs, 10 Dec 20:39Z to 11 Dec 14:16Z): every POST to `reading-peek` (11 of 11) ends
-  `546 WORKER_RESOURCE_LIMIT`, and the function's own log says **"CPU Time exceeded"** each time, about 3 s into the
-  request. OPTIONS calls are fine. The deployed code (version 11) is the same as `supabase/functions/reading-peek/index.ts`
-  in main, so this isn't a bad deploy. No calls at all are logged for the 24 hours before, so it's not known when it
-  last worked (the 20 saved copies prove it did once).
-- Likely cause: CPU, not memory. Each request runs many full-page regex passes over up to 3 MB of HTML:
-  - `wordsOf` runs on the whole page in the redirect loop, again for `words`, and once per candidate in `copyOf`;
-  - the furniture strippers use lazy `[\s\S]*?<\/\1>` with a back-reference, which backtracks badly on big pages
-    full of `<script>` and `<svg>`;
-  - `meta()` builds two regexes per key, each `<meta[^>]+…[^]*?` scanned over the whole page, about 13 keys a request;
-  - `ldBlocks` is matched twice for `isRecipe`/`isArticle` and again for `priceOf`.
-  Edge functions get roughly 2 s of CPU per request, and a modern news page or X's redirect page now blows it.
-- What (server, `reading-peek`):
-  - Cap the page much lower for parsing (say 600 KB), and read the body as a stream so a huge page stops early.
-  - Do the expensive work once: cut `<head>` out for all the `meta()` / JSON-LD / title lookups; strip
-    script/style/svg/noscript once with a linear scan (indexOf), then reuse that cleaned text for word counts and the copy.
-  - Follow t.co and other shorteners with the `Location` header (`redirect: "manual"`, a few hops, each checked with
-    `publicUrl`) before reading any HTML, so a stub page never has to be parsed.
-  - If the time is nearly up, return what's known (title, url) rather than crash.
-- What (page, `reading.html` / `js/reading-offline.js`):
-  - "Pack for the trip" stops at the first failure. Skip a piece the reader can't manage, mark it "online only",
-    and carry on; only stop if several in a row fail (that's the reader being down).
-  - Toast wording when it does stop: say how many were packed and how many were skipped.
-  - Pieces saved with a bare "t.co" title (and no reading time) get one quiet retry once the reader is answering again.
-- Test: a node test with a made-up 2–3 MB page (many scripts and svgs, one long article) checks the parser
-  helpers finish well under a second; plus a made-up t.co-style stub.
-- Data: none. No new keys or fields; titles and minutes on existing `reading` items get filled in as before.
-- For Alfred: nothing changes in what he reads or writes. Once fixed, shelf pieces from X should arrive with real
-  titles again, and most of the shelf can be read offline.
-- Open questions: none for James. Deploying the fixed function needs his OK in the session (CLAUDE.md).
-
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
@@ -121,6 +85,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **Bug: the link reader ran out of CPU** (PR #146, 11 Dec 2026). `reading-peek`'s parsing moved to `page.js`, one linear pass at a time (a made-up 3 MB page: 7.5 s before, under 10 ms after); shorteners followed by their Location header before any HTML is read; the body read as a stream and capped at 2 MB, with 600 KB parsed once scripts are cut out; what's known (title, url) goes back if parsing runs long. "Pack for the trip" skips a piece the reader can't manage (online only) and stops only after three misses in a row, saying how many it packed and skipped. Pieces titled "t.co" get one quiet retry, counted only once the reader answers. Needs the `reading-peek` deploy.
 - **Room colours and banners** (PR #143, 10 Dec 2026). A colour per room (Larder, Booth and Clubhouse tuned darker for AA), a banner on every tab with the room's drawing redrawn to one standard and a slim bar once you scroll, coloured tiles and left edges on the Study's and Maggie's doors, and a "Room colours" switch under Touches.
 - **Polish the Study's front page** (PR #142, 10 Dec 2026). Warm parchment paper in every room (brown-black at night), Literata headings at 600 in place of Young Serif, an evening scene and sky on a dark page, one-line doors on the phone, the date, title, greeting and surprise as one block beside the scene on tablet, doors without figures (`doorFigures` removed), and the hidden "This week" stat fixed.
 - **The Training Room after Strava** (PRs #131, #132 and #133, 9 Dec 2026). Freshness (Fresh, Building, Rest earned, Easing back) from a heart-rate load per session, with a 12-week chart and effort this week against his usual range. `fitness/<date>` is for Alfred. Goals for a month or a year, which can pay a Ledger bonus (inside the cap) or hold a prize on the Store shelf. Repeats: Peloton classes taken again, and outdoor routes matched by fingerprint (never coordinates), with heart rate compared at about the same pace. Built on the suggested defaults (dog walks count, 25/100 points, 20 minutes), which James can change per goal. Turned down: segment leaderboards, live tracking, and a heatmap.
