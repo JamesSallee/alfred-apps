@@ -34,9 +34,14 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - The flow and its rules:
   - **Each piece of data has one writer, and data moves in fixed directions.** Ideas go Study → Drive. Episode status goes
     Drive → Booth. Nothing travels in a circle.
-  - **The Drive is the studio.** Scripts, episodes, clips, strategy, the Production Board (dates and stages) live there.
+  - **The Drive is the studio.** Scripts, episodes, clips and strategy live there. Episode production data lives in one
+    Google Sheet (the Production Board), one row per episode, separate from the station's other planning.
   - **The WUFR project is the clerk.** It is the only thing that reads the Drive. A nightly scheduled sync writes each
-    episode's status (number, title, stage, record and release dates, aired, songs played) into the Booth.
+    episode's status (number, title, stage, record and release dates, whether the release date is committed, aired,
+    songs played with their licences) into the Booth, matched by the episode's permanent ID, never by its number.
+  - **Licences start in the Booth.** The crate's licence log stays the first record of each song's licence. Songs sent
+    with a starter carry their licence; the Sheet keeps it per song through production; the Booth re-checks the synced
+    songs (share-alike clashes, missing licences) before release.
   - **The Study never reads the Drive.** It only creates files in one Inbox folder.
   - **Alfred** reads the Booth's episode status and plans blocks backwards from release dates. He is not in the handoff loop.
 - What:
@@ -46,7 +51,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     again asks first. The Desk never reads anything back. If the send fails, the idea stays unpitched and says why.
   - **Recording Booth:** keeps the crate (songs and links, licence log), the soundboard and the run sheet. Its own episode
     planning (stages, ticks, dates typed in the Booth) gives way to status written by the WUFR sync: the Booth shows each
-    episode read-only (stage, record and release dates, aired), with "Open in the Drive" if the sync supplies a link.
+    episode read-only (stage, record and release dates, tentative or committed, aired), with "Open in the Drive" if the
+    sync supplies a link, and the usual licence notes on its songs.
     "On air already" and the repeat warnings run from the synced songs played, matched to crate tracks by title and artist
     where they can be.
   - **Optional (James to say):** keep the run sheet and running order for recording day, with a jot box that stamps a note
@@ -59,15 +65,18 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     or a narrow RLS policy), never the general app key. It can't touch the crate, pads, the Desk or any other room. Every
     write carries `by: "wufr"` and `syncedAt`.
 - Data: `desk` `pieces/<id>` gains `wufr` (the "could be WUFR" mark) and `pitched { at, doc }`. `podcast` `episodes/<id>`
-  becomes the synced record: `{ number, title, stage, record, publish, aired, songs: [{ title, artist, track? }], doc?, by, syncedAt }`;
+  becomes the synced record, keyed by the WUFR permanent episode ID: `{ number, title, stage (plan|record|edit|publish|out),
+  record, publish, publishFirm (true = committed, false = tentative), aired, songs: [{ title, artist, licence, track? }],
+  doc?, by, syncedAt }`;
   decide what happens to the existing episode-planning fields and any rows already there (none were stored as of 12 Dec).
   DATA.md must name the WUFR sync as the only writer of those episode fields.
-- For Alfred: read `podcast` `episodes/*` for stage and dates; plan writing and recording blocks back from `publish`;
+- For Alfred: read `podcast` `episodes/*` for stage and dates; plan firm writing and recording blocks back from a
+  committed `publish` (`publishFirm`), and only pencil in work for a tentative one;
   treat an episode as moved on only when its stage says so, and as released only when `aired` is set. Never write episodes,
   pitched marks or anything in the Drive. Read `desk` ideas marked `wufr` only as context.
+- Settled (12 Dec, with the producer): permanent episode IDs; the five stages Plan, Record, Edit, Publish, Out;
+  tentative vs committed release dates; a Sheet for episode data; licences carried through production.
 - Open questions:
-  - Stages: keep the Booth's five (Plan, Record, Edit, Publish, Out) as the vocabulary the sync writes, or take the
-    Production Board's own?
   - Keep the run sheet and running order (with the jot box), or drop them now scripts live in the Drive?
   - Which crate songs travel with a starter: picked by hand per pitch, or none?
   - Does the Ledger tick anything when an episode airs?
