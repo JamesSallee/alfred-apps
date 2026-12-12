@@ -87,13 +87,13 @@ export function foodRoom(ctx) {
   function weekStrip() {
     const rows = F.weekRows(dayRow, foodSettings(), today(), addDays);
     const top = Math.max(1, ...rows.map((r) => Math.max(r.kcal || 0, r.target || 0)));
-    return `<div class="fweek" role="img" aria-label="Calories eaten each day this past week">${rows.map((r) => {
+    return `<div class="fweek" role="group" aria-label="Calories eaten each day this past week. Tap a day to see or change it.">${rows.map((r) => {
       const h = r.kcal == null ? 0 : Math.max(4, Math.round((r.kcal / top) * 100));
       const line = r.target ? Math.round((r.target / top) * 100) : null;
-      return `<div class="fday${r.date === today() ? " today" : ""}" title="${r.kcal == null ? "Not logged" : `${n0(r.kcal)} kcal${r.target ? ` of ${n0(r.target)}` : ""}`}">
+      return `<button class="fday${r.date === today() ? " today" : ""}" type="button" data-food-goto="${r.date}" title="${dayWords(r.date)}: ${r.kcal == null ? "not logged" : `${n0(r.kcal)} kcal${r.target ? ` of ${n0(r.target)}` : ""}`}">
         <span class="fcol">${line != null ? `<i style="bottom:${line}%"></i>` : ""}${r.kcal == null ? "" : `<b style="height:${h}%"></b>`}</span>
         <span class="d">${parse(r.date).toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
-        <span class="k">${r.kcal == null ? "–" : `${r.soft ? "≈" : ""}${n0(r.kcal)}`}</span></div>`;
+        <span class="k">${r.kcal == null ? "–" : `${r.soft ? "≈" : ""}${n0(r.kcal)}`}</span></button>`;
     }).join("")}</div>`;
   }
 
@@ -113,7 +113,7 @@ export function foodRoom(ctx) {
       ${fits.length ? `<div class="fits"><span class="label">One portion fits from the Larder</span>
         ${fits.map(({ r, m }) => `<button class="fit" type="button" data-recipe-log="${esc(r.id)}"><span>${esc(r.title)}</span>
           <span class="muted">${m.soft ? "≈" : ""}${n0(m.kcal)} kcal · ${n0(m.protein)} g protein</span></button>`).join("")}</div>` : ""}
-      <span class="label">The last seven days</span>${weekStrip()}`;
+      <span class="label">The last seven days · tap one to change it</span>${weekStrip()}`;
     $("today-train").innerHTML = `<div class="head"><h2>Training today</h2></div>
       ${ws.length ? `<ul class="list">${ws.map((w) => `<li><span class="txt"><span class="ttl">${esc(w.title)}</span>
         <span class="muted">${esc(w.instructor || "")}${w.minutes ? ` · ${w.minutes} min` : ""}</span></span></li>`).join("")}</ul>`
@@ -135,10 +135,11 @@ export function foodRoom(ctx) {
     $("tab-food").innerHTML = `
       <div class="head">
         <div class="row daynav"><button class="btn quiet" type="button" data-food-day="-1" aria-label="Day before">‹</button>
-          <h2>${esc(dayWords(d))}</h2>
+          <label class="daypick"><h2>${esc(dayWords(d))}</h2><input type="date" id="f-date" value="${d}" max="${today()}" aria-label="Go to a day"></label>
           <button class="btn quiet" type="button" data-food-day="1" aria-label="Day after"${d >= today() ? " disabled" : ""}>›</button></div>
         <button class="btn quiet" type="button" data-food-targets>Targets</button>
       </div>
+      ${d !== today() ? `<p class="fon">Anything you add or change goes on this day. <button class="link" type="button" data-food-goto="${today()}">Back to today</button></p>` : ""}
       <p class="ftotal"><b>${tot.soft ? "≈" : ""}${n0(tot.kcal)} kcal</b> · ${n0(tot.protein)} g protein · ${n0(tot.carbs)} g carbs · ${n0(tot.fat)} g fat</p>
       ${l ? `<p class="voice">${esc(F.leftWords(l))}.</p>` : ""}
       <div class="addrow">
@@ -177,7 +178,9 @@ export function foodRoom(ctx) {
   }
 
   // ---------- sheets ----------
-  const sheetHead = (title) => `<div class="head"><h2>${esc(title)}</h2><button class="btn quiet" data-close type="button">Close</button></div>`;
+  /** Every sheet but Targets works on the day showing in the Food tab: say which, when it isn't today. */
+  const sheetHead = (title, verb = "Adding to") => `<div class="head"><h2>${esc(title)}</h2><button class="btn quiet" data-close type="button">Close</button></div>
+    ${verb && viewDay !== today() ? `<p class="fon">${verb} ${esc(dayWords(viewDay).replace(/^Yesterday$/, "yesterday"))}</p>` : ""}`;
   const mealPick = (sel) => `<label class="fmeal">Meal <select id="f-meal">${F.MEALS.map((m) => `<option value="${m}"${m === sel ? " selected" : ""}>${MEAL_LABEL[m]}</option>`).join("")}</select></label>`;
   const busy = (el, on, txt) => { el.disabled = on; if (txt) el.textContent = txt; };
   const says = (msg) => { const s = document.getElementById("f-msg"); if (s) { s.textContent = msg; s.hidden = !msg; } };
@@ -435,8 +438,8 @@ export function foodRoom(ctx) {
   }
 
   function openMenu() {
-    const t = F.targetsOn(foodSettings(), today());
-    const l = F.left(F.dayTotals(entriesOn(today())), t);
+    const t = F.targetsOn(foodSettings(), viewDay);
+    const l = F.left(F.dayTotals(entriesOn(viewDay)), t);
     ctx.openSheet(`${sheetHead("Check a menu")}
       <p class="muted">${l ? `You have ${esc(F.leftWords(l))}. ` : ""}Photo the menu and Alfred picks what fits. Restaurant estimates lean generous.</p>
       <label class="btn solid filebtn">Photo the menu<input id="f-photo" type="file" accept="image/*" capture="environment" hidden></label>
@@ -469,7 +472,7 @@ export function foodRoom(ctx) {
     if (!e) return;
     const steps = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
     const at = Math.max(0, steps.indexOf(e.portion ?? 1));
-    ctx.openSheet(`${sheetHead(e.name)}
+    ctx.openSheet(`${sheetHead(e.name, "On")}
       <p class="muted">${e.soft ? "An estimate. Correct any figure and the ≈ goes. " : ""}${e.source === "usda" ? "Figures from USDA." : e.source === "barcode" ? "Figures from the packet." : ""}</p>
       <label class="fnum">How much of it <input id="f-portion" type="range" min="0" max="${steps.length - 1}" step="1" value="${at}"> <b id="f-pw"></b></label>
       <form id="f-edit" class="qgrid">
@@ -502,7 +505,7 @@ export function foodRoom(ctx) {
 
   function openTargets() {
     const t = F.targetsOn(foodSettings(), today()) || {};
-    ctx.openSheet(`${sheetHead("Daily targets")}
+    ctx.openSheet(`${sheetHead("Daily targets", null)}
       <p class="muted">Your own numbers. They apply from today; earlier days keep the targets they had.</p>
       <form id="f-targets" class="qgrid">
         ${F.MACROS.map((k) => `<label>${NAME[k]} (${UNIT[k]})<input name="${k}" type="number" inputmode="numeric" min="0" value="${t[k] ?? ""}" required></label>`).join("")}
@@ -524,7 +527,7 @@ export function foodRoom(ctx) {
     const list = u.items ? u.items.map((i) => ({ ...i, meal, source: i.source || "repeat" })) : [{ ...u, meal, source: u.source || "repeat" }];
     addEntries(viewDay, list, u);
     ctx.closeSheet();
-    ctx.toast?.(`${u.name} added.`);
+    ctx.toast?.(`${u.name} added${viewDay === today() ? "" : ` to ${dayWords(viewDay)}`}.`);
   }
   function copyMeal(meal) {
     const from = addDays(viewDay, -1);
@@ -532,7 +535,7 @@ export function foodRoom(ctx) {
   }
   function saveCombo(meal) {
     const me = entriesOn(viewDay).filter((e) => e.meal === meal);
-    ctx.openSheet(`${sheetHead("Save as a combo")}
+    ctx.openSheet(`${sheetHead("Save as a combo", null)}
       <p class="muted">${me.map((e) => esc(e.name)).join(", ")}: one tap in your usual list from now on.</p>
       <form class="row" id="f-cform"><input id="f-cname" value="Usual ${MEAL_LABEL[meal].toLowerCase()}" aria-label="Combo name"><button class="btn solid" type="submit">Save</button></form>`);
     $("f-cform").addEventListener("submit", (ev) => {
@@ -575,14 +578,20 @@ export function foodRoom(ctx) {
   }
 
   // ---------- events ----------
+  function goTo(d) { viewDay = !/^\d{4}-\d{2}-\d{2}$/.test(d || "") || d > today() ? today() : d; renderFood(); }
+  document.addEventListener("change", (e) => { if (e.target.id === "f-date" && e.target.value) goTo(e.target.value); });
+  document.addEventListener("click", (e) => { if (e.target.id === "f-date") try { e.target.showPicker(); } catch { /* the browser opens its own */ } });
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-food-add],[data-food-targets],[data-food-how],[data-food-day],[data-usual],[data-entry],[data-copy-meal],[data-combo],[data-recipe-work],[data-recipe-log]");
+    const b = e.target.closest("[data-food-goto],[data-food-add],[data-food-targets],[data-food-how],[data-food-day],[data-usual],[data-entry],[data-copy-meal],[data-combo],[data-recipe-work],[data-recipe-log]");
     if (!b) return;
     const ds = b.dataset;
-    if ("foodAdd" in ds) openAdd();
+    // The Today tab always works on today, whatever day the Food tab was last left on.
+    if (b.closest("#today-food") && viewDay !== today()) { viewDay = today(); renderFood(); }
+    if (ds.foodGoto) { goTo(ds.foodGoto); ctx.show("food"); }
+    else if ("foodAdd" in ds) openAdd();
     else if ("foodTargets" in ds) openTargets();
     else if (ds.foodHow) ({ scan: openScan, words: openWords, search: openSearch, quick: openQuick, menu: openMenu, label: () => openLabel() })[ds.foodHow]?.();
-    else if (ds.foodDay) { viewDay = addDays(viewDay, Number(ds.foodDay)); if (viewDay > today()) viewDay = today(); renderFood(); }
+    else if (ds.foodDay) goTo(addDays(viewDay, Number(ds.foodDay)));
     else if (ds.usual) logUsual(ds.usual);
     else if (ds.entry) openEntry(ds.entry);
     else if (ds.copyMeal) copyMeal(ds.copyMeal);
