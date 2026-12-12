@@ -51,6 +51,26 @@ export function fileTrouble(file) {
   return "";
 }
 
+/** Where the VU needle points, in degrees (-48 at rest to +48 hard right), for a short-window RMS level.
+ *  Like a real VU it's linear in voltage, not decibels; 0 VU (about +20 degrees) is an RMS of 0.2. */
+export function vuAngle(rms) {
+  const frac = Math.min(1.04, Math.max(0, rms / 0.2 / 1.413));
+  return -48 + 96 * frac;
+}
+
+/** The meter's face: its scale and the red-zone arc, as SVG, 120 x 64 with the pivot below the bottom edge. */
+export function vuFace() {
+  const cx = 60, cy = 74, at = (deg, r) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)].map((n) => n.toFixed(1));
+  const marks = [[-20, "20"], [-10, "10"], [-7, ""], [-5, "5"], [-3, ""], [-2, ""], [-1, ""], [0, "0"], [1, ""], [2, ""], [3, "+3"]];
+  const ang = (db) => vuAngle(0.2 * 10 ** (db / 20));
+  const ticks = marks.map(([db, txt]) => {
+    const a = ang(db), [x1, y1] = at(a, txt ? 52 : 55), [x2, y2] = at(a, 59), [tx, ty] = at(a, 44);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${db > 0 ? "hot" : ""}"/>${txt ? `<text x="${tx}" y="${ty}" class="${db >= 0 ? "hot" : ""}">${txt}</text>` : ""}`;
+  }).join("");
+  const [ax, ay] = at(ang(0), 59), [bx, by] = at(ang(3), 59);
+  return `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M${ax} ${ay} A59 59 0 0 1 ${bx} ${by}" class="zone"/>${ticks}<text x="60" y="49" class="vu">VU</text></svg>`;
+}
+
 /** "0.9 s" under ten seconds, "1:05" above. */
 export function fmtSecs(s) {
   if (!(s > 0)) return "";
@@ -67,7 +87,7 @@ const baseType = (t) => (t || "audio/webm").split(";")[0];
 
 // ---------- sound engine ----------
 
-let ac = null, master = null;
+let ac = null, master = null, meter = null;
 const buffers = new Map(); // clip id -> AudioBuffer
 const playing = new Map(); // pad id -> { bus, timer }
 
@@ -79,6 +99,8 @@ function engine() {
     master = ac.createGain();
     master.gain.value = volume();
     master.connect(comp).connect(ac.destination);
+    meter = ac.createAnalyser(); meter.fftSize = 1024;
+    comp.connect(meter); // the VU meter listens to what goes out
   }
   if (ac.state === "suspended") ac.resume();
   return ac;
@@ -149,15 +171,23 @@ export function mountBoard(root, { store, toast }) {
   let draft = null;             // the clip in the sheet: { id?, blob?, name, colour, secs, start, type, size }
   const pending = new Map();    // clip id -> timer: deleted, waiting out the undo
 
+  // Dressed as a broadcast cart machine: a meter bridge (on-air lamp, VU meter, two keys), the carts, a master fader.
   root.innerHTML = `
-    <div class="sb-tools">
-      <button class="btn sm quiet" type="button" data-sb="stop" disabled>Stop all</button>
-      <label class="sb-vol"><span class="label">Volume</span><input type="range" min="0" max="1" step="0.05" data-sb="vol" aria-label="Soundboard volume"></label>
-      <button class="btn sm quiet" type="button" data-sb="edit" aria-pressed="false">Edit pads</button>
+    <div class="sb-deck">
+      <div class="sb-bridge">
+        <span class="sb-lamp" aria-hidden="true"><b>On air</b></span>
+        <div class="sb-vu" aria-hidden="true">${vuFace()}<i class="needle"></i><i class="pivot"></i></div>
+        <div class="sb-keys">
+          <button class="sb-key" type="button" data-sb="stop" disabled>Stop all</button>
+          <button class="sb-key" type="button" data-sb="edit" aria-pressed="false">Edit</button>
+        </div>
+      </div>
+      <div class="sb-grid" role="group" aria-label="Pads"></div>
+      <label class="sb-fader"><span>Master</span><input type="range" min="0" max="1" step="0.05" data-sb="vol" aria-label="Soundboard volume"></label>
     </div>
-    <div class="sb-grid" role="group" aria-label="Pads"></div>
     <p class="muted sb-note" hidden></p>
     <input type="file" accept="audio/*" data-sb="file" hidden>`;
+  const needle = root.querySelector(".needle");
   const grid = root.querySelector(".sb-grid");
   const vol = root.querySelector('[data-sb="vol"]');
   vol.value = String(volume());
@@ -181,16 +211,17 @@ export function mountBoard(root, { store, toast }) {
   // ----- drawing -----
   function render() {
     const pads = padList(store).filter((p) => !pending.has(p.id));
-    const cells = pads.map((p) => {
+    const cells = pads.map((p, i) => {
       const on = playing.has(p.id);
       const len = p.kind === "clip" ? fmtSecs((p.secs || 0) - (p.start || 0)) : "";
       return `<button type="button" class="sb-pad${on ? " on" : ""}${p.kind === "house" ? " house" : ""}" data-pad="${esc(p.id)}"
-        style="--pc:${HEX[p.colour] || HEX.slate}" aria-pressed="${on}"><span class="nm">${esc(p.name || "Untitled")}</span>${len ? `<span class="ln">${len}</span>` : ""}<i class="pr" aria-hidden="true"></i></button>`;
+        style="--pc:${HEX[p.colour] || HEX.slate}" aria-pressed="${on}"><i class="led" aria-hidden="true"></i><span class="no" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+        <span class="tape"><span class="nm">${esc(p.name || "Untitled")}</span>${len ? `<span class="ln">${len}</span>` : ""}<i class="pr" aria-hidden="true"></i></span></button>`;
     });
-    const recLabel = rec ? `<span class="nm">● Recording</span><span class="ln" data-sb="clock">${fmtSecs(Math.max(0.1, (Date.now() - rec.started) / 1000))}</span><span class="ln">Tap to stop</span>`
-      : `<span class="nm">+ Record</span><span class="ln">Up to a minute</span>`;
-    cells.push(`<button type="button" class="sb-pad add${rec ? " rec" : ""}" data-sb="rec">${recLabel}</button>`);
-    if (!rec) cells.push(`<button type="button" class="sb-pad add" data-sb="up"><span class="nm">+ Upload</span><span class="ln">A sound file</span></button>`);
+    const recLabel = rec ? `<span class="nm">Recording</span><span class="ln" data-sb="clock">${fmtSecs(Math.max(0.1, (Date.now() - rec.started) / 1000))}</span><span class="ln">Tap to stop</span>`
+      : `<span class="nm">Record</span><span class="ln">Up to a minute</span>`;
+    cells.push(`<button type="button" class="sb-pad add${rec ? " rec" : ""}" data-sb="rec"><i class="led" aria-hidden="true"></i>${recLabel}</button>`);
+    if (!rec) cells.push(`<button type="button" class="sb-pad add" data-sb="up"><span class="nm">Upload</span><span class="ln">A sound file</span></button>`);
     grid.innerHTML = cells.join("");
     const hidden = (store.get("board")?.hide || []).length;
     const note = root.querySelector(".sb-note");
@@ -198,6 +229,28 @@ export function mountBoard(root, { store, toast }) {
     note.innerHTML = editing ? `Tap a pad to rename, recolour or delete it.${hidden ? ` <button class="linkish" type="button" data-sb="unhide">Bring back the ${hidden} put away</button>` : ""}` : "";
     root.querySelector('[data-sb="stop"]').disabled = !playing.size;
     root.classList.toggle("editing", editing);
+    root.classList.toggle("live", playing.size > 0);
+    if (playing.size) swing();
+  }
+
+  // ----- the VU meter: follows the output while anything plays, then falls back to rest -----
+  let swinging = false, level = 0;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function swing() {
+    if (swinging || !meter || still()) return;
+    swinging = true;
+    const data = new Float32Array(meter.fftSize);
+    const step = () => {
+      if (document.hidden) { swinging = false; level = 0; needle.style.transform = ""; return; }
+      meter.getFloatTimeDomainData(data);
+      let sum = 0; for (const v of data) sum += v * v;
+      const rms = Math.sqrt(sum / data.length);
+      level += (rms - level) * (rms > level ? 0.25 : 0.12); // quick up, slower down, as a needle does
+      needle.style.transform = `rotate(${vuAngle(level).toFixed(1)}deg)`;
+      if (playing.size || level > 0.002) requestAnimationFrame(step);
+      else { swinging = false; level = 0; needle.style.transform = ""; }
+    };
+    requestAnimationFrame(step);
   }
 
   // ----- playing -----

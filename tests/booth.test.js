@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HOUSE } from "../js/booth-sounds.js";
 import { padList, firstSound, fileTrouble, fmtSecs, COLOURS } from "../js/booth-board.js";
+import * as booth from "../js/booth-board.js";
 
 /** Just enough of an AudioContext to run the recipes, noting what they schedule. */
 function fakeAudio() {
@@ -87,4 +88,14 @@ test("lengths read as seconds, then minutes", () => {
   assert.equal(fmtSecs(1.234), "1.2 s");
   assert.equal(fmtSecs(65), "1:05");
   assert.equal(fmtSecs(0), "");
+});
+
+test("the VU needle rests hard left, reads 0 VU at the reference level, and stops just past +3", () => {
+  const { vuAngle, vuFace } = booth;
+  assert.equal(vuAngle(0), -48);
+  assert.ok(Math.abs(vuAngle(0.2) - 19.9) < 0.5, "0 VU is about +20 degrees");
+  assert.equal(vuAngle(5), vuAngle(50), "pinned, not wrapped round");
+  assert.ok(vuAngle(5) < 52);
+  assert.ok(vuAngle(0.1) < vuAngle(0.2));
+  assert.match(vuFace(), /^<svg[^>]*>.*<\/svg>$/s);
 });
