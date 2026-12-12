@@ -53,8 +53,11 @@ A new edge function, `breather`, run by pg_cron every 5 minutes on weekdays betw
 - **Busy times** come from `shutdown` `plans/<Monday>` `blocks` (the week's meetings, times only, as Alfred booked
   them) and `alfred` `calendar/<today>` (James's own timed events; all-day events don't count).
 - **Windows:** 11:15 to 12:30 and 14:30 to 15:45 (my call; changeable in settings, see below).
-- **It fires** when now is inside a window, James isn't in a busy block, and the next busy thing is at least
-  10 minutes away. The text says how long he has: *"Fourteen minutes before your next thing. Want them?"*
+- **It fires only just after a meeting ends** (James's choice, 11 Dec): a busy block ended in the last 10 minutes,
+  now is inside a window, and the next busy thing is at least 10 minutes away. A meeting ending is a natural break,
+  so he's already out of the problem. A quiet stretch with no meetings gets no tap at all: heads-down time isn't on
+  the calendar, and an empty slot is not a sign he's free. A meeting that ends just before a window opens counts if
+  the gap reaches into the window. The text says how long he has: *"Fourteen minutes before your next thing. Want them?"*
 - **Don't tap during a focus session:** if a Focus Room session is running, it waits. The Focus Room is the clearest
   sign he's heads down on purpose. Today `focus` only logs *finished* sessions (`log/<epoch ms>`), so the Focus Room
   gains a `running` row (`{ start, minutes }`, written at start, deleted at the end or after `start + minutes + 15`).
@@ -143,6 +146,11 @@ event.
 
 Probably two PRs: (1) the page, content and the "Ten minutes" link, usable by hand; (2) push, the gap-finder and the
 cron. This lets him try the ten minutes before anything taps him.
+
+## Decided by James
+
+- Push to phone and watch (approach B).
+- Tap only just after a meeting ends; quiet days get nothing.
 
 ## Calls I made (James to check)
 
