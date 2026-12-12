@@ -12,7 +12,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `desk.html` | The Writing Desk: Coming up (next post opened out; dates follow the publish date), bank, idea shelf, and a collapsed Everything list. Also **the Journal** (`desk.html#journal`, its own home-screen icon via `journal.webmanifest`): a diary encrypted on the device with a passphrase and a printed recovery code, written without the passphrase (entries are locked away the moment they're saved) and read only with it; reading locks again when the phone is put down and after 5 minutes idle. Today's page with one-line days, the day's strip (weather, own events, Ledger ticks), prompts only when asked, light formatting (bold, italic, lists and quotes; an earlier day opens formatted to read), photos (sealed before upload to the private `journal` bucket, `supabase/journal.sql`), a month calendar, On this day and search, all on the device, an import of the old journal app's JSON export (`js/journal-import.js`), and Download my journal (a readable zip) and Print a year (a 6 × 9 inch book through the browser's Save as PDF; offered once each December), both made on the device (`js/journal-export.js`) (`js/journal-core.js`, `js/journal.js`) | `desk`, `journal` (writes `ledger`'s journal tick) |
 | `wardrobe.html` | The Wardrobe: today's outfit, the rail, a dressing board and saved looks, fit and tailoring, the buying plan, occasions and packing | `wardrobe` |
 | `todo.html` | The Errand Book: to-dos by Today / This week / Later / Someday, snooze, waiting on, done shelf, slot requests | `todo` |
-| `podcast.html` | The Recording Booth: podcast episodes from plan to publish, stage checklists, the music licence log, the credits and a soundboard | `podcast` |
+| `podcast.html` | The Recording Booth: each episode's status from the WUFR Newsroom (read-only), the running order and run sheet, the music licence log, the credits and a soundboard | `podcast` |
 | `reading.html` | The Reading Room: a bookcase of things to read (shelves by length, swiping sideways), a cabinet of curiosities in broad drawers, the attic (untouched for 60 days), the read pile (cleared 14 days after reading) and Filed away (read pieces kept until binned). Saved from the Chrome extension in `extension/` or Android's Share menu. Also the Address book: who James has been in touch with (names, routes and dates only, never messages), with New names to sort (Person, Same as…, Business, Ignore), notes to follow up on, and an Instagram import read in the browser (`js/people.js`, `js/people-import.js`; the phone logs through `supabase/functions/people-log`) | `reading`, `people` |
 | `clubhouse.html` | The Good Girl Clubhouse: Mara's training. This week's skills, today's three slots (breakfast, walk, after dinner) with who ticked them, a 10-rep counter that says when she's ready to move on, the walk log (scale and phases in `js/mara.js`), progress, the post's usual time and the house rules. James's first tick of a day ticks the Ledger's `mara-games` habit. Sums in `js/clubhouse.js` | `clubhouse` (shared with the household; writes `ledger` on the owner's tick) |
 | `garage.html` | The Garage: both cars (the Accord and the Forester), shared with Maggie. The odometers and each car's next job, one Log sheet (service, fill-up, mileage, oil top-up, with who logged it; a service can be read from a receipt photo by `larder-ai`'s `g_receipt`, which only fills the fields in), Coming up across both cars, "when were these last done?" for the jobs that matter at high mileage, the service book, and a page per car with its jobs (intervals can be changed, put off or marked "don't know"), recalls (NHTSA's list for the make, model and year, fetched weekly, each ticked done, plus a VIN check link), the last 12 months' costs, Keep or replace, warning lights, roadside steps and how-to guides for each car (`js/car-help.js`), the Accord's Maintenance Minder codes in the Log sheet, and the owner's manual (the PDF, from Honda's or Subaru's site, is added once into the private Storage bucket `garage` from `supabase/garage.sql`, and each signed-in household device fetches a copy into IndexedDB for offline search; search in plain words, a page viewer, quick facts, bookmarks shared in `garage`; `js/manual.js`, `js/manual-file.js`, pdf.js vendored). Anything due or soon shows in the Errand Book. Job lists and sums in `js/garage.js` | `garage` (shared with the household) |
@@ -336,9 +336,16 @@ Peloton classes come in on their own; you only confirm the weights.
 
 The podcast's workbench: a monthly radio half hour (four songs played whole, spoken links between them), published in ILKWIM.
 
-- **Episodes** (`podcast` / `episodes/<id>`) move through Plan, Record, Edit, Publish and Out, each with its own checklist
-  (editable in `settings.checklists`; ticks are kept per stage on the episode).
-- **Running order** (`slots` on the episode): songs from the licence log and spoken links, each timed, with a total kept
+- **Episodes** (`podcast` / `episodes/<WUFR id>`) are written only by the WUFR sync: the WUFR project reads the Newsroom's
+  Production Board (a Google Sheet in the show's shared Drive) each night and posts every episode's stage (Plan, Record,
+  Edit, Publish, Out), record and release dates (tentative or committed), aired date, songs played with their licences and a
+  Drive link to `supabase/functions/wufr-sync`, which needs the secret `WUFR_SYNC_KEY` and can write nothing else. The Booth
+  shows them read-only, with when the sync last ran; stages and dates are changed on the Board, never here.
+- **The Booth's own half** of each episode (`prep/<WUFR id>`, `js/wufr.js`): the running order, beds, show-notes fields,
+  cover, run-sheet takes and jots. Kept apart so a sync never overwrites it.
+- **Songs played** (from the sync) are re-checked against the licence log: a song missing from the log, a licence the Sheet
+  and the log disagree on, and the usual share-alike and NC rules.
+- **Running order** (`slots`, the Booth's half): songs from the licence log and spoken links, each timed, with a total kept
   against the running time (30 minutes unless set). Music under or around the talking (theme, stings, beds) is `uses`.
 - **The crate** holds songs found but not yet checked (`tracks/<id>` with `found: true`): a link and a note. "Log it" opens
   the track sheet; once saved it leaves the crate for the licence log.
@@ -350,8 +357,10 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
 - **Run sheet** (`js/booth-runsheet.js`, "Run sheet" on the episode): full screen and big type for the tablet by the mic.
   The Record checklist, then each cue in turn: a song with its back-announcement to read, a link with its notes and its
   script's link from the Writing Desk. A stopwatch per take (space starts and stops), "Take done" saves `takes`, arrows or
-  the dots move between cues, and the screen stays awake.
-- **On air already** (`js/booth-played.js`): every out episode with its date, published link (`url`) and songs. A song
+  the dots move between cues, and the screen stays awake. A jot box under each cue stamps a note with the cue (and the
+  take's time if the stopwatch is running); "Copy notes" at the wrap, or on the episode, copies them for the episode's doc.
+- **On air already** (`js/booth-played.js`): every aired episode with its date, published link (`url`) and songs (the
+  synced songs played, else the running order's). A song
   played in the last year, or an artist from the last three episodes (or one already planned), is flagged in the running
   order, the song sheet and the crate.
 - **Output.** Show notes (plain for Substack, or HTML), a cue sheet with start times and a back-announcement after each song,

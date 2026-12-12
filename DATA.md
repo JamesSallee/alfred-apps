@@ -40,7 +40,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
 | `todo` | Errand Book | the room; Alfred; `alfred-gtasks` | read and write (source of truth for to-dos) |
-| `podcast` | Recording Booth | the room | read |
+| `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
 | `clubhouse` | Good Girl Clubhouse (shared) | the room (both people) | read |
@@ -167,14 +167,18 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece`, `cover`, `url`, `takes` | No rows yet; shape from `podcast.html` and README. `cover` `{ at, w, h }` once a cover picture is added: the picture is in the private bucket `booth` at `<owner id>/covers/<id>`; the title label is drawn on it in the page. `url` is where the episode is published, once it's out (the back catalogue links to it). `takes` `{ <slot id>: { done, secs, at } }`: the run sheet's record of which cues have a take, and the last take's length. |
+| `episodes/<WUFR id>` | `{ number, title, stage, record, publish, publishFirm, aired, songs: [{ title, artist, licence, track? }], doc?, by: "wufr", syncedAt }` | **Written only by the WUFR sync** (the WUFR project, nightly, through the `wufr-sync` edge function; checked by `supabase/functions/wufr-sync/shape.js`). Keyed by the episode's permanent WUFR id, never its number. `stage` plan \| record \| edit \| publish \| out, from the Newsroom's Production Board. `record`, `publish`, `aired` are `YYYY-MM-DD` or null; `publishFirm` true = the release date is committed, false = tentative. `aired` set = released. `songs` are the songs played, with the licence as the Sheet has it (`track` = a licence-log id when known). `doc` a Google Docs/Drive link. The Booth never writes these rows. Before 12 Dec 2026 this key held the Booth's own planning (stage ticks, dates); no rows were ever stored. |
+| `prep/<WUFR id>` | `{ slots, uses, takes, jots, cover, checks, summary, links, url, notes, guest, release, length }` | The Booth's own half of an episode (`BOOTH_FIELDS` in `js/wufr.js`), kept apart so the sync never overwrites it. `slots` the running order, `uses` theme/stings/beds, `checks.record` the run sheet's "Ready to record?" ticks, `takes` `{ <slot id>: { done, secs, at } }`, `jots` `[{ id (cue), cue, secs?, text, at }]` notes jotted on recording day, `cover` `{ at, w, h }` (picture in the private bucket `booth` at `<owner id>/covers/<id>`), `url` where it's published. Written only by the Booth. |
 | `tracks/<id>` | `{ title, artist, source, licence, version, notes, found, created }` | Licence log; `found: true` = still in the crate. |
-| `settings` | `{ checklists, paid, coverFrame }` | `coverFrame` tape \| polaroid \| record \| dial \| stamp: the frame every cover is drawn in (tape if unset). |
+| `settings` | `{ checklists, paid, coverFrame }` | `checklists.record` feeds the run sheet; lists for other stages are no longer used (stages live on the Production Board). `coverFrame` tape \| polaroid \| record \| dial \| stamp: the frame every cover is drawn in (tape if unset). |
 | `pads/<id>` | `{ name, colour, secs, start, type, size, created }` | One of James's own soundboard clips. `colour` rust \| brass \| green \| teal \| navy \| plum \| rose \| slate; `secs` its length; `start` where the sound begins (the quiet before it is skipped). The audio is in the private Storage bucket `booth` at `<owner id>/<id>`, never in the row. Written only by the Booth. |
 | `board` | `{ hide: [house pad ids] }` | House pads James has put away (`js/booth-sounds.js` ids: rimshot, applause, tada, trombone, drumroll, gong, correct, wrong, crickets, whoosh, scratch, boing). |
 
-**Alfred:** read when a podcast block is due. You may read the pads' names (say, to suggest one for a running order);
-never write `pads/*` or `board`, and never comment on how often he plays them.
+**Alfred:** read `episodes/*` for each episode's stage and dates. Plan firm writing and recording blocks back from a
+committed `publish` (`publishFirm: true`); only pencil in work for a tentative one. Treat an episode as moved on only when
+its `stage` says so, and as released only when `aired` is set. Never write `episodes/*` (the WUFR sync is the only writer),
+`prep/*`, `pads/*` or `board`, and nothing in the Drive. You may read the pads' names (say, to suggest one for a running
+order); never comment on how often he plays them.
 
 ### `reading`: the Reading Room
 
