@@ -26,3 +26,9 @@ test("titles wrap to the width and stop at two lines with an ellipsis", () => {
   assert.deepEqual(wrap(ctx, "The long way round the houses", 120), ["The long way", "round the…"]);
   assert.deepEqual(wrap(ctx, "Supercalifragilistic", 50), ["Supercalifragilistic"], "one long word stays whole");
 });
+
+test("every frame has a drawing and a name", async () => {
+  const { FRAMES } = await import("../js/booth-cover.js");
+  assert.deepEqual(FRAMES.map(([id]) => id), ["tape", "polaroid", "record", "dial", "stamp"]);
+  assert.ok(FRAMES.every(([, nm]) => nm));
+});

@@ -1,7 +1,7 @@
 // Episode covers for the Recording Booth (James, 12 Dec 2026). The Booth writes a picture prompt from the episode;
 // James pastes it into the ChatGPT app (his subscription, no API), saves the picture and adds it here. The Booth then
-// lays the show name, episode number and title over it on a strip of tape, so every cover reads as the same show and
-// the lettering is never mangled. Download gives a 1400 px square PNG for Substack.
+// lays the show name, episode number and title over it in the show's chosen frame (settings.coverFrame: tape, polaroid,
+// record, dial or stamp), so every cover reads as the same show and the lettering is never mangled. Download gives a 1400 px square PNG for Substack.
 //
 // The picture is shrunk to 1400 px and kept in the private Storage bucket "booth" at <user id>/covers/<episode id>
 // (supabase/booth.sql); the episode row only records that it has one: cover { at, w, h } (DATA.md). Each device keeps
@@ -52,37 +52,161 @@ export function wrap(ctx, text, width, max = 2) {
   return lines;
 }
 
-/** Draw the finished cover: the picture, filling the square, and the tape label in the lower right. */
-export async function drawCover(canvas, img, { show, number, title }) {
-  await Promise.all(["italic 400 80px Literata", "700 30px Figtree"].map((f) => document.fonts?.load(f).catch(() => null)));
+/** The frames James can choose between for the whole show (settings.coverFrame): [id, name]. */
+export const FRAMES = [["tape", "Tape"], ["polaroid", "Polaroid"], ["record", "Record"], ["dial", "Dial"], ["stamp", "Stamp"]];
+
+const SERIF = (size, it = true) => `${it ? "italic " : ""}400 ${size}px Literata, Georgia, serif`;
+const SANS = (size, w = 700) => `${w} ${size}px Figtree, Helvetica, Arial, sans-serif`;
+const MARKER = (size) => `400 ${size}px "Permanent Marker", "Marker Felt", "Comic Sans MS", cursive`;
+const epNo = (n) => (n != null && n !== "" ? String(n).padStart(2, "0") : "");
+
+/** Draw `img` to fill the box, cropping the overflow (like CSS object-fit: cover). */
+function fill(ctx, img, x, y, w, h) {
+  const s = Math.max(w / img.width, h / img.height), sw = w / s, sh = h / s;
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+}
+/** The largest font size (from big down to small) at which `text` fits `width` in at most `max` lines. */
+function fit(ctx, text, width, font, big, small, max = 2) {
+  let size = big, lines;
+  for (; size >= small; size -= 4) { ctx.font = font(size); lines = wrap(ctx, text, width, max); if (lines.length < max || size === small) break; }
+  ctx.font = font(size); lines = wrap(ctx, text, width, max);
+  return { size, lines };
+}
+function spaced(ctx, px) { if ("letterSpacing" in ctx) ctx.letterSpacing = `${px}px`; }
+function grain(ctx, x, y, w, h, colour, n = 400) {
+  ctx.fillStyle = colour;
+  for (let i = 0; i < n; i++) ctx.fillRect(x + ((i * 9973) % w), y + ((i * 7919) % h), 2, 2);
+}
+
+const DRAW = {
+  // A strip of masking tape in the lower right: number, title, show.
+  tape(ctx, img, { show, number, title }) {
+    fill(ctx, img, 0, 0, EDGE, EDGE);
+    const w = 640, x = EDGE - w - 70, pad = 40;
+    const { size, lines } = fit(ctx, title, w - pad * 2, SERIF, 76, 56);
+    const h = 64 + lines.length * size * 1.08 + (show ? 78 : 30), y = EDGE - h - 80;
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.03); ctx.translate(-(x + w / 2), -(y + h / 2));
+    ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#f3e9cf"; ctx.fillRect(x, y, w, h);
+    ctx.shadowColor = "transparent";
+    grain(ctx, x, y, w, h, "rgba(160,130,80,.10)", 160);
+    ctx.fillStyle = "#9a4414"; ctx.font = SANS(28); spaced(ctx, 6);
+    ctx.fillText(epNo(number) ? `EPISODE ${epNo(number)}` : "NEW EPISODE", x + pad, y + 58);
+    spaced(ctx, 0);
+    ctx.fillStyle = "#2a2520"; ctx.font = SERIF(size);
+    lines.forEach((l, i) => ctx.fillText(l, x + pad, y + 58 + (i + 1) * size * 1.08));
+    if (show) { ctx.fillStyle = "#665e52"; ctx.font = SANS(28, 600); ctx.fillText(show, x + pad, y + h - 32); }
+    ctx.restore();
+  },
+
+  // An instant photo: a cream border, the title written in marker on the wide strip below.
+  polaroid(ctx, img, { show, number, title }) {
+    ctx.fillStyle = "#f5f0e4"; ctx.fillRect(0, 0, EDGE, EDGE);
+    grain(ctx, 0, 0, EDGE, EDGE, "rgba(120,100,70,.07)", 900);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 6; ctx.fillStyle = "#222"; ctx.fillRect(90, 90, 1220, 1000); ctx.restore();
+    fill(ctx, img, 90, 90, 1220, 1000);
+    ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(90, 90, 1220, 3);
+    ctx.textAlign = "center"; ctx.fillStyle = "#24201b";
+    const { size, lines } = fit(ctx, title, 1100, MARKER, 104, 64);
+    const top = lines.length > 1 ? 1180 : 1222;
+    lines.forEach((l, i) => ctx.fillText(l, EDGE / 2, top + i * size * 1.02));
+    ctx.font = SANS(30, 600); ctx.fillStyle = "#7a6f60"; spaced(ctx, 4);
+    ctx.fillText([show, epNo(number) && `No. ${epNo(number)}`].filter(Boolean).join("  ·  ").toUpperCase(), EDGE / 2, 1352);
+    spaced(ctx, 0); ctx.textAlign = "left";
+  },
+
+  // A record in the lower right, its label carrying the show (round the top), the title and the number.
+  record(ctx, img, { show, number, title }) {
+    fill(ctx, img, 0, 0, EDGE, EDGE);
+    const cx = 1050, cy = 1050, R = 320, r = 160;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 30;
+    ctx.fillStyle = "#151311"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1.5;
+    for (let g = r + 14; g < R - 8; g += 7) { ctx.beginPath(); ctx.arc(cx, cy, g, 0, Math.PI * 2); ctx.stroke(); }
+    const sheen = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    sheen.addColorStop(0.35, "rgba(255,255,255,0)"); sheen.addColorStop(0.5, "rgba(255,255,255,.10)"); sheen.addColorStop(0.65, "rgba(255,255,255,0)");
+    ctx.fillStyle = sheen; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#b5532a"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,240,210,.45)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 12, 0, Math.PI * 2); ctx.stroke();
+    // the show's name round the top of the label
+    if (show) {
+      ctx.font = SANS(24, 800); ctx.fillStyle = "#fbefd6"; ctx.textAlign = "center";
+      const text = show.toUpperCase().split(""), step = Math.min(0.13, 2.2 / text.length), start = -Math.PI / 2 - ((text.length - 1) * step) / 2;
+      text.forEach((ch, i) => { const a = start + i * step; ctx.save(); ctx.translate(cx + Math.cos(a) * (r - 32), cy + Math.sin(a) * (r - 32)); ctx.rotate(a + Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); });
+    }
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff6e2";
+    const { size, lines } = fit(ctx, title, 230, SERIF, 44, 26);
+    const top = cy - ((lines.length - 1) * size) / 2 + size * 0.1 - 6;
+    lines.forEach((l, i) => ctx.fillText(l, cx, top + i * size * 1.02));
+    ctx.font = SANS(18, 700); spaced(ctx, 3); ctx.fillStyle = "#fbefd6";
+    ctx.fillText(epNo(number) ? `EP ${epNo(number)}  ·  SIDE A` : "SIDE A", cx, cy + 96);
+    spaced(ctx, 0);
+    ctx.fillStyle = "#151311"; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = "left";
+  },
+
+  // A wireless set's tuning dial along the bottom: the needle sits on the episode's number.
+  dial(ctx, img, { show, number, title }) {
+    fill(ctx, img, 0, 0, EDGE, 1060);
+    const y0 = 1060, band = ctx.createLinearGradient(0, y0, 0, EDGE);
+    band.addColorStop(0, "#2c2621"); band.addColorStop(1, "#191613");
+    ctx.fillStyle = band; ctx.fillRect(0, y0, EDGE, EDGE - y0);
+    ctx.fillStyle = "#c99a3c"; ctx.fillRect(0, y0, EDGE, 6);
+    // the glass
+    const gx = 90, gy = y0 + 46, gw = EDGE - 180, gh = 100;
+    const glow = ctx.createLinearGradient(0, gy, 0, gy + gh); glow.addColorStop(0, "#f6dc9c"); glow.addColorStop(1, "#e9bd62");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 12); ctx.fill();
+    ctx.strokeStyle = "#0e0c0a"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#3a2a10"; ctx.strokeStyle = "#3a2a10"; ctx.lineWidth = 2; ctx.textAlign = "center"; ctx.font = SANS(22, 700);
+    for (let f = 88; f <= 108; f++) {
+      const x = gx + 40 + ((f - 88) / 20) * (gw - 80);
+      ctx.beginPath(); ctx.moveTo(x, gy + 14); ctx.lineTo(x, gy + (f % 2 ? 30 : 42)); ctx.stroke();
+      if (f % 4 === 0) ctx.fillText(String(f), x, gy + 76);
+    }
+    const n = Number(number) || 1, at = 88 + ((n * 7.3) % 20);
+    const nx = gx + 40 + ((at - 88) / 20) * (gw - 80);
+    ctx.fillStyle = "#b4322a"; ctx.fillRect(nx - 2.5, gy + 6, 5, gh - 12);
+    // the words
+    ctx.textAlign = "left"; ctx.fillStyle = "#f3e7c8";
+    const { size, lines } = fit(ctx, title.toUpperCase(), 820, (s) => SANS(s, 800), 58, 34);
+    lines.forEach((l, i) => ctx.fillText(l, gx, y0 + 200 + i * size * 1.05 + (lines.length > 1 ? -18 : 0)));
+    ctx.textAlign = "right"; ctx.fillStyle = "#c99a3c"; ctx.font = SANS(26, 700); spaced(ctx, 4);
+    if (show) ctx.fillText(show.toUpperCase(), gx + gw, y0 + 190);
+    if (epNo(number)) ctx.fillText(`EPISODE ${epNo(number)}`, gx + gw, y0 + 236);
+    spaced(ctx, 0); ctx.textAlign = "left";
+  },
+
+  // A postage stamp: perforated edge, the number as its value, the show along the foot.
+  stamp(ctx, img, { show, number, title }) {
+    ctx.fillStyle = "#2a2622"; ctx.fillRect(0, 0, EDGE, EDGE);
+    const m = 40, step = 44, hole = 15;
+    ctx.fillStyle = "#f4ecd8"; ctx.fillRect(m, m, EDGE - m * 2, EDGE - m * 2);
+    ctx.fillStyle = "#2a2622";
+    for (let x = m; x <= EDGE - m; x += step) { for (const y of [m, EDGE - m]) { ctx.beginPath(); ctx.arc(x, y, hole, 0, Math.PI * 2); ctx.fill(); } }
+    for (let y = m; y <= EDGE - m; y += step) { for (const x of [m, EDGE - m]) { ctx.beginPath(); ctx.arc(x, y, hole, 0, Math.PI * 2); ctx.fill(); } }
+    fill(ctx, img, 110, 110, EDGE - 220, 1000);
+    ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 2; ctx.strokeRect(110, 110, EDGE - 220, 1000);
+    if (epNo(number)) {
+      ctx.font = SERIF(150, false); ctx.textAlign = "right"; ctx.fillStyle = "#fff8e6";
+      ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 12; ctx.fillText(epNo(number), EDGE - 140, 260); ctx.shadowColor = "transparent";
+    }
+    ctx.textAlign = "left"; ctx.fillStyle = "#2a2520";
+    const { size, lines } = fit(ctx, title, 840, SERIF, 70, 44);
+    lines.forEach((l, i) => ctx.fillText(l, 116, 1180 + i * size * 1.02 + (lines.length > 1 ? -14 : 14)));
+    if (show) { ctx.textAlign = "right"; ctx.fillStyle = "#9a4414"; ctx.font = SANS(28, 800); spaced(ctx, 6); ctx.fillText(show.toUpperCase(), EDGE - 116, 1250); spaced(ctx, 0); }
+    ctx.textAlign = "left";
+  },
+};
+
+/** Draw the finished cover: the picture and the show's chosen frame (tape unless set). */
+export async function drawCover(canvas, img, { show, number, title, frame = "tape" }) {
+  await Promise.all(["italic 400 80px Literata", "400 80px Literata", "700 30px Figtree", "800 30px Figtree", '400 80px "Permanent Marker"']
+    .map((f) => document.fonts?.load(f).catch(() => null)));
   canvas.width = canvas.height = EDGE;
   const ctx = canvas.getContext("2d");
-  const s = Math.max(EDGE / img.width, EDGE / img.height);
-  ctx.drawImage(img, (EDGE - img.width * s) / 2, (EDGE - img.height * s) / 2, img.width * s, img.height * s);
-
-  const w = 640, x = EDGE - w - 70, pad = 40;
-  ctx.font = "italic 400 76px Literata, Georgia, serif";
-  let size = 76, lines = wrap(ctx, title || "Untitled", w - pad * 2);
-  while (lines.length > 1 && size > 56) { size -= 4; ctx.font = `italic 400 ${size}px Literata, Georgia, serif`; lines = wrap(ctx, title || "Untitled", w - pad * 2); }
-  const h = 64 + lines.length * size * 1.08 + (show ? 78 : 30);
-  const y = EDGE - h - 80;
-
-  ctx.save();
-  ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.03); ctx.translate(-(x + w / 2), -(y + h / 2));
-  ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  ctx.fillStyle = "#f3e9cf"; ctx.fillRect(x, y, w, h);
-  ctx.shadowColor = "transparent";
-  ctx.fillStyle = "rgba(160,130,80,.10)"; // a little tooth on the tape
-  for (let i = 0; i < 160; i++) ctx.fillRect(x + ((i * 97) % w), y + ((i * 53) % h), 2, 2);
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#9a4414"; ctx.font = "700 28px Figtree, Helvetica, Arial, sans-serif";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
-  ctx.fillText(number != null && number !== "" ? `EPISODE ${String(number).padStart(2, "0")}` : "NEW EPISODE", x + pad, y + 58);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-  ctx.fillStyle = "#2a2520"; ctx.font = `italic 400 ${size}px Literata, Georgia, serif`;
-  lines.forEach((l, i) => ctx.fillText(l, x + pad, y + 58 + (i + 1) * size * 1.08));
-  if (show) { ctx.fillStyle = "#665e52"; ctx.font = "600 28px Figtree, Helvetica, Arial, sans-serif"; ctx.fillText(show, x + pad, y + h - 32); }
-  ctx.restore();
+  (DRAW[frame] || DRAW.tape)(ctx, img, { show, number, title: title || "Untitled" });
 }
 
 /** A picture file, shrunk so its long edge is at most 1400 px, as a JPEG blob. */
@@ -119,8 +243,8 @@ const previews = new Map(); // episode id, picture time, title, number and show 
  * @param {HTMLElement} el
  * @param {{ ep: object, show: string, songs: string[], save: (cover: object|null) => void, toast: (msg: string) => void }} o
  */
-export function fillCover(el, { ep, show, songs, save, toast }) {
-  const key = ep.cover ? [ep.id, ep.cover.at, ep.title, ep.number, show].join("|") : "";
+export function fillCover(el, { ep, show, songs, save, toast, frame = "tape", setFrame }) {
+  const key = ep.cover ? [ep.id, ep.cover.at, ep.title, ep.number, show, frame].join("|") : "";
   const url = key && previews.get(key);
   el.innerHTML = `
     ${ep.cover ? `<div class="cv-frame">${url ? `<img src="${url}" alt="Cover for ${esc(ep.title || "this episode")}">` : `<span class="muted">Fetching the cover…</span>`}</div>` : ""}
@@ -129,6 +253,8 @@ export function fillCover(el, { ep, show, songs, save, toast }) {
       <button class="btn sm${ep.cover ? " quiet" : " solid"}" type="button" data-cv="add">${ep.cover ? "Replace the picture" : "Add the picture"}</button>
       ${ep.cover && url ? `<a class="btn sm solid" download="cover-${esc(String(ep.number ?? ep.id))}.png" href="${url}">Download</a>` : ""}
     </div>
+    ${ep.cover ? `<div class="tabs" role="group" aria-label="Frame for every cover"><span class="label" style="align-self:center">Frame</span>${FRAMES.map(([id, nm]) =>
+      `<button class="chip" type="button" data-frame="${id}" aria-pressed="${frame === id}">${nm}</button>`).join("")}</div>` : ""}
     <details class="cv-how"><summary>How it works</summary>
       <p class="muted">Copy the prompt, paste it into the ChatGPT app and save the picture it paints. Add it here and the Booth puts the show name, number and title on it. Change the title and the cover follows. Not keen? Ask ChatGPT for another and replace it.</p>
       <pre class="out">${esc(coverPrompt(ep, { songs }))}</pre></details>
@@ -141,6 +267,8 @@ export function fillCover(el, { ep, show, songs, save, toast }) {
       catch { el.querySelector(".cv-how").open = true; toast("Copy it from \"How it works\"."); }
     }
     if (act === "add") el.querySelector('[data-cv="file"]').click();
+    const fr = ev.target.closest("[data-frame]")?.dataset.frame;
+    if (fr && fr !== frame) setFrame?.(fr);
   };
   el.querySelector('[data-cv="file"]').onchange = async (ev) => {
     const f = ev.target.files?.[0]; ev.target.value = "";
@@ -159,9 +287,9 @@ export function fillCover(el, { ep, show, songs, save, toast }) {
       if (!blob) { el.querySelector(".cv-frame").innerHTML = `<span class="muted">The picture hasn't reached this device yet.</span>`; return; }
       const img = await createImageBitmap(blob);
       const c = document.createElement("canvas");
-      await drawCover(c, img, { show, number: ep.number, title: ep.title });
+      await drawCover(c, img, { show, number: ep.number, title: ep.title, frame });
       previews.set(key, c.toDataURL("image/png"));
-      fillCover(el, { ep, show, songs, save, toast });
+      fillCover(el, { ep, show, songs, save, toast, frame, setFrame });
       upload(ep.id); // in case it was added offline
     }).catch(() => {});
   }
