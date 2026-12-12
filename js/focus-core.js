@@ -278,3 +278,11 @@ export const IDEAS = [
   {h:"Water and a wander",p:"Refill your glass and walk the length of the house and back."},
   {h:"Shake it out",p:"Stand, shake out your arms and legs for thirty seconds, then ten slow squats."}
 ];
+
+/** The `focus` `running` row while a session is on: when it began and how long the whole plan runs. The Breather
+ *  (supabase/functions/breather/gap.js) won't tap during it. Written at Begin, removed when the session ends. */
+export const runningRow = (phases, startMs) =>
+  ({ start: new Date(startMs).toISOString(), minutes: Math.round((phases || []).reduce((t, p) => t + (Number(p.s) || 0), 0) / 60) });
+
+/** The running row after a pause of `pausedMs`: its end moves on by the pause, so the Breather keeps waiting. */
+export const resumedRow = (row, pausedMs) => row?.start ? { ...row, start: new Date(Date.parse(row.start) + pausedMs).toISOString() } : null;
