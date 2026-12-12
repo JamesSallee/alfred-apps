@@ -3,7 +3,7 @@
 The single source of truth for every row in Supabase (project **alfred**, table `app_data`, one row per item,
 keyed by `app` + `key`, value in `value` as JSON). Two readers depend on it:
 
-- **Claude Code (building the rooms).** Any change that adds, renames, removes or changes the meaning of an app,
+- **Whoever builds the rooms** (Alfred, or Claude Code for a big job). Any change that adds, renames, removes or changes the meaning of an app,
   a key or a field updates this file in the same pull request, and adds a "For Alfred" line to [CHANGES.md](CHANGES.md).
   See [CLAUDE.md](CLAUDE.md).
 - **Alfred (the planning assistant).** Reads this file to know why a key exists, who writes it, and what he may do

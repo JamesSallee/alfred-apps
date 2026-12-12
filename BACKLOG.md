@@ -1,7 +1,8 @@
 # BACKLOG.md
 
-Feature briefs for Claude Code. Alfred writes them here when James asks for something to be built; Claude Code
-picks them up. Nothing here is approved to build until its **Status** says so: ideas are ideas.
+A parking spot for someday ideas. Building is done from the Alfred project: when James asks for something now,
+Alfred builds it straight away and needs no brief. Park an idea here when it isn't for now, or when a big job is
+handed to Claude Code on the Mac. Nothing here is approved to build until its **Status** says so: ideas are ideas.
 
 ## How to write a brief
 

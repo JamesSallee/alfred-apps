@@ -28,7 +28,7 @@ sheet in any room). Switches are kept in `study` / `whimsy`. The rules they keep
 ## How the data works
 
 Every app, key and field, who writes it and what Alfred may do with it: [DATA.md](DATA.md). Building rules: [CLAUDE.md](CLAUDE.md).
-What changed for Alfred: [CHANGES.md](CHANGES.md). Briefs waiting to be built: [BACKLOG.md](BACKLOG.md).
+What changed for Alfred: [CHANGES.md](CHANGES.md). Someday ideas: [BACKLOG.md](BACKLOG.md).
 
 - One Supabase table, `app_data` (see `supabase/schema.sql`): a row per item, keyed by app and key
   (e.g. `ledger` / `days/2026-11-02`), private to the signed-in owner by row-level security.
