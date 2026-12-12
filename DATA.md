@@ -298,6 +298,7 @@ doesn't nudge James to write.
 | --- | --- | --- |
 | `notes` | `{ name, rules, fallback, publish }` | Today's note and greeting (`js/study.js`). |
 | `whimsy` | `{ doors, ... }` | Touches switches (WHIMSY.md). |
+| `breather/day/<date>` | `{ seen: [{ errand, wonder, kind, at }], notToday? }` | The Breather (`index.html#breather`, `js/breather.js`): what it showed that day, so no errand or wonder comes round again within 14 days and the treat stays weekly. Written by the page only; rows older than 30 days are cleared by the page. `wonder` is a `WONDERS` id or `curio:<reading item id>`. Nothing records whether James went. |
 
 ### `wend`: the Isle of Wend
 
