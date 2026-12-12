@@ -167,7 +167,7 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece` | No rows yet; shape from `podcast.html` and README. |
+| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece`, `takes` | No rows yet; shape from `podcast.html` and README. `takes` `{ <slot id>: { done, secs, at } }`: the run sheet's record of which cues have a take, and the last take's length. |
 | `tracks/<id>` | `{ title, artist, source, licence, version, notes, found, created }` | Licence log; `found: true` = still in the crate. |
 | `settings` | `{ checklists, paid }` | (no row yet) |
 | `pads/<id>` | `{ name, colour, secs, start, type, size, created }` | One of James's own soundboard clips. `colour` rust \| brass \| green \| teal \| navy \| plum \| rose \| slate; `secs` its length; `start` where the sound begins (the quiet before it is skipped). The audio is in the private Storage bucket `booth` at `<owner id>/<id>`, never in the row. Written only by the Booth. |

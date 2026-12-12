@@ -338,6 +338,10 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
 - **Checks.** Songs in the running order play whole, so ND and SA are fine there. Theme, stings and beds are changes: ND tracks
   can't be used that way, SA tracks make the episode share-alike (two different SA licences can't be mixed), and NC tracks are
   flagged while the show might earn money (`settings.paid`, on by default).
+- **Run sheet** (`js/booth-runsheet.js`, "Run sheet" on the episode): full screen and big type for the tablet by the mic.
+  The Record checklist, then each cue in turn: a song with its back-announcement to read, a link with its notes and its
+  script's link from the Writing Desk. A stopwatch per take (space starts and stops), "Take done" saves `takes`, arrows or
+  the dots move between cues, and the screen stays awake.
 - **Output.** Show notes (plain for Substack, or HTML), a cue sheet with start times and a back-announcement after each song,
   and a credits roll for the sign-off.
 - **Soundboard** (`js/booth-board.js`, at the top; it folds away per device). Twelve house pads made in the page with Web
