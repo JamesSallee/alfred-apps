@@ -22,6 +22,22 @@ James's approval rules still apply.
 - For Alfred: once `alfred-mail` is deployed, sending the morning note also taps James's phone and watch once (if he has switched it on), with your `preheader` as the words: keep it one short sentence that reads well on a watch. The tap opens the note in the Study, which shows your greeting, sections and sign-off (no Done/Drop buttons there; those stay in the email). Nothing changes in how you write or send the note. `pushedAt` on `outbox/<date>` is the function's, not yours.
 - Data: `alfred` `outbox/<date>` gains `pushedAt`; `study` `push/<device>` `kinds` gains `morning` (DATA.md).
 
+## 2026-12-12 · PR #156 · A run sheet for recording day
+- For Alfred: the Booth has a full-screen run sheet for recording: the Record checklist, then each song and link with a stopwatch and "Take done". You may read `episodes/<id>` `takes` to see how far a recording got (say, to plan a second session for the rest); never write it, and don't count takes or comment on their lengths.
+- Data: `podcast` `episodes/<id>` `takes` (DATA.md).
+
+## 2026-12-12 · PR #155 · The Booth remembers what it has played
+- For Alfred: the Booth has an "On air already" list (out episodes, their dates and songs) and flags a song played in the last year, or an artist from the last three episodes, in the running order and the crate. You may read `episodes/<id>` `url` (where an episode is published) and suggest he fill it in after a publish block; never write it.
+- Data: `podcast` `episodes/<id>` `url` (DATA.md).
+
+## 2026-12-12 · PR #154 · Episode covers in the Recording Booth
+- For Alfred: each episode in the Booth can have a cover. The Booth writes a picture prompt for James to paste into ChatGPT, and he adds the picture back. You may read `episodes/<id>` `cover` to see one exists, say before a publish block; never write it. The picture is in a private bucket you can't read.
+- Data: `podcast` `episodes/<id>` `cover`, `settings.coverFrame`; bucket `booth` now also takes JPEG covers (DATA.md).
+
+## 2026-12-12 · PR #152 · A soundboard in the Recording Booth
+- For Alfred: the Booth has a soundboard (twelve house pads made in the page, plus James's own recorded clips). You may read `podcast` `pads/*` names, for instance to suggest a sting for a running order. Never write `pads/*` or `board`, and never count or comment on how often he plays them. The clips' audio is in a private bucket you can't and needn't read.
+- Data: `podcast` `pads/<id>`, `board`; Storage bucket `booth` (DATA.md).
+
 ## 2026-12-11 · PR #149 · The Breather taps the phone and watch
 - For Alfred: once deployed, the Study taps James's phone and watch just after a meeting ends, when ten free minutes follow inside 11:15–12:30 or 14:30–15:45. Your ◆ blocks count as busy, and one that ends counts as "a meeting ends", so a block that finishes right before a dip can earn him a breather. The Focus Room now keeps `focus` `running` while a session is on: you may read it (he's heads down), never write it. You may read `study` `breather/taps/*` to see a tap was sent; never comment on whether he took it. `breather/settings` and `push/*` are not yours to write.
 - Data: `study` `breather/taps/<date>`, `breather/settings`, `push/<device>`; `focus` `running` (DATA.md).

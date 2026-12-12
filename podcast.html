@@ -128,6 +128,108 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
 .use select,.use input{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:13.5px;min-width:0}
 .toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .toast button{background:none;border:0;color:var(--brass-soft);font-weight:700;text-decoration:underline}
+/* Soundboard (js/booth-board.js), dressed as a broadcast cart machine: the same dark panel in light and dark mode.
+   A meter bridge (on-air lamp, VU meter, two rubber keys), the carts as lit keys with masking-tape labels, a master
+   fader. Only transform and opacity move; reduced motion stills the needle, the blink and the tape's run-down. */
+@font-face{font-family:"Permanent Marker";src:url(fonts/permanent-marker.woff2) format("woff2");font-display:swap}
+details.sb summary{font-size:19px}
+.sb-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sb-deck{--cream:#efe6cf;--engrave:rgba(239,230,207,.62);position:relative;display:flex;flex-direction:column;gap:14px;
+  padding:16px 14px 14px;border-radius:12px;color:var(--cream);
+  background:linear-gradient(180deg,#3a352e,#27231e 60%,#211e1a);border:1px solid #14120f;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -2px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.18)}
+.sb-deck::before{content:"";position:absolute;inset:6px;pointer-events:none;
+  background:radial-gradient(circle,#8d8476 0 1.6px,#4b453c 2.2px,transparent 2.8px) 0 0/100% 100% no-repeat,
+    radial-gradient(circle,#8d8476 0 1.6px,#4b453c 2.2px,transparent 2.8px) 100% 0/6px 6px no-repeat,
+    radial-gradient(circle,#8d8476 0 1.6px,#4b453c 2.2px,transparent 2.8px) 0 100%/6px 6px no-repeat,
+    radial-gradient(circle,#8d8476 0 1.6px,#4b453c 2.2px,transparent 2.8px) 100% 100%/6px 6px no-repeat;
+  background-size:6px 6px}
+
+.sb-bridge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
+  padding:10px 12px;border-radius:8px;background:#1a1815;box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06)}
+.sb-lamp{position:relative;display:grid;place-items:center;padding:7px 9px;border-radius:5px;background:#2d2418;border:1px solid #0d0b09;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.sb-lamp b{position:relative;z-index:1;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#6c5a3c;white-space:nowrap}
+.sb-lamp::after{content:"";position:absolute;inset:0;border-radius:5px;opacity:0;transition:opacity .15s;
+  background:radial-gradient(ellipse at 50% 50%,#ffd27a,#e0a032 60%,#b97a18);box-shadow:0 0 14px 2px rgba(240,170,60,.55)}
+.live .sb-lamp::after{opacity:1}
+.live .sb-lamp b{color:#3a2508}
+.sb-vu{position:relative;justify-self:center;width:min(100%,150px);aspect-ratio:120/64;border-radius:6px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 110%,#fff6dc,#f0e2bd 70%,#e3d1a3);border:2px solid #0d0b09;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 6px 10px rgba(0,0,0,.18)}
+.live .sb-vu{background:radial-gradient(ellipse at 50% 110%,#fff9e6,#f7e7bd 70%,#ecd59c)}
+.sb-vu svg{position:absolute;inset:0;width:100%;height:100%}
+.sb-vu line{stroke:#2a2520;stroke-width:1}.sb-vu line.hot{stroke:#b4532f}
+.sb-vu text{font:600 8px/1 var(--body);fill:#2a2520;text-anchor:middle;dominant-baseline:middle}
+.sb-vu text.hot{fill:#b4532f}.sb-vu text.vu{font-size:9px;font-family:var(--display);font-style:italic}
+.sb-vu .zone{fill:none;stroke:#b4532f;stroke-width:3}
+.sb-vu .needle{position:absolute;left:calc(50% - .75px);bottom:-15.6%;width:1.5px;height:100%;background:#1d1a16;border-radius:1px;
+  transform-origin:50% 100%;transform:rotate(-48deg)}
+.sb-vu .pivot{position:absolute;left:calc(50% - 9px);bottom:-9px;width:18px;height:18px;border-radius:50%;background:#2a2520}
+.sb-keys{display:flex;flex-direction:column;gap:6px}
+.sb-key{min-height:var(--tap);padding:5px 10px;border-radius:6px;border:1px solid #0d0b09;background:linear-gradient(180deg,#4a443b,#36312a);
+  color:var(--cream);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;cursor:pointer;
+  box-shadow:0 2px 0 #0d0b09,inset 0 1px 0 rgba(255,255,255,.12);transition:transform .06s}
+.sb-key:active,.sb-key[aria-pressed="true"]{transform:translateY(2px);box-shadow:0 0 0 #0d0b09,inset 0 1px 3px rgba(0,0,0,.5)}
+.sb-key[aria-pressed="true"]{background:linear-gradient(180deg,#5a4a2a,#45381f);color:#ffd98f}
+.sb-key:disabled{color:rgba(239,230,207,.38);cursor:default}
+
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 10px}
+@media (max-width:520px){.sb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sb-pad{--cap:color-mix(in srgb,var(--pc) 62%,#15130f);position:relative;aspect-ratio:1.3;border-radius:8px;border:1px solid #0b0a08;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 38%,rgba(0,0,0,.22)),var(--cap);
+  box-shadow:0 4px 0 #0b0a08,0 6px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;padding:7px;text-align:left;cursor:pointer;color:var(--cream);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .06s}
+.sb-pad::after{content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--pc) 55%,#fff6dc),transparent 75%)}
+.sb-pad:active,.sb-pad.on{transform:translateY(3px);box-shadow:0 1px 0 #0b0a08,0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.sb-pad.on::after{opacity:.75}
+.sb-pad .led{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:#2a221a;box-shadow:inset 0 1px 1px rgba(0,0,0,.7)}
+.sb-pad.on .led{background:color-mix(in srgb,var(--pc) 35%,#fff3c4);box-shadow:0 0 6px 2px color-mix(in srgb,var(--pc) 60%,#ffd27a)}
+.sb-pad .no{position:absolute;top:5px;right:8px;font:700 10px/1 var(--body);letter-spacing:.08em;color:var(--engrave)}
+.sb-pad .tape{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;height:2.7em;padding:0 7px;border-radius:2px;overflow:hidden;
+  font:15px/1.05 "Permanent Marker","Marker Felt","Comic Sans MS",cursive;
+  background:linear-gradient(180deg,#f5ecd6,#e9dfc4);color:#2a2520;box-shadow:0 1px 1px rgba(0,0,0,.35);transform:rotate(-.6deg)}
+.sb-pad:nth-child(3n+2) .tape{transform:rotate(.5deg)}
+.sb-pad:nth-child(4n+3) .tape{transform:rotate(-.2deg)}
+.sb-pad .nm{font:inherit;overflow-wrap:normal;word-break:normal;hyphens:manual;
+}
+.sb-pad .tape .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:520px){.sb-pad{aspect-ratio:1.2}.sb-pad .tape{padding:0 5px;font-size:14px}}
+.sb-pad .ln{font-size:11px;color:#6d6455}
+.sb-pad .pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--pc) 80%,#000);transform:scaleX(0);transform-origin:left}
+.sb-pad.on .pr{animation:sb-run linear forwards}
+@keyframes sb-run{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.sb-pad.add{background:rgba(0,0,0,.18);border:1.5px dashed rgba(239,230,207,.32);box-shadow:none;justify-content:flex-end;gap:2px;padding:22px 10px 9px}
+.sb-pad.add .nm{color:var(--cream);font-weight:800;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+.sb-pad.add .ln{color:var(--engrave)}
+.sb-pad.add .led{background:#5a2a1d}
+.sb-pad.rec{--pc:#b4532f;border-style:solid;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.2)),#5e2a1b;transform:translateY(3px)}
+.sb-pad.rec .led{background:#ff9f7d;box-shadow:0 0 6px 2px rgba(255,120,80,.6);animation:sb-blink 1s steps(1) infinite}
+@keyframes sb-blink{50%{opacity:.25}}
+.editing .sb-pad:not(.add) .tape{outline:1.5px dashed #2a2520;outline-offset:-4px}
+@media (prefers-reduced-motion: reduce){.sb-pad.on .pr,.sb-pad.rec .led{animation:none}.sb-pad.on .pr{transform:none}.sb-pad,.sb-key{transition:none}}
+
+.sb-fader{display:flex;align-items:center;gap:12px;padding:2px 4px 0}
+.sb-fader span{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--engrave)}
+.sb-fader input{flex:1;min-width:0;height:36px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background-image:repeating-linear-gradient(90deg,rgba(239,230,207,.28) 0 1px,transparent 1px 10%);background-size:100% 6px;background-repeat:no-repeat;background-position:0 100%}
+.sb-fader input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#0d0c0a;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.07)}
+.sb-fader input::-moz-range-track{height:6px;border-radius:3px;background:#0d0c0a;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.sb-fader input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:32px;margin-top:-13px;border-radius:3px;border:1px solid #0b0a08;
+  background:linear-gradient(90deg,#8e877b,#e3ddd0 45%,#1d1a16 45% 55%,#e3ddd0 55%,#9a9387);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.sb-fader input::-moz-range-thumb{width:18px;height:32px;border-radius:3px;border:1px solid #0b0a08;
+  background:linear-gradient(90deg,#8e877b,#e3ddd0 45%,#1d1a16 45% 55%,#e3ddd0 55%,#9a9387);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.sb-note{margin:0}
+/* Episode cover (js/booth-cover.js) */
+.cv-frame img{display:block;width:100%;max-width:420px;aspect-ratio:1;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;color:var(--muted)}
+.cv-how .out{margin-top:6px}
+.linkish{background:none;border:0;padding:0;color:var(--green);text-decoration:underline;font-size:inherit;cursor:pointer}
+.sb-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sb-sw{width:var(--tap);height:var(--tap);border-radius:50%;border:2px solid transparent;background:var(--pc);cursor:pointer}
+.sb-sw[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
 </style>
 
 <div class="wrap">
@@ -140,6 +242,11 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
     <span class="greet" id="greet"></span>
   </header>
 
+  <details class="card sb" id="soundboard">
+    <summary>Soundboard</summary>
+    <div class="sb-body" id="sbBody"></div>
+  </details>
+
   <div class="book">
     <div class="col">
       <article class="card" id="current" aria-labelledby="curh"></article>
@@ -148,6 +255,12 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
         <div class="head"><h2 id="eph">Episodes</h2><button class="btn sm" type="button" id="newEp">New episode</button></div>
         <ul class="mini" id="episodes"></ul>
         <p class="muted">Ideas live in the <a href="desk.html">Writing Desk</a>. Link one to an episode when you plan it.</p>
+      </article>
+
+      <article class="card" aria-labelledby="airh">
+        <div class="head"><h2 id="airh">On air already</h2><span class="eyebrow" id="airN"></span></div>
+        <ul class="mini" id="aired"></ul>
+        <p class="muted">The Booth flags a song played in the last year, and an artist from the last three episodes.</p>
       </article>
     </div>
 
@@ -222,6 +335,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
     </div>
     <label class="check" id="epReleaseRow"><input type="checkbox" id="epRelease"> Guest release agreed</label>
     <div class="f"><label class="label" for="epSummary">Summary for the show notes</label><textarea id="epSummary" placeholder="Two or three sentences. What it's about and why anyone should press play."></textarea></div>
+    <div class="f"><label class="label" for="epUrl">Where it's published (once it's out)</label><input id="epUrl" type="url" placeholder="https://…"></div>
     <div class="f"><label class="label" for="epLinks">Links (one per line)</label><textarea id="epLinks" placeholder="https://…"></textarea></div>
     <div class="f">
       <span class="label">Theme, stings and beds</span>
@@ -307,6 +421,10 @@ import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
+import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
+import { openRunSheet } from "./js/booth-runsheet.js";
+import { backCatalogue, playedBefore } from "./js/booth-played.js";
+import { fillCover } from "./js/booth-cover.js";
 mountShell("podcast");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -317,7 +435,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 //                   slots: [{ id, kind: song|bit, track, piece (Desk piece id, bits), title, mins, notes }]
 //                          the running order: songs play whole; bits are the spoken links between them,
 //                   uses: [{ track, use: theme|bed|segment|sting|full, changes }] (music under or around the talking),
-//                   checks: { <stage>: { <item text>: true } }, created, outAt }
+//                   checks: { <stage>: { <item text>: true } }, created, outAt, url (where it's published),
+//                   takes: { <slot id>: { done, secs, at } } (the run sheet: which cues have a take) }
 //   tracks/<id>   { title, artist, artistUrl, source, licence: CC0|PD|BY|BY-SA|BY-NC|BY-ND|BY-NC-SA|BY-NC-ND|Other,
 //                   version, other (credit wording for non-CC), secs (length), downloaded, proof, notes, created }
 //   settings      { show, host, paid, signoff, checklists: { plan: [..], record: [..], edit: [..], publish: [..] } }
@@ -424,6 +543,8 @@ function epMusic(e) {
   if (sa.length > 1) notes.push({ level: "bad", text: `These share-alike licences can't be combined in one episode: ${sa.map((s) => "CC " + s).join(", ")}. Drop one.` });
   const missing = listed.length - uses.length;
   if (missing > 0) notes.push({ level: "warn", text: `${missing} track${missing > 1 ? "s were" : " was"} removed from the licence log but still listed here.` });
+  if (e.stage !== "out") (e.slots || []).filter((x) => x.kind === "song").map((x) => all.find((t) => t.id === x.track)).filter(Boolean).forEach((t) =>
+    playedBefore({ track: t.id, title: t.title, artist: t.artist }, e.id, episodes(), allTracks(), today()).forEach((n) => notes.push({ ...n, text: `"${t.title}": ${n.text}` })));
   return { uses, notes: dedupe(notes), epLicence: sa.length === 1 ? sa[0] : null };
 }
 const dedupe = (list) => { const s = new Set(); return list.filter((n) => !s.has(n.text) && s.add(n.text)); };
@@ -498,6 +619,36 @@ function cueSheet(e) {
     return `${start}  LINK  ${slotTitle(x)} (about ${mmss(slotSecs(x))})${x.notes ? `\n       ${x.notes}` : ""}`;
   });
   return `${epLabel(e)}\n\n${lines.join("\n\n")}\n\n${mmss(at)}  END`;
+}
+
+// ---------- Run sheet (js/booth-runsheet.js) ----------
+/** The episode as cues: the Record checklist, each slot in order, then a wrap. */
+function runCues(e) {
+  const ticks = e.checks?.record || {};
+  const cues = [{ id: "ready", kind: "ready", title: "Ready to record?", items: lists().record.map((text) => ({ text, done: !!ticks[text] })) }];
+  for (const x of e.slots || []) {
+    if (x.kind === "song") {
+      const t = findTr(x.track);
+      cues.push(t ? { id: x.id, kind: "song", title: t.title, sub: `${t.artist || "Unknown"} · ${mmss(t.secs)}`, read: backAnnounce(t), notes: x.notes }
+        : { id: x.id, kind: "song", title: "A song no longer in the log", notes: x.notes });
+    } else {
+      const piece = x.piece && desk.get("pieces/" + x.piece);
+      cues.push({ id: x.id, kind: "bit", title: slotTitle(x), sub: `about ${mmss(slotSecs(x))}`,
+        notes: [x.notes, piece?.notes].filter(Boolean).join("\n\n"), link: piece?.link || "" });
+    }
+  }
+  cues.push({ id: "end", kind: "end", title: epLabel(e) });
+  return cues;
+}
+function runSheet(id) {
+  const e = findEp(id); if (!e) return;
+  openRunSheet({ label: epLabel(e), cues: runCues(e), ep: e,
+    saveTakes: (takes) => saveEp({ ...(findEp(id) || e), takes }),
+    tickReady: (text, on) => {
+      const x = findEp(id) || e;
+      const rec = { ...(x.checks?.record || {}) }; if (on) rec[text] = true; else delete rec[text];
+      saveEp({ ...x, checks: { ...(x.checks || {}), record: rec } });
+    } });
 }
 
 // ---------- Render ----------
@@ -576,7 +727,7 @@ function render() {
       : null;
     $("current").innerHTML = `
       <div class="head"><div><span class="eyebrow">${selected ? "On the desk" : "Next up"}</span><h2 id="curh">${esc(epLabel(e))}</h2></div>
-        <div class="row"><button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button>${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
+        <div class="row">${(e.slots || []).length ? `<button class="btn sm brass" type="button" data-runsheet="${e.id}">Run sheet</button>` : ""}<button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button>${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
       <div class="meta">${meta.join("")}</div>
       <ol class="steps" aria-label="Stage">${STAGES.map(([k, n], i) => `<li class="${i < si ? "done" : i === si ? "now" : ""}"${i === si ? ' aria-current="step"' : ""}>${n}</li>`).join("")}</ol>
       ${nag ? `<div class="alfred"><span class="who">Alfred</span>${nag}</div>` : ""}
@@ -593,6 +744,8 @@ function render() {
           <span class="sub"><span>${esc(USE_NAME[u.use] || u.use)}</span><span class="tag">${esc(licName(u.t))}</span>${u.changes ? `<span>${esc(u.changes)}</span>` : ""}</span></span></li>`).join("")}</ul>` : ""}
       ${notes.length ? `<ul class="notes">${notes.map((n) => `<li class="${n.level}">${esc(n.text)}</li>`).join("")}</ul>`
         : uses.length ? `<p class="muted"><span class="tag ok">All clear</span> Every track's licence fits how it's used.</p>` : ""}
+      <div class="head"><h3>Cover</h3></div>
+      <div id="coverBox" class="col" style="gap:8px"></div>
       <div class="head"><h3>Credits and show notes</h3><button class="btn sm" type="button" data-copy>Copy</button></div>
       <div class="tabs" role="group" aria-label="Format">${[["plain", "Show notes"], ["html", "Show notes (HTML)"], ["cue", "Cue sheet"], ["spoken", "Credits roll"]]
         .map(([k, n]) => `<button class="chip" type="button" data-tab="${k}" aria-pressed="${outTab === k}">${n}</button>`).join("")}</div>
@@ -601,6 +754,10 @@ function render() {
         : outTab === "cue" ? `<p class="muted">The running order with start times and a back-announcement after each song. Print it, or keep it beside the mic.</p>`
         : outTab === "spoken" ? `<p class="muted">Every credit in one go, for the sign-off. Handy if you skip a back-announcement.</p>` : ""}
       ${e.notes ? `<details><summary style="font-size:16px">Notes</summary><p class="muted" style="white-space:pre-wrap;margin-top:6px">${esc(e.notes)}</p></details>` : ""}`;
+    fillCover($("coverBox"), { ep: e, show: s.show || "", toast,
+      songs: (e.slots || []).filter((x) => x.kind === "song").map((x) => findTr(x.track)?.title).filter(Boolean),
+      save: (cover) => saveEp({ ...(findEp(e.id) || e), cover }),
+      frame: s.coverFrame || "tape", setFrame: (coverFrame) => store.set("settings", { ...settings(), coverFrame }) });
   }
 
   // Episode list
@@ -611,6 +768,14 @@ function render() {
       <span class="sub"><span class="tag ${tagCls}">${STAGE_NAME[x.stage || "plan"]}</span>${x.publish ? `<span>${x.stage === "out" ? "out" : "due"} ${short(x.publish)}</span>` : ""}${bad ? `<span class="tag bad">music problem</span>` : ""}</span></button>
       <button class="btn sm quiet" type="button" data-edit="${x.id}" aria-label="Edit ${esc(epLabel(x))}">Edit</button></li>`;
   }).join("") : `<li><span class="muted">None yet.</span></li>`;
+
+  // The back catalogue
+  const cat = backCatalogue(all, allTracks());
+  $("airN").textContent = cat.length ? `${cat.length} out` : "";
+  $("aired").innerHTML = cat.length ? cat.map((x) => `<li><span style="min-width:0"><span class="title">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(epLabel(x))}</a>` : esc(epLabel(x))}</span>
+      <span class="sub">${x.day ? `<span>${esc(parse(x.day).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))}</span>` : ""}${x.songs.map((g) => `<span>${esc(g.title)}${g.artist ? ` · ${esc(g.artist)}` : ""}</span>`).join("")}</span></span>
+      <button class="btn sm quiet" type="button" data-edit="${x.id}" aria-label="Edit ${esc(epLabel(x))}">Edit</button></li>`).join("")
+    : `<li><span class="muted">Nothing out yet. Each episode lands here, with its songs, once it's out.</span></li>`;
 
   // Licence log
   const usedIn = {};
@@ -629,7 +794,7 @@ function render() {
   const cr = crate();
   $("crateN").textContent = cr.length ? `${cr.length} to check` : "";
   $("crate").innerHTML = cr.map((x) => `<li><span style="min-width:0"><a class="title" href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.title || x.source.replace(/^https?:\/\/(www\.)?/, ""))}</a>
-      <span class="sub">${x.artist ? `<span>${esc(x.artist)}</span>` : ""}${x.notes ? `<span>${esc(x.notes)}</span>` : ""}<span>kept ${short(ymd(new Date(x.created)))}</span></span></span>
+      <span class="sub">${x.artist ? `<span>${esc(x.artist)}</span>` : ""}${x.notes ? `<span>${esc(x.notes)}</span>` : ""}<span>kept ${short(ymd(new Date(x.created)))}</span>${(() => { const n = playedBefore({ title: x.title, artist: x.artist }, null, all, trs, t)[0]; return n ? `<span class="tag warn">${esc(n.text.split(".")[0])}</span>` : ""; })()}</span></span>
       <span class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" data-track="${x.id}">Log it</button><button class="btn sm quiet" type="button" data-unkeep="${x.id}" aria-label="Remove from the crate">✕</button></span></li>`).join("");
 
   // The show
@@ -653,6 +818,7 @@ document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if ("new" in d) { openEpisode(null); return; }
+  if (d.runsheet) { runSheet(d.runsheet); return; }
   if (d.edit) { openEpisode(d.edit); return; }
   if (d.open) { selected = d.open; render(); $("current").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if ("unselect" in d) { selected = null; render(); return; }
@@ -738,6 +904,7 @@ function openEpisode(id) {
   $("epRelease").checked = !!editing.release;
   $("epSummary").value = editing.summary || "";
   $("epLinks").value = editing.links || "";
+  $("epUrl").value = editing.url || "";
   $("epNotes").value = editing.notes || "";
   $("epUses").innerHTML = "";
   (editing.uses || []).forEach(useRow);
@@ -767,7 +934,7 @@ $("epForm").addEventListener("submit", () => {
     piece: $("epPiece").value || null, record: $("epRec").value || null, publish: $("epPub").value || null,
     length: $("epLen").value ? Number($("epLen").value) : null, guest: $("epGuest").value.trim(),
     release: !!$("epGuest").value.trim() && $("epRelease").checked, summary: $("epSummary").value.trim(),
-    links: $("epLinks").value.trim(), notes: $("epNotes").value.trim(), uses,
+    links: $("epLinks").value.trim(), url: $("epUrl").value.trim(), notes: $("epNotes").value.trim(), uses,
     outAt: stage === "out" ? (editing.outAt || new Date().toISOString()) : null,
   });
   if (stage !== "out") selected = editing.id;
@@ -864,7 +1031,7 @@ function openSlot(id, kind) {
 }
 function songHint() {
   const t = findTr($("slTrack").value);
-  const iss = t ? trackIssues(t) : [];
+  const iss = t ? [...playedBefore({ track: t.id, title: t.title, artist: t.artist }, slotEp?.id, episodes(), allTracks(), today()), ...trackIssues(t)] : [];
   $("slSongHint").textContent = !t ? "Log it in the licence log first, with its length." : iss.length ? iss[0].text
     : has(t.licence, "ND") ? "ND: fine played whole. No fading or talking over it." : "Plays whole. Back-announce it once it ends.";
 }
@@ -931,5 +1098,8 @@ $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long"
 selected = new URLSearchParams(location.search).get("ep") || null;
 store.subscribe(render);
 desk.subscribe(render);
+$("soundboard").open = boardOpen();
+$("soundboard").addEventListener("toggle", () => setBoardOpen($("soundboard").open));
+mountBoard($("sbBody"), { store, toast });
 focus.subscribe(render);
 </script>
