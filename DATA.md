@@ -300,6 +300,9 @@ doesn't nudge James to write.
 | `notes` | `{ name, rules, fallback, publish }` | Today's note and greeting (`js/study.js`). |
 | `whimsy` | `{ doors, ... }` | Touches switches (WHIMSY.md). |
 | `breather/day/<date>` | `{ seen: [{ errand, wonder, kind, at }], notToday? }` | The Breather (`index.html#breather`, `js/breather.js`): what it showed that day, so no errand or wonder comes round again within 14 days and the treat stays weekly. Written by the page only; rows older than 30 days are cleared by the page. `wonder` is a `WONDERS` id or `curio:<reading item id>`. Nothing records whether James went. |
+| `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written only by the `breather` function when it taps, so each window taps once a day. Kept apart from the page's `breather/day` row so the two never overwrite each other. Cleared by the function after 30 days. |
+| `breather/settings` | `{ windows?: [{ from, to }], minMinutes? }` | Optional. When to look for a gap (default 11:15–12:30 and 14:30–15:45 New York time) and the least free time worth a tap (default 10). James's to set; no screen for it yet. |
+| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather? } }` | One per device that takes taps (`js/push.js`), written by the page when its switch is turned on, removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
 
 ### `wend`: the Isle of Wend
 
