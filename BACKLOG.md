@@ -25,7 +25,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 ## Open
 
 ### The Breather: ten minutes away from the desk
-- Status: building (PR #NNN, the page; the taps follow in a second PR). Approved by James, 11 Dec 2026.
+- Status: building (PR #147, the page; the taps follow in a second PR). Approved by James, 11 Dec 2026.
 - Why: "healthy dopamine" at the late-morning and 3pm dips, after hours heads-down: delight, surprise, perspective, and getting up from the desk.
 - What: a push tap on the phone and watch only just after a meeting ends with 10+ free minutes in a window; the page offers one errand on his feet and one wonder. Design: docs/superpowers/specs/2026-12-11-breather-design.md.
 - Data: `study` `breather/day/*` (page), later `breather/taps/*`, `push/<device>`, `focus` `running`.

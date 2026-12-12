@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-11 · PR #NNN · The Breather: ten minutes away from the desk
+## 2026-12-11 · PR #147 · The Breather: ten minutes away from the desk
 - For Alfred: the Study has a Breather (`index.html#breather`, "Ten minutes away" in its footer): one errand on his feet and one small wonder to carry, for the late-morning and 3pm dips. You may read `study` `breather/day/*` to see that a breather was offered; never comment on whether he took it, never count them, and never write these rows. You may point him to it if he says he's flagging in a gap. Taps on his phone and watch come in a second PR.
 - Data: `study` `breather/day/<date>` (DATA.md).
 
