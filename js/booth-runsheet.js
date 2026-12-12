@@ -94,6 +94,7 @@ export function openRunSheet({ label, cues, ep, saveTakes, tickReady, saveJots, 
   const now = () => elapsed + (started ? Date.now() - started : 0);
   function draw() {
     const c = cues[at], tk = takes[c.id];
+    const here = jots.filter((j) => j.id === c.id);
     const dots = cues.map((x, i) => `<i class="${i === at ? "now" : x.kind === "ready" ? (x.items.every((y) => y.done) ? "done" : "") : takes[x.id]?.done ? "done" : ""}"></i>`).join("");
     let body = "";
     if (c.kind === "ready") {
@@ -113,7 +114,6 @@ export function openRunSheet({ label, cues, ep, saveTakes, tickReady, saveJots, 
     }
     if (here.length && c.kind !== "end") body += `<ul class="rs-jots">${here.map((j) => `<li><b>${j.secs ? clock(j.secs * 1000) : "noted"}</b> ${esc(j.text)}</li>`).join("")}</ul>`;
     const timed = c.kind === "song" || c.kind === "bit";
-    const here = jots.filter((j) => j.id === c.id);
     root.innerHTML = `
       <div class="rs-top"><span class="ep">${esc(label)} · ${at + 1} of ${cues.length}</span><button class="rs-x" type="button" data-rs="close">Close</button></div>
       <div class="rs-dots">${dots}</div>
@@ -127,7 +127,7 @@ export function openRunSheet({ label, cues, ep, saveTakes, tickReady, saveJots, 
         <div class="rs-nav"><button class="rs-btn" type="button" data-rs="prev" ${at ? "" : "disabled"}>← Back</button>
           <button class="rs-btn" type="button" data-rs="next" ${at < cues.length - 1 ? "" : "disabled"}>Next →</button></div>
       </div>
-      ${saveJots ? `<form class="rs-jot" data-rs-jot><input type="text" aria-label="Jot a note on this cue" placeholder="Jot a note: retake the intro, cut 2:10…" autocomplete="off" enterkeyhint="done">
+      ${saveJots ? `<form class="rs-jot" data-rs-jot><input type="text" aria-label="Jot a note on this cue" placeholder="Jot a note on this cue" autocomplete="off" enterkeyhint="done">
         <button class="rs-btn" type="submit">Jot</button></form>` : ""}`;
     root.querySelectorAll(".rs-dots i").forEach((d, i) => { d.dataset.go = i; d.style.cursor = "pointer"; });
   }
