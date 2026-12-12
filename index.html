@@ -164,6 +164,10 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .morning .m-sec li:first-child{border-top:0;padding-top:2px}
 .morning .m-link{align-self:flex-start;color:var(--ink);font-weight:600;font-size:14px;text-decoration-color:var(--brass);text-underline-offset:3px}
 .morning .m-off{margin:0;color:var(--muted)}
+.morning .m-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.morning .m-fu{min-height:var(--tap);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:none;color:var(--ink);border:1px solid var(--line)}
+.morning .m-fu.solid{background:var(--green);color:var(--on-green, #fff);border-color:var(--green)}
+.morning .m-said{display:block;margin-top:4px;color:var(--muted);font-size:14px}
 .away{display:inline-block;margin-right:4px}
 </style>
 
@@ -247,7 +251,7 @@ import { SUPABASE_URL } from "./js/config.js";
 import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame, curioLink } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { greeting, todaysNote, weekFigures, morningNoteHtml } from "./js/study.js";
+import { greeting, todaysNote, weekFigures, morningNoteHtml, settleFollowup } from "./js/study.js";
 import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
 import { mountSky } from "./js/fx-sky.js";
@@ -377,7 +381,7 @@ function pushSwitch({ kind, btn, note, on: onText, off: offText }) {
     const today = alfred.get("outbox/" + ymd(new Date()));
     link.textContent = today?.subject ? "Alfred's morning note" : "Alfred's morning note (not in yet)";
     if (box.hidden) return;
-    const day = dayOf(), n = alfred.get("outbox/" + day), html = morningNoteHtml(n);
+    const day = dayOf(), n = alfred.get("outbox/" + day), html = morningNoteHtml(n, { followup: (id) => alfred.get("followups/" + id) });
     document.getElementById("m-title").textContent = n?.subject ? n.subject.replace(/^Alfred\s*·\s*/, "") : "The morning note";
     document.getElementById("m-body").innerHTML = html || `<p class="voice">${day === ymd(new Date()) ? "Not written yet. I'll have it ready before you need it." : "No note that day."}</p>`;
   };
@@ -389,6 +393,11 @@ function pushSwitch({ kind, btn, note, on: onText, off: offText }) {
   alfred.subscribe(paint);
   pushSwitch({ kind: "morning", btn: document.getElementById("m-taps"), note: document.getElementById("m-taps-note"),
     on: "The note taps this device. Turn it off", off: "Tell me when it's ready, on this device" });
+  // A follow-up answered here, as from the email's links: Alfred reads followups/<id> and stops (or waits) asking.
+  document.getElementById("m-body").addEventListener("click", (e) => {
+    const b = e.target.closest("button.m-fu"), key = b && "followups/" + b.dataset.f, row = key && alfred.get(key);
+    if (row) alfred.set(key, { ...row, ...settleFollowup(b.dataset.a, ymd(new Date())) });
+  });
   document.getElementById("m-close").addEventListener("click", close);
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   window.addEventListener("hashchange", route);

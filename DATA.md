@@ -319,13 +319,13 @@ doesn't nudge James to write.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days. |
+| `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days, and so does the note in the Study (`index.html#morning`), which writes the same patch with `settledBy: "study"` (done/dropped: `status`, `settledAt`; in 3 days: `status: "open"`, `checkOn` three days on). |
 | `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error, pushedAt? }` | The morning note; `alfred-mail` sends it and writes `sentAt`. On the same send it taps every device whose `study` `push/<device>` takes `morning` (title "The morning note", the `preheader` as its words, so keep that one short sentence) and writes `pushedAt` when one went; the tap opens the note in the Study (`index.html#morning?d=<date>`), which shows the greeting, sections and sign-off. `sections` is `[{ heading, items, pieces?, swap? }]`: the Outfit section carries `pieces` (the `wardrobe` piece ids of the day's outfit) and `swap` (ids for a change of clothes later, e.g. a chore or the evening). The Wardrobe shows them as "This morning's note", counts `pieces` as seen for the variety rule, and the email adds a "See the pieces" link. |
 | `calendar/<date>` | `{ day, events: [{ id, rid, title, start, end, allDay, alfred }], at }` | James's own primary-calendar events, yesterday to two weeks ahead, written every 5 minutes by `alfred-gtasks`. Days older than 14 are cleared. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. |
 | `watch/token` | `{ hash, created }` | Never touch. |
 
-**Alfred:** writes `followups/*` and `outbox/*`. Reads `calendar/*` and `gtasks/state` only.
+**Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*` and `gtasks/state` only.
 
 ### `phone`, `notion`: plumbing (never touch)
 

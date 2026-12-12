@@ -78,3 +78,17 @@ test("morningNoteHtml lays out the note and links an outfit to the Wardrobe", as
   assert.doesNotMatch(html, /Empty/);
   assert.match(html, /Onwards\./);
 });
+
+test("a follow-up in the note gets buttons while due, and says what was settled", async () => {
+  const { morningNoteHtml, settleFollowup } = await import("../js/study.js");
+  const note = { subject: "S", sections: [{ heading: "Follow-ups", items: [{ text: "Quote back?", followup: "f-q" }] }] };
+  const rows = { "f-q": { what: "Quote", status: "open", checkOn: "2026-12-12" } };
+  const html = (r) => morningNoteHtml(note, { followup: () => r, today: "2026-12-12" });
+  assert.match(html(rows["f-q"]), /data-f="f-q" data-a="done">Done</);
+  assert.match(html(rows["f-q"]), /data-a="later">In 3 days</);
+  assert.match(html({ status: "done" }), /Done\. I'll stop asking\./);
+  assert.match(html({ status: "open", checkOn: "2026-12-15" }), /I'll ask again on Tue 15 Dec\./);
+  assert.doesNotMatch(html(null), /button/);
+  assert.deepEqual(settleFollowup("done", "2026-12-12"), { status: "done", settledAt: "2026-12-12", settledBy: "study" });
+  assert.deepEqual(settleFollowup("later", "2026-12-12"), { status: "open", checkOn: "2026-12-15" });
+});
