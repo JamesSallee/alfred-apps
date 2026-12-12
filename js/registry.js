@@ -10,7 +10,7 @@ export const ROOMS = [
   { id: "desk",     store: "desk",     href: "desk.html",     name: "The Writing Desk",    short: "Desk",     desc: "The next post, the bank, draft links and the idea shelf." },
   { id: "training", store: "training", href: "training.html", name: "The Training Room",   short: "Training", desc: "Peloton classes, the weights you lifted, and whether they're going up." },
   { id: "todo",     store: "todo",     href: "todo.html",     name: "The Errand Book",     short: "Errands",  desc: "Everything that needs doing, when it's booked, and what's waiting." },
-  { id: "podcast",  store: "podcast",  href: "podcast.html",  name: "The Recording Booth", short: "Booth",    desc: "Podcast episodes from plan to publish, the music licences and the credits." },
+  { id: "podcast",  store: "podcast",  href: "podcast.html",  name: "The Recording Booth", short: "Booth",    desc: "Podcast episodes from plan to publish, the music licences, the credits and a soundboard." },
   { id: "reading",  store: "reading",  href: "reading.html",  name: "The Reading Room",    short: "Reading",  desc: "The shelf of things to read, the cabinet of curiosities, and the attic." },
   { id: "clubhouse", store: "clubhouse", href: "clubhouse.html", name: "The Good Girl Clubhouse", short: "Mara", desc: "Mara's training, shared with Maggie: today's games, the walk log and how she's coming on." },
   { id: "garage",   store: "garage",   href: "garage.html",   name: "The Garage",          short: "Garage",   desc: "Both cars, shared with Maggie: the log, what's due, and keep or replace." },
