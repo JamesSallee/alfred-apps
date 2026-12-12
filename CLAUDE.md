@@ -3,9 +3,12 @@
 This repo is **Alfred's Study**: James's personal rooms (Ledger, Focus, Shutdown, Larder, Desk, Training, Errand Book,
 Booth, Reading Room, Clubhouse, Wardrobe and the Study itself), served from GitHub Pages with data in Supabase.
 
-Building happens here, in Claude Code. Planning, calendar and coaching happen with **Alfred**, a separate Claude
-project that reads and fills the rooms' data. The two never talk directly: they meet in this repo, through
-[DATA.md](DATA.md), [CHANGES.md](CHANGES.md) and [BACKLOG.md](BACKLOG.md).
+Building is done from the **Alfred** project (since 12 Dec 2026): James asks Alfred for a feature or fix, Alfred
+builds it here and brings back a PR for James to merge. Alfred also plans, coaches, and reads and fills the rooms'
+data. Whoever builds (Alfred, or Claude Code on the Mac for a big job), the repo files are what keep Alfred's
+everyday self accurate: [DATA.md](DATA.md) and [CHANGES.md](CHANGES.md). [BACKLOG.md](BACKLOG.md) is a parking spot
+for someday ideas. Other projects (such as WUFR) stay separate; the Study only knows they exist and takes cues from
+the data they write, as DATA.md describes.
 
 ## The contract with Alfred (non-negotiable)
 
@@ -15,9 +18,9 @@ project that reads and fills the rooms' data. The two never talk directly: they 
    (what to read, what he may now write, what to stop doing). A PR with no data or behaviour change for Alfred
    needs no line.
 3. **No DATA.md update, no merge.** `node --test` checks that every app in `DATA_APPS` has a section in DATA.md.
-4. **Work comes from [BACKLOG.md](BACKLOG.md).** Alfred writes briefs there when James asks him for a feature. Pick
-   one up and build it. In the build PR, move the brief to "Done" with its PR number (open the PR, then add the
-   number); never a separate PR afterwards.
+4. **Work comes from James.** Build what he asks for. If it matches a brief in [BACKLOG.md](BACKLOG.md), move that
+   brief to "Done" with its PR number in the build PR (open the PR, then add the number); never a separate PR
+   afterwards. A new idea that isn't for now can be parked in BACKLOG.md as an idea.
 5. **Shared data needs care.** `larder` and `clubhouse` are shared with another person: never migrate, bulk-edit or
    delete their rows without James saying so.
 
@@ -29,7 +32,8 @@ project that reads and fills the rooms' data. The two never talk directly: they 
 - **Nothing about James's job.** No employer, colleagues, clients, projects, meeting titles or metrics, in code,
   tests, commits or PRs. Work appears only as times and opaque topic letters (`shutdown` / `plans/*`).
 - No new rooms, apps or Supabase tables without James's approval.
-- Don't deploy an edge function or run SQL against the live project without James's OK in the session.
+- Don't merge, deploy an edge function, write live data or run SQL against the live project without James's OK in
+  the session.
 
 ## How the code is put together
 

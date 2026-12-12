@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-12 · PR #161 · Building comes back to Alfred
+- For Alfred: you build the Study again. When James asks for a feature or fix, build it and bring back a PR for him
+  to merge; no more briefs handed to Claude Code. Keep updating DATA.md and adding a "For Alfred" line here with
+  every data change. BACKLOG.md is now a parking spot for someday ideas; briefs already there are built when James
+  asks. The 7 Dec entry below ("building now happens in Claude Code") is replaced by this one.
+- Data: none.
+
 ## 2026-12-12 · PR #160 · WUFR: Send to WUFR from the Writing Desk
 - For Alfred: ideas in the Writing Desk can be marked "could be WUFR" (`wufr`), and once sent to the Newsroom they carry
   `pitched` marks with the starter doc's link and, when sent to an existing episode, its id. Read them only as context
