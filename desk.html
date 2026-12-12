@@ -381,8 +381,9 @@ body.in-journal #journal{display:flex}
     <div class="picks" id="wsSongs"></div>
     <p class="warn" id="wsAgain" hidden></p>
     <p class="err" id="wsErr" role="alert" hidden></p>
+    <p class="muted" id="wsAcct"></p>
     <div class="foot">
-      <button class="btn quiet" type="button" id="wsConnect" hidden>Connect Google Drive</button>
+      <button class="btn quiet" type="button" id="wsConnect" hidden>Connect the WUFR Google account</button>
       <div class="row"><button class="btn quiet" type="button" id="wsCancel">Cancel</button><button class="btn solid" type="submit" id="wsSend">Send</button></div>
     </div>
   </form>
@@ -892,7 +893,20 @@ function openWufr(id) {
   $("wsErr").hidden = true; $("wsConnect").hidden = true; $("wsSend").disabled = false;
   wsRefresh();
   ws.showModal();
+  wsAccount();
 }
+// Which Google account sends: the WUFR one James linked for this alone, not the one Tasks and the watch use.
+async function wsAccount() {
+  $("wsAcct").textContent = navigator.onLine ? "Checking which Google account sends…" : "";
+  try {
+    const st = await callPitch({ a: "status" });
+    $("wsAcct").innerHTML = st.connected ? `Sending as <b>${esc(st.account || "the linked WUFR account")}</b>. <button class="link" type="button" id="wsSwitch">Use another account</button>`
+      : "No WUFR Google account linked yet. Link it once; it's separate from the one Tasks and the watch use.";
+    $("wsConnect").hidden = !!st.connected;
+    if (!st.inbox) { $("wsErr").hidden = false; $("wsErr").textContent = "The Inbox folder isn't set up yet (WUFR_INBOX_FOLDER)."; }
+  } catch { $("wsAcct").textContent = ""; }
+}
+$("wsAcct").addEventListener("click", (e) => { if (e.target.id === "wsSwitch") $("wsConnect").click(); });
 const wsPicked = () => [...$("wsIdeas").querySelectorAll("input:checked")].map((i) => i.value);
 function wsRefresh() {
   const again = pieces().filter((p) => wsPicked().includes(p.id) && (p.pitched || []).length);

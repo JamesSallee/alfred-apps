@@ -2,18 +2,22 @@
 // Newsroom's Inbox folder, and nothing else. Create-only: it never lists, reads, edits or deletes a Drive file.
 // It writes nothing to app_data either; the Desk marks its own ideas "pitched" with the link this returns.
 //
-// It acts as the owner's own Google account (James chose this on 12 Dec 2026: a service account can't create files in
-// a normal shared folder, as it has no Drive storage of its own). The scope is full Drive because the Inbox is a
-// folder this app didn't make; the code still only ever calls files.create.
+// It acts as a Google account James links for WUFR alone (James chose this on 12 Dec 2026: a service account can't
+// create files in a normal shared folder, as it has no Drive storage of its own). It is a DIFFERENT account from the one
+// alfred-gtasks and google-health use: its token has its own vault slot, Google always shows the account chooser when
+// connecting, and the address it connected as is kept (vault, never app_data) so the Desk can say "Sending as …".
+// The scope is full Drive because the Inbox is a folder this app didn't make; the code still only ever calls files.create.
 //
 // POST { a: "start" }   + the owner's sign-in -> { url }: Google's consent page (the Desk sends him there)
-// POST { a: "status" }  + the owner's sign-in -> { connected, inbox }
+// POST { a: "status" }  + the owner's sign-in -> { connected, account, inbox }
 // POST { a: "pitch", ideas: [{ id, title, notes, kind }], songs?: [{ title, artist, licence, source }],
 //        ep?: { id, number, title } }        + the owner's sign-in -> { doc, id, title }
-// GET  ?code=&state=    Google's return trip: keeps the refresh token in the vault (alfred_wufr_drive_refresh)
+// GET  ?code=&state=    Google's return trip: keeps the refresh token (alfred_wufr_drive_refresh) and the account's
+//                       address (alfred_wufr_drive_account) in the vault
 //
 // Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (the Google Cloud project alfred-gtasks uses, with the Drive API
-// enabled, the drive scope added and this function's address as a redirect URI) and WUFR_INBOX_FOLDER (the Inbox
+// enabled, the drive scope added, this function's address as a redirect URI, and, while the project is in Testing, the
+// WUFR account added as a test user) and WUFR_INBOX_FOLDER (the Inbox
 // folder's id, from its Drive address). Owner and the signing secret come from the vault's alfred_notion_config.
 // Deploy with verify_jwt off (Google's return trip has no sign-in; it checks the owner itself).
 
@@ -22,8 +26,10 @@ import { cleanPitch, starterHtml, starterTitle } from "./starter.js";
 
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/wufr-pitch";
 const ROOM = "https://jamessallee.github.io/alfred-apps/desk.html";
-const SCOPE = "https://www.googleapis.com/auth/drive";
+// openid + email only to name the account it connected as; drive for the one create call.
+const SCOPE = "openid email https://www.googleapis.com/auth/drive";
 const VAULT = "alfred_wufr_drive_refresh";
+const VAULT_ACCOUNT = "alfred_wufr_drive_account";
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -81,7 +87,8 @@ Deno.serve(async (req) => {
     if (body.a === "start") return json({ url: await startUrl(c) });
     if (body.a === "status") {
       const { data } = await c.db.rpc("alfred_secret_get", { secret_name: VAULT });
-      return json({ connected: !!data, inbox: !!Deno.env.get("WUFR_INBOX_FOLDER") });
+      const { data: account } = await c.db.rpc("alfred_secret_get", { secret_name: VAULT_ACCOUNT });
+      return json({ connected: !!data, account: data ? account || null : null, inbox: !!Deno.env.get("WUFR_INBOX_FOLDER") });
     }
     if (body.a === "pitch") {
       let p;
@@ -101,7 +108,8 @@ async function startUrl(c: Ctx) {
   const ts = String(Date.now());
   const state = `${ts}.${await hmac(c.cron, "wufr:" + ts)}`;
   const p = new URLSearchParams({ client_id: env("GOOGLE_CLIENT_ID"), redirect_uri: SELF, response_type: "code",
-    scope: SCOPE, access_type: "offline", prompt: "consent", state });
+    // select_account: always ask which Google account, so the usual one is never picked by itself.
+    scope: SCOPE, access_type: "offline", prompt: "select_account consent", state });
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
 async function token(params: Record<string, string>) {
@@ -111,10 +119,10 @@ async function token(params: Record<string, string>) {
   });
   const out = await res.json().catch(() => ({}));
   if (!res.ok || !out.access_token) {
-    if (out.error === "invalid_grant") throw new HttpError(409, "Google Drive needs connecting again. Use \"Connect Google Drive\" in the send sheet.");
+    if (out.error === "invalid_grant") throw new HttpError(409, "The WUFR Google account needs connecting again. Use \"Connect the WUFR Google account\" in the send sheet.");
     throw new HttpError(502, `Google refused the sign-in (${out.error || res.status}).`);
   }
-  return out as { access_token: string; refresh_token?: string; refresh_token_expires_in?: number };
+  return out as { access_token: string; refresh_token?: string; refresh_token_expires_in?: number; id_token?: string };
 }
 async function callback(c: Ctx, code: string, state: string) {
   const [ts, sig] = state.split(".");
@@ -125,14 +133,25 @@ async function callback(c: Ctx, code: string, state: string) {
   if (!t.refresh_token) throw new HttpError(502, "Google didn't hand over a lasting token. Try Connect again.");
   const { error } = await c.db.rpc("alfred_secret_set", { secret_name: VAULT, secret_value: t.refresh_token });
   if (error) throw error;
+  // The id_token came straight from Google's token endpoint over TLS, so its payload can be read without re-checking.
+  const account = emailOf(t.id_token);
+  await c.db.rpc("alfred_secret_set", { secret_name: VAULT_ACCOUNT, secret_value: account || "" });
   const weekly = t.refresh_token_expires_in && t.refresh_token_expires_in < 8 * 86400;
-  return "Connected. The Writing Desk can now send starters to the WUFR Inbox."
+  return `Connected${account ? ` as ${escHtml(account)}` : ""}. The Writing Desk sends WUFR starters from this account only; Tasks and the watch keep their own.`
     + (weekly ? " Google will ask you to reconnect in a week, because the Cloud project is still in Testing." : "");
 }
+function emailOf(idToken?: string) {
+  try {
+    const part = (idToken || "").split(".")[1] || "";
+    const payload = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+    return typeof payload.email === "string" ? payload.email : "";
+  } catch { return ""; }
+}
+const escHtml = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 async function accessToken(c: Ctx) {
   const { data: refresh, error } = await c.db.rpc("alfred_secret_get", { secret_name: VAULT });
   if (error) throw error;
-  if (!refresh) throw new HttpError(409, "Google Drive isn't connected yet. Use \"Connect Google Drive\" in the send sheet.");
+  if (!refresh) throw new HttpError(409, "No WUFR Google account is linked yet. Use \"Connect the WUFR Google account\" in the send sheet.");
   return (await token({ refresh_token: refresh, grant_type: "refresh_token" })).access_token;
 }
 

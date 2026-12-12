@@ -350,5 +350,6 @@ doesn't nudge James to write.
 - Storage bucket `wardrobe`: piece thumbnails.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
-- Vault secret `alfred_wufr_drive_refresh`: James's Google sign-in for `wufr-pitch` (Drive, create-only in code).
+- Vault secrets `alfred_wufr_drive_refresh` and `alfred_wufr_drive_account`: the sign-in and address of the Google account
+  James linked for WUFR alone (`wufr-pitch`; Drive, create-only in code), separate from the Tasks and watch sign-ins.
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
