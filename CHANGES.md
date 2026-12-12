@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #??? · A soundboard in the Recording Booth
+## 2026-12-12 · PR #152 · A soundboard in the Recording Booth
 - For Alfred: the Booth has a soundboard (twelve house pads made in the page, plus James's own recorded clips). You may read `podcast` `pads/*` names, for instance to suggest a sting for a running order. Never write `pads/*` or `board`, and never count or comment on how often he plays them. The clips' audio is in a private bucket you can't and needn't read.
 - Data: `podcast` `pads/<id>`, `board`; Storage bucket `booth` (DATA.md).
 
