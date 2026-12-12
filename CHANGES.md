@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-12 · PR #151 · The morning note taps the phone and watch
+- For Alfred: once `alfred-mail` is deployed, sending the morning note also taps James's phone and watch once (if he has switched it on), with your `preheader` as the words: keep it one short sentence that reads well on a watch. The tap opens the note in the Study, which shows your greeting, sections and sign-off, with Done / In 3 days / Drop on each follow-up, as in the email. An answer there writes `followups/<id>` just as the email's links do, but with `settledBy: "study"`: treat it the same. Nothing changes in how you write or send the note. `pushedAt` on `outbox/<date>` is the function's, not yours.
+- Data: `alfred` `outbox/<date>` gains `pushedAt`; `study` `push/<device>` `kinds` gains `morning`; `followups/<id>` `settledBy` may be `"study"` (DATA.md).
+
 ## 2026-12-12 · PR #156 · A run sheet for recording day
 - For Alfred: the Booth has a full-screen run sheet for recording: the Record checklist, then each song and link with a stopwatch and "Take done". You may read `episodes/<id>` `takes` to see how far a recording got (say, to plan a second session for the rest); never write it, and don't count takes or comment on their lengths.
 - Data: `podcast` `episodes/<id>` `takes` (DATA.md).

@@ -305,7 +305,7 @@ doesn't nudge James to write.
 | `breather/day/<date>` | `{ seen: [{ errand, wonder, kind, at }], notToday? }` | The Breather (`index.html#breather`, `js/breather.js`): what it showed that day, so no errand or wonder comes round again within 14 days and the treat stays weekly. Written by the page only; rows older than 30 days are cleared by the page. `wonder` is a `WONDERS` id or `curio:<reading item id>`. Nothing records whether James went. |
 | `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written only by the `breather` function when it taps, so each window taps once a day. Kept apart from the page's `breather/day` row so the two never overwrite each other. Cleared by the function after 30 days. |
 | `breather/settings` | `{ windows?: [{ from, to }], minMinutes? }` | Optional. When to look for a gap (default 11:15–12:30 and 14:30–15:45 New York time) and the least free time worth a tap (default 10). James's to set; no screen for it yet. |
-| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather? } }` | One per device that takes taps (`js/push.js`), written by the page when its switch is turned on, removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
+| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
 
 ### `wend`: the Isle of Wend
 
@@ -319,13 +319,13 @@ doesn't nudge James to write.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days. |
-| `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error }` | The morning note; `alfred-mail` sends it and writes `sentAt`. `sections` is `[{ heading, items, pieces?, swap? }]`: the Outfit section carries `pieces` (the `wardrobe` piece ids of the day's outfit) and `swap` (ids for a change of clothes later, e.g. a chore or the evening). The Wardrobe shows them as "This morning's note", counts `pieces` as seen for the variety rule, and the email adds a "See the pieces" link. |
+| `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days, and so does the note in the Study (`index.html#morning`), which writes the same patch with `settledBy: "study"` (done/dropped: `status`, `settledAt`; in 3 days: `status: "open"`, `checkOn` three days on). |
+| `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error, pushedAt? }` | The morning note; `alfred-mail` sends it and writes `sentAt`. On the same send it taps every device whose `study` `push/<device>` takes `morning` (title "The morning note", the `preheader` as its words, so keep that one short sentence) and writes `pushedAt` when one went; the tap opens the note in the Study (`index.html#morning?d=<date>`), which shows the greeting, sections and sign-off. `sections` is `[{ heading, items, pieces?, swap? }]`: the Outfit section carries `pieces` (the `wardrobe` piece ids of the day's outfit) and `swap` (ids for a change of clothes later, e.g. a chore or the evening). The Wardrobe shows them as "This morning's note", counts `pieces` as seen for the variety rule, and the email adds a "See the pieces" link. |
 | `calendar/<date>` | `{ day, events: [{ id, rid, title, start, end, allDay, alfred }], at }` | James's own primary-calendar events, yesterday to two weeks ahead, written every 5 minutes by `alfred-gtasks`. Days older than 14 are cleared. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. |
 | `watch/token` | `{ hash, created }` | Never touch. |
 
-**Alfred:** writes `followups/*` and `outbox/*`. Reads `calendar/*` and `gtasks/state` only.
+**Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*` and `gtasks/state` only.
 
 ### `phone`, `notion`: plumbing (never touch)
 
