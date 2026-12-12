@@ -139,7 +139,12 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .breather .when{font-family:var(--display);font-weight:var(--display-w);font-size:26px;line-height:1.15;margin:0}
 .breather .errand{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 20px 22px;
   font-size:19px;line-height:1.45;box-shadow:inset 0 0 0 5px var(--bg), inset 0 0 0 6px var(--line)}
+.breather .errand{display:flex;flex-direction:column;gap:12px}
+.breather .art{width:108px;height:72px;display:block}
 .breather .carry{display:flex;flex-direction:column;gap:6px}
+.breather .carry .row{display:flex;gap:12px;align-items:center}
+.breather .carry .art{width:66px;height:44px;flex:none}
+.breather .art[hidden]{display:none}
 .breather .carry .voice{font-size:17px;line-height:1.45}
 .breather .acts{display:flex;gap:10px;flex-wrap:wrap}
 .breather .acts button{min-height:var(--tap);padding:10px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
@@ -202,8 +207,8 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 <section class="breather" id="breather" hidden role="dialog" aria-modal="true" aria-labelledby="br-when">
   <div class="card">
     <h2 class="when" id="br-when">Ten minutes. The desk will keep.</h2>
-    <div class="errand" id="br-errand"></div>
-    <div class="carry"><span class="label">Carry this with you</span><span class="voice" id="br-wonder"></span></div>
+    <div class="errand"><svg class="art" id="br-art" viewBox="0 0 120 80" aria-hidden="true"></svg><span id="br-errand"></span></div>
+    <div class="carry"><span class="label">Carry this with you</span><span class="row"><svg class="art" id="br-curio" viewBox="0 0 120 80" aria-hidden="true" hidden></svg><span class="voice" id="br-wonder"></span></span></div>
     <div class="acts"><button type="button" class="go-now" id="br-go">Off I go</button><button type="button" class="another" id="br-another">Another</button></div>
     <p class="bye voice" id="br-bye" hidden></p>
   </div>
@@ -212,6 +217,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 <script type="module">
 import { esc } from "./js/ui.js";
 import { ymd, daysBetween } from "./js/dates.js";
+import { BREATHER_ART } from "./js/fx-breather.js";
 import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
@@ -325,6 +331,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     });
     document.getElementById("br-errand").textContent = p.errand.text;
     document.getElementById("br-wonder").textContent = p.wonder.text;
+    document.getElementById("br-art").innerHTML = BREATHER_ART[p.errand.kind] || "";
+    const curio = document.getElementById("br-curio");
+    curio.toggleAttribute("hidden", !p.wonder.curio); curio.innerHTML = p.wonder.curio ? BREATHER_ART.curio : "";
     const row = days[today] || {};
     st.study.set("breather/day/" + today, { ...row, seen: [...(row.seen || []), { errand: p.errand.id, wonder: p.wonder.id, kind: p.errand.kind, at: new Date().toISOString() }] });
     for (const d of Object.keys(days)) if (daysBetween(d, today) > KEEP_DAYS) st.study.remove("breather/day/" + d);

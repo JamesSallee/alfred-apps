@@ -163,3 +163,11 @@ test("maraGame names one of this week's games from the Clubhouse", () => {
   assert.equal(maraGame("2026-12-11", {}, () => 0), game(wk.focus[0]).name);
   assert.ok(wk.focus.map((id) => game(id).name).includes(maraGame("2026-12-11", {}, () => 0.99)));
 });
+
+import { BREATHER_ART } from "../js/fx-breather.js";
+
+test("every kind of errand, and a curio, has its drawing", () => {
+  for (const kind of new Set([...ERRANDS.map((e) => e.kind), "curio"])) {
+    assert.match(BREATHER_ART[kind] || "", /<path|<circle|<rect/, kind);
+  }
+});

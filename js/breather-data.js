@@ -5,11 +5,11 @@
 
 export const ERRANDS = [
   // Move: from his own lifts when there are some (js/breather.js fills {move} and {lb}).
-  { id: "lift-ten", kind: "move", text: "Ten slow {move} with the {lb}s. Count them out loud. Then the stairs, twice." },
+  { id: "lift-ten", kind: "move", text: "{move} with the {lb}s: ten slow reps, counted out loud. Then the stairs, twice." },
   { id: "lift-pyramid", kind: "move", text: "{move} with the {lb}s: 5, then 4, then 3. Rest by looking out of a window." },
-  { id: "lift-tempo", kind: "move", text: "Eight {move} at the {lb}s, three seconds down each. The rest of the day can wait." },
-  { id: "lift-two", kind: "move", text: "Two easy sets of {move} at the {lb}s. Stop while it still feels good." },
-  { id: "lift-pause", kind: "move", text: "Six {move} with the {lb}s, a pause at the hardest point. Then shake it all out." },
+  { id: "lift-tempo", kind: "move", text: "{move} at the {lb}s: eight reps, three seconds down each. The rest of the day can wait." },
+  { id: "lift-two", kind: "move", text: "{move} at the {lb}s: two easy sets. Stop while it still feels good." },
+  { id: "lift-pause", kind: "move", text: "{move} with the {lb}s: six reps, a pause at the hardest point. Then shake it all out." },
   { id: "lift-ladder", kind: "move", text: "{move} at the {lb}s: 1, 2, 3, 4, 5. Walk a lap of the house between rungs." },
   { id: "stairs", kind: "move", text: "The stairs, five times. Not fast. Just up and down until your legs remember they're there." },
   { id: "squats", kind: "move", text: "Twenty squats, slow on the way down. Then stand tall and breathe out longer than you breathe in." },
