@@ -24,13 +24,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### The Breather: ten minutes away from the desk
-- Status: building (PR #147, the page; the taps follow in a second PR). Approved by James, 11 Dec 2026.
-- Why: "healthy dopamine" at the late-morning and 3pm dips, after hours heads-down: delight, surprise, perspective, and getting up from the desk.
-- What: a push tap on the phone and watch only just after a meeting ends with 10+ free minutes in a window; the page offers one errand on his feet and one wonder. Design: docs/superpowers/specs/2026-12-11-breather-design.md.
-- Data: `study` `breather/day/*` (page), later `breather/taps/*`, `push/<device>`, `focus` `running`.
-- For Alfred: read-only; never comment on whether it was taken.
-
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
@@ -92,6 +85,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Status: parked (ntfy code drafted; only if Gmail alerts fail)
 
 ## Done
+- **The Breather: ten minutes away from the desk** (PRs #147 and #148, 11 Dec 2026). James's "healthy dopamine" for the late-morning and 3pm dips: a page in the Study with one errand on his feet (his own lifts, outside, Mara, the piano, a weekly treat) and one wonder (sometimes from his own cabinet of curiosities), each with a small drawing; and a tap on the phone and watch only just after a meeting ends with ten free minutes ahead (James's choice), never during a Focus session, at weekends or on days off, with "Not today". Web Push wiring shared by any future kind of tap. Needs the `breather` deploy and `breather.sql`.
 - **Bug: the link reader ran out of CPU** (PR #146, 11 Dec 2026). `reading-peek`'s parsing moved to `page.js`, one linear pass at a time (a made-up 3 MB page: 7.5 s before, under 10 ms after); shorteners followed by their Location header before any HTML is read; the body read as a stream and capped at 2 MB, with 600 KB parsed once scripts are cut out; what's known (title, url) goes back if parsing runs long. "Pack for the trip" skips a piece the reader can't manage (online only) and stops only after three misses in a row, saying how many it packed and skipped. Pieces titled "t.co" get one quiet retry, counted only once the reader answers. Needs the `reading-peek` deploy.
 - **Room colours and banners** (PR #143, 10 Dec 2026). A colour per room (Larder, Booth and Clubhouse tuned darker for AA), a banner on every tab with the room's drawing redrawn to one standard and a slim bar once you scroll, coloured tiles and left edges on the Study's and Maggie's doors, and a "Room colours" switch under Touches.
 - **Polish the Study's front page** (PR #142, 10 Dec 2026). Warm parchment paper in every room (brown-black at night), Literata headings at 600 in place of Young Serif, an evening scene and sky on a dark page, one-line doors on the phone, the date, title, greeting and surprise as one block beside the scene on tablet, doors without figures (`doorFigures` removed), and the hidden "This week" stat fixed.

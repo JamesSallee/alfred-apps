@@ -183,6 +183,27 @@ pull request, along with `scripts/check-cache-bump.js`, which fails if a cached 
 
 Bump `CACHE` in `sw.js` when changing files so devices pick up the new version on the next open (the pull request check reminds you).
 
+## The Breather
+
+Ten minutes away from the desk (`index.html#breather`): one errand on your feet and one small wonder, for the
+late-morning and 3pm dips. Open it by hand from "Ten minutes away" in the Study's footer, or let it tap the phone
+(and the Pixel Watch, which shows the phone's notifications) **only just after a meeting ends** with ten free
+minutes ahead, inside 11:15–12:30 or 14:30–15:45 New York time. A quiet stretch with no meetings never gets a tap,
+and nor does a running Focus Room session, a weekend, or a day with an all-day "Off", "Holiday", "Away",
+"Vacation" or "Leave" event. One tap per window; "Not today" on the notification quietens the rest of the day.
+
+- Picks: `js/breather.js`, words in `js/breather-data.js`, drawings in `js/fx-breather.js`.
+- Taps: `js/push.js` (the device's switch, at the bottom of the Breather page), `sw.js` (shows the notice),
+  `supabase/functions/breather` (`gap.js` the rule, `notice.js` the words, `push.ts` sending, shared by any kind of tap).
+
+### Setting it up
+
+1. Deploy the function with verify_jwt off: `supabase functions deploy breather --no-verify-jwt`. It makes its
+   VAPID key pair on first use and keeps it in the vault (`alfred_breather_vapid`): nothing to type in.
+2. Run `supabase/breather.sql` (after `gtasks.sql`) to schedule the 5-minute check.
+3. On the phone, open the Breather and tap "Tap me after meetings, on this device", then allow notifications.
+4. To check a device, POST `{ "a": "test" }` to the function with the cron secret.
+
 ## The Wardrobe
 
 Private to its owner, like every room except the Larder. Built for a changing size: measurements once a month,

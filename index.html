@@ -144,13 +144,16 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .breather .carry{display:flex;flex-direction:column;gap:6px}
 .breather .carry .row{display:flex;gap:12px;align-items:center}
 .breather .carry .art{width:66px;height:44px;flex:none}
-.breather .art[hidden]{display:none}
+.breather .art[hidden],.breather [hidden]{display:none}
 .breather .carry .voice{font-size:17px;line-height:1.45}
 .breather .acts{display:flex;gap:10px;flex-wrap:wrap}
 .breather .acts button{min-height:var(--tap);padding:10px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
 .breather .go-now{background:var(--green);color:var(--on-green, #fff);border:1px solid var(--green)}
 .breather .another{background:none;color:var(--ink);border:1px solid var(--line)}
 .breather .bye{margin:0;color:var(--muted)}
+.breather .taps{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.breather .taps button{align-self:flex-start;background:none;border:0;padding:6px 0;font:inherit;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:var(--tap)}
+.breather .taps small{color:var(--muted);font-size:12.5px}
 .away{display:inline-block;margin-right:4px}
 </style>
 
@@ -211,6 +214,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
     <div class="carry"><span class="label">Carry this with you</span><span class="row"><svg class="art" id="br-curio" viewBox="0 0 120 80" aria-hidden="true" hidden></svg><span class="voice" id="br-wonder"></span></span></div>
     <div class="acts"><button type="button" class="go-now" id="br-go">Off I go</button><button type="button" class="another" id="br-another">Another</button></div>
     <p class="bye voice" id="br-bye" hidden></p>
+    <div class="taps"><button type="button" id="br-taps">Tap me after meetings, on this device</button><small id="br-taps-note">Late morning and around 3pm, only just after a meeting ends with ten free minutes ahead.</small></div>
   </div>
 </section>
 
@@ -218,6 +222,8 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 import { esc } from "./js/ui.js";
 import { ymd, daysBetween } from "./js/dates.js";
 import { BREATHER_ART } from "./js/fx-breather.js";
+import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./js/push.js";
+import { SUPABASE_URL } from "./js/config.js";
 import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
@@ -338,15 +344,54 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     st.study.set("breather/day/" + today, { ...row, seen: [...(row.seen || []), { errand: p.errand.id, wonder: p.wonder.id, kind: p.errand.kind, at: new Date().toISOString() }] });
     for (const d of Object.keys(days)) if (daysBetween(d, today) > KEEP_DAYS) st.study.remove("breather/day/" + d);
   };
-  const open = () => {
+  const open = (pick = true) => {
     const m = Number(new URLSearchParams(location.hash.split("?")[1] || "").get("m"));
     document.getElementById("br-when").textContent = minutesLine(m || null);
     document.getElementById("br-bye").hidden = true;
     box.hidden = false; document.body.style.overflow = "hidden";
-    show(); document.getElementById("br-go").focus({ preventScroll: true });
+    for (const el of box.querySelectorAll(".errand, .carry, #br-another")) el.hidden = !pick;
+    if (pick) show();
+    document.getElementById("br-go").focus({ preventScroll: true });
   };
+  // "Not today" from the notification: no more taps today, and nothing more said about it.
+  const notToday = () => {
+    const today = ymd(new Date()), row = st.study.get("breather/day/" + today) || {};
+    st.study.set("breather/day/" + today, { ...row, notToday: true });
+    const bye = document.getElementById("br-bye");
+    bye.textContent = "Right you are. Tomorrow, then."; bye.hidden = false;
+    setTimeout(close, 2200);
+  };
+  // Taps on this device (js/push.js): its own switch, kept in study push/<device> with the kinds it takes.
+  const tapsBtn = document.getElementById("br-taps"), tapsNote = document.getElementById("br-taps-note");
+  const dev = deviceId(), pushKey = "push/" + dev;
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const paintTaps = () => {
+    const on = !!st.study.get(pushKey)?.kinds?.breather;
+    tapsBtn.textContent = on ? "Taps are on for this device. Turn them off" : "Tap me after meetings, on this device";
+    if (!canPush) { tapsBtn.disabled = true; tapsNote.textContent = "This device can't take taps. The page still works by hand."; }
+    else if (!on && Notification.permission === "denied") tapsNote.textContent = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again.";
+  };
+  st.study.subscribe(paintTaps);
+  tapsBtn.addEventListener("click", async () => {
+    const row = st.study.get(pushKey), on = !row?.kinds?.breather, next = withKind(row, "breather", on);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (next.empty) { st.study.remove(pushKey); if (sub) await sub.unsubscribe(); return; }
+      if (!sub) {
+        if (await Notification.requestPermission() !== "granted") { tapsNote.textContent = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again."; return; }
+        const { key } = await (await fetch(KEY_URL(SUPABASE_URL))).json();
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
+      }
+      st.study.set(pushKey, subscriptionRow(sub.toJSON(), { ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString(), kinds: next.kinds }));
+    } catch (e) { console.warn("[breather] taps", e); tapsNote.textContent = "Couldn't set up taps just now. Try again in a minute."; }
+  });
   const close = () => { box.hidden = true; document.body.style.overflow = ""; if (location.hash.startsWith("#breather")) history.replaceState(null, "", location.pathname + location.search); };
-  const route = () => { if (location.hash.startsWith("#breather")) open(); else if (!box.hidden) close(); };
+  const route = () => {
+    if (location.hash.startsWith("#breather-not-today")) { open(false); notToday(); }
+    else if (location.hash.startsWith("#breather")) open();
+    else if (!box.hidden) close();
+  };
   document.getElementById("br-another").addEventListener("click", show);
   document.getElementById("br-go").addEventListener("click", close);
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
