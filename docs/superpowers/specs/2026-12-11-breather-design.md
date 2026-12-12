@@ -126,7 +126,7 @@ All in the existing `study` app; no new tables.
 | Key | Shape | Why |
 |---|---|---|
 | `breather/settings` | `{ on, windows: [{ from, to }], minMinutes }` | James's switch and windows. Defaults: off until he turns it on; 11:15 to 12:30 and 14:30 to 15:45; 10 minutes. |
-| `breather/push/<device>` | `{ endpoint, keys, ua, at }` | The device's push subscription. Written by the page, read by `breather`. |
+| `push/<device>` | `{ endpoint, keys, ua, at, kinds: { breather } }` | The device's push subscription, shared by any kind of tap (James, 11 Dec: build the wiring so other rooms can use it), each kind with its own switch. Only `breather` to start. |
 | `breather/day/<date>` | `{ seen: { errand, wonder, kind, at }[], notToday? }` | Written by the page: what was shown, so picks don't repeat, and "Not today". Cleared after 30 days. |
 | `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written by the server only, so a window taps once. Kept apart from the page's row so the two never overwrite each other. |
 
