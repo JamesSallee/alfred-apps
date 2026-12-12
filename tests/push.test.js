@@ -2,7 +2,8 @@
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { b64urlToBytes, subscriptionRow, deviceId, withKind, payloadToNotice } from "../js/push.js";
+import { b64urlToBytes, subscriptionRow, deviceId, withKind } from "../js/push.js";
+import { payloadToNotice } from "../supabase/functions/breather/notice.js";
 
 test("b64urlToBytes reads a VAPID public key", () => {
   assert.deepEqual([...b64urlToBytes("AQID_-8")], [1, 2, 3, 255, 239]);
@@ -36,4 +37,13 @@ test("payloadToNotice builds the quiet notification and where a tap goes", () =>
   assert.equal(n.options.data.open, "index.html#breather?m=14");
   assert.equal(n.options.data.notToday, "index.html#breather-not-today");
   assert.equal(payloadToNotice({ kind: "other", title: "T", body: "B", open: "todo.html" }).options.data.open, "todo.html");
+});
+
+import { tapBody } from "../supabase/functions/breather/notice.js";
+
+test("tapBody says how long in words, and offers ten minutes of a long gap", () => {
+  assert.equal(tapBody(14), "Fourteen minutes before your next thing. Want them?");
+  assert.equal(tapBody(10), "Ten minutes before your next thing. Want them?");
+  assert.equal(tapBody(27), "Twenty-seven minutes before your next thing. Want them?");
+  assert.equal(tapBody(30), "Half an hour before anything else. Want ten minutes of it?");
 });

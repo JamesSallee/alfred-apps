@@ -1,4 +1,4 @@
-// The Breather's gap rule: when to tap James's phone and watch. Pure sums, no imports, so the `breather` edge
+// The Breather's gap rule (supabase/functions/breather/gap.js): when to tap James's phone and watch. Pure sums, no imports, so the `breather` edge
 // function (Deno) and the tests (Node) share it. James's choice (11 Dec 2026): tap ONLY just after a meeting ends,
 // never in a quiet stretch, because heads-down time isn't on the calendar and an empty slot is not a break.
 // Busy times are the week's meetings (`shutdown` plans/<Monday> blocks, times only) and his own timed events

@@ -2,7 +2,7 @@
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busyBlocks, isDayOff, shouldTap, nyClock } from "../js/breather-gap.js";
+import { busyBlocks, isDayOff, shouldTap, nyClock } from "../supabase/functions/breather/gap.js";
 
 const DAY = "2026-12-10"; // a Thursday
 const m = (hhmm) => { const [h, mm] = hhmm.split(":").map(Number); return h * 60 + mm; };
