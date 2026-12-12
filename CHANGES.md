@@ -22,6 +22,10 @@ James's approval rules still apply.
 - For Alfred: the Booth has a full-screen run sheet for recording: the Record checklist, then each song and link with a stopwatch and "Take done". You may read `episodes/<id>` `takes` to see how far a recording got (say, to plan a second session for the rest); never write it, and don't count takes or comment on their lengths.
 - Data: `podcast` `episodes/<id>` `takes` (DATA.md).
 
+## 2026-12-12 · PR #154 · Episode covers in the Recording Booth
+- For Alfred: each episode in the Booth can have a cover. The Booth writes a picture prompt for James to paste into ChatGPT, and he adds the picture back. You may read `episodes/<id>` `cover` to see one exists, say before a publish block; never write it. The picture is in a private bucket you can't read.
+- Data: `podcast` `episodes/<id>` `cover`, `settings.coverFrame`; bucket `booth` now also takes JPEG covers (DATA.md).
+
 ## 2026-12-12 · PR #152 · A soundboard in the Recording Booth
 - For Alfred: the Booth has a soundboard (twelve house pads made in the page, plus James's own recorded clips). You may read `podcast` `pads/*` names, for instance to suggest a sting for a running order. Never write `pads/*` or `board`, and never count or comment on how often he plays them. The clips' audio is in a private bucket you can't and needn't read.
 - Data: `podcast` `pads/<id>`, `board`; Storage bucket `booth` (DATA.md).

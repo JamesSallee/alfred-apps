@@ -167,9 +167,9 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece`, `takes` | No rows yet; shape from `podcast.html` and README. `takes` `{ <slot id>: { done, secs, at } }`: the run sheet's record of which cues have a take, and the last take's length. |
+| `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece`, `cover`, `takes` | No rows yet; shape from `podcast.html` and README. `cover` `{ at, w, h }` once a cover picture is added: the picture is in the private bucket `booth` at `<owner id>/covers/<id>`; the title label is drawn on it in the page. `takes` `{ <slot id>: { done, secs, at } }`: the run sheet's record of which cues have a take, and the last take's length. |
 | `tracks/<id>` | `{ title, artist, source, licence, version, notes, found, created }` | Licence log; `found: true` = still in the crate. |
-| `settings` | `{ checklists, paid }` | (no row yet) |
+| `settings` | `{ checklists, paid, coverFrame }` | `coverFrame` tape \| polaroid \| record \| dial \| stamp: the frame every cover is drawn in (tape if unset). |
 | `pads/<id>` | `{ name, colour, secs, start, type, size, created }` | One of James's own soundboard clips. `colour` rust \| brass \| green \| teal \| navy \| plum \| rose \| slate; `secs` its length; `start` where the sound begins (the quiet before it is skipped). The audio is in the private Storage bucket `booth` at `<owner id>/<id>`, never in the row. Written only by the Booth. |
 | `board` | `{ hide: [house pad ids] }` | House pads James has put away (`js/booth-sounds.js` ids: rimshot, applause, tada, trombone, drumroll, gong, correct, wrong, crickets, whoosh, scratch, boing). |
 
@@ -339,5 +339,5 @@ doesn't nudge James to write.
 - `ai_usage` (`supabase/larder.sql`): every paid Claude call and the monthly cap.
 - Storage bucket `wardrobe`: piece thumbnails.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
-- Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips, owner only (see `podcast` `pads/*`).
+- Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.

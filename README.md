@@ -350,6 +350,9 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
   device, so it works for a grin at the dips and as live stingers while recording. Long-press, or "Edit pads", to rename,
   recolour or delete a clip, or put a house pad away. Clips are `pads/<id>` (name and colour) with the audio in the private
   Storage bucket `booth` (`supabase/booth.sql`); each device keeps a copy in Cache Storage and plays offline.
+- **Cover** (`js/booth-cover.js`, on the episode). "Copy prompt for ChatGPT" writes a picture prompt from the title, summary,
+  month and songs with a fixed style line; James pastes it into the ChatGPT app and adds the picture back. The Booth draws the
+  show name, number and title on a strip of tape over it and offers a 1400 px PNG. The picture is in the `booth` bucket.
 
 ## How the Booth and the Desk connect
 

@@ -222,6 +222,10 @@ details.sb summary{font-size:19px}
 .sb-fader input::-moz-range-thumb{width:18px;height:32px;border-radius:3px;border:1px solid #0b0a08;
   background:linear-gradient(90deg,#8e877b,#e3ddd0 45%,#1d1a16 45% 55%,#e3ddd0 55%,#9a9387);box-shadow:0 2px 3px rgba(0,0,0,.5)}
 .sb-note{margin:0}
+/* Episode cover (js/booth-cover.js) */
+.cv-frame img{display:block;width:100%;max-width:420px;aspect-ratio:1;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;color:var(--muted)}
+.cv-how .out{margin-top:6px}
 .linkish{background:none;border:0;padding:0;color:var(--green);text-decoration:underline;font-size:inherit;cursor:pointer}
 .sb-swatches{display:flex;gap:8px;flex-wrap:wrap}
 .sb-sw{width:var(--tap);height:var(--tap);border-radius:50%;border:2px solid transparent;background:var(--pc);cursor:pointer}
@@ -412,6 +416,7 @@ import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
 import { openRunSheet } from "./js/booth-runsheet.js";
+import { fillCover } from "./js/booth-cover.js";
 mountShell("podcast");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -729,6 +734,8 @@ function render() {
           <span class="sub"><span>${esc(USE_NAME[u.use] || u.use)}</span><span class="tag">${esc(licName(u.t))}</span>${u.changes ? `<span>${esc(u.changes)}</span>` : ""}</span></span></li>`).join("")}</ul>` : ""}
       ${notes.length ? `<ul class="notes">${notes.map((n) => `<li class="${n.level}">${esc(n.text)}</li>`).join("")}</ul>`
         : uses.length ? `<p class="muted"><span class="tag ok">All clear</span> Every track's licence fits how it's used.</p>` : ""}
+      <div class="head"><h3>Cover</h3></div>
+      <div id="coverBox" class="col" style="gap:8px"></div>
       <div class="head"><h3>Credits and show notes</h3><button class="btn sm" type="button" data-copy>Copy</button></div>
       <div class="tabs" role="group" aria-label="Format">${[["plain", "Show notes"], ["html", "Show notes (HTML)"], ["cue", "Cue sheet"], ["spoken", "Credits roll"]]
         .map(([k, n]) => `<button class="chip" type="button" data-tab="${k}" aria-pressed="${outTab === k}">${n}</button>`).join("")}</div>
@@ -737,6 +744,10 @@ function render() {
         : outTab === "cue" ? `<p class="muted">The running order with start times and a back-announcement after each song. Print it, or keep it beside the mic.</p>`
         : outTab === "spoken" ? `<p class="muted">Every credit in one go, for the sign-off. Handy if you skip a back-announcement.</p>` : ""}
       ${e.notes ? `<details><summary style="font-size:16px">Notes</summary><p class="muted" style="white-space:pre-wrap;margin-top:6px">${esc(e.notes)}</p></details>` : ""}`;
+    fillCover($("coverBox"), { ep: e, show: s.show || "", toast,
+      songs: (e.slots || []).filter((x) => x.kind === "song").map((x) => findTr(x.track)?.title).filter(Boolean),
+      save: (cover) => saveEp({ ...(findEp(e.id) || e), cover }),
+      frame: s.coverFrame || "tape", setFrame: (coverFrame) => store.set("settings", { ...settings(), coverFrame }) });
   }
 
   // Episode list
