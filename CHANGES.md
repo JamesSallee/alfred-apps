@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-11 · PR #NNN · The Breather: ten minutes away from the desk
+- For Alfred: the Study has a Breather (`index.html#breather`, "Ten minutes away" in its footer): one errand on his feet and one small wonder to carry, for the late-morning and 3pm dips. You may read `study` `breather/day/*` to see that a breather was offered; never comment on whether he took it, never count them, and never write these rows. You may point him to it if he says he's flagging in a gap. Taps on his phone and watch come in a second PR.
+- Data: `study` `breather/day/<date>` (DATA.md).
+
 ## 2026-12-11 · PR #146 · The link reader fixed (ran out of CPU)
 - For Alfred: nothing new to read or write. Once `reading-peek` is deployed, shelf pieces shared from X arrive with their real titles and reading times again, older "t.co" pieces get them on James's next visit, and "Pack for the trip" packs most of the shelf. If James mentions a pack that stopped, it now says how many it packed and skipped.
 - Data: none.

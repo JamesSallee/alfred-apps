@@ -35,7 +35,7 @@ export const ERRANDS = [
   { id: "small", kind: "look", text: "Go outside and find the smallest living thing you can. Moss, ant, a speck of lichen." },
   { id: "bookshelf", kind: "look", text: "Pull a book from the shelf you haven't opened in a year. Read one page, standing up." },
   // Home: things within ten steps.
-  { id: "mara", kind: "home", text: "A quick round of {game} with Mara. She has been waiting all day for exactly this." },
+  { id: "mara", kind: "home", text: "A quick round of “{game}” with Mara. She has been waiting all day for exactly this." },
   { id: "mara-garden", kind: "home", text: "Take Mara out to the garden. Let her sniff whatever she likes for as long as she likes." },
   { id: "piano", kind: "home", text: "Five minutes at the piano. Play the one thing your hands know without asking." },
   { id: "piano-new", kind: "home", text: "Piano: pick out a tune you've never played, by ear. Wrong notes are the fun part." },

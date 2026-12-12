@@ -130,6 +130,23 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 /* Tablets in landscape and desktops: two columns of doors so all ten fit on one screen. */
 @media (min-width:900px){.wrap{max-width:var(--w-work)}.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion: reduce){.room,.room .mark svg{transition:none}.room:hover{transform:none}.room:hover .mark svg,.room:active .mark svg,.room:focus-visible .mark svg{transform:none}}
+/* The Breather (index.html#breather): ten minutes away from the desk. A postcard over the Study, not a dashboard.
+   docs/superpowers/specs/2026-12-11-breather-design.md */
+.breather{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:flex;justify-content:center;
+  padding:max(28px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 40px max(18px, env(safe-area-inset-left, 0px))}
+.breather[hidden]{display:none}
+.breather .card{max-width:460px;width:100%;margin:auto 0;display:flex;flex-direction:column;gap:18px}
+.breather .when{font-family:var(--display);font-weight:var(--display-w);font-size:26px;line-height:1.15;margin:0}
+.breather .errand{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 20px 22px;
+  font-size:19px;line-height:1.45;box-shadow:inset 0 0 0 5px var(--bg), inset 0 0 0 6px var(--line)}
+.breather .carry{display:flex;flex-direction:column;gap:6px}
+.breather .carry .voice{font-size:17px;line-height:1.45}
+.breather .acts{display:flex;gap:10px;flex-wrap:wrap}
+.breather .acts button{min-height:var(--tap);padding:10px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+.breather .go-now{background:var(--green);color:var(--on-green, #fff);border:1px solid var(--green)}
+.breather .another{background:none;color:var(--ink);border:1px solid var(--line)}
+.breather .bye{margin:0;color:var(--muted)}
+.away{display:inline-block;margin-right:4px}
 </style>
 
 <div class="wrap">
@@ -171,7 +188,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </section>
 
   <footer id="foot">Pin this page or add it to your home screen. Everything else is one tap away.
-    <div><button type="button" class="touches" id="touches">Touches</button></div>
+    <div><a class="touches away" href="#breather">Ten minutes away</a><button type="button" class="touches" id="touches">Touches</button></div>
     <div class="cup" id="cup">
       <div class="cup-back" aria-hidden="true"></div>
       <a class="cup-bottle" id="cup-bottle" href="wend.html" aria-label="A ship in a bottle" tabindex="-1" aria-hidden="true">
@@ -182,9 +199,20 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </footer>
 </div>
 
+<section class="breather" id="breather" hidden role="dialog" aria-modal="true" aria-labelledby="br-when">
+  <div class="card">
+    <h2 class="when" id="br-when">Ten minutes. The desk will keep.</h2>
+    <div class="errand" id="br-errand"></div>
+    <div class="carry"><span class="label">Carry this with you</span><span class="voice" id="br-wonder"></span></div>
+    <div class="acts"><button type="button" class="go-now" id="br-go">Off I go</button><button type="button" class="another" id="br-another">Another</button></div>
+    <p class="bye voice" id="br-bye" hidden></p>
+  </div>
+</section>
+
 <script type="module">
 import { esc } from "./js/ui.js";
-import { ymd } from "./js/dates.js";
+import { ymd, daysBetween } from "./js/dates.js";
+import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { greeting, todaysNote, weekFigures } from "./js/study.js";
@@ -278,6 +306,44 @@ document.getElementById("rooms").addEventListener("click", (e) => {
   Object.values(stores).forEach(s => s.subscribe(renderWeek));
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+// ---------- The Breather (#breather): one errand on your feet and one wonder to carry (js/breather.js) ----------
+// Opened from its push tap (#breather?m=14) or by hand from the footer. Only what was shown is kept, in
+// `study` breather/day/<date>, so nothing repeats within a fortnight. No ticks, no score, nothing about skipping it.
+{
+  const box = document.getElementById("breather");
+  const st = { study: openStore("study"), training: openStore("training"), reading: openStore("reading"), clubhouse: openStore("clubhouse") };
+  const KEEP_DAYS = 30;
+  const show = () => {
+    const today = ymd(new Date());
+    const days = Object.fromEntries(st.study.list("breather/day/").map((x) => [x.key.slice(13), x.value]));
+    const p = pickBreather({
+      today, month: new Date().getMonth() + 1, recent: recentSeen(days, today),
+      moves: liftsFrom(Object.fromEntries(st.training.list("log/").map((x) => [x.key, x.value]))),
+      curios: curiosFrom(Object.fromEntries(st.reading.list("items/").map((x) => [x.key, x.value]))),
+      mara: maraGame(today, st.clubhouse.get("settings") || {}),
+    });
+    document.getElementById("br-errand").textContent = p.errand.text;
+    document.getElementById("br-wonder").textContent = p.wonder.text;
+    const row = days[today] || {};
+    st.study.set("breather/day/" + today, { ...row, seen: [...(row.seen || []), { errand: p.errand.id, wonder: p.wonder.id, kind: p.errand.kind, at: new Date().toISOString() }] });
+    for (const d of Object.keys(days)) if (daysBetween(d, today) > KEEP_DAYS) st.study.remove("breather/day/" + d);
+  };
+  const open = () => {
+    const m = Number(new URLSearchParams(location.hash.split("?")[1] || "").get("m"));
+    document.getElementById("br-when").textContent = minutesLine(m || null);
+    document.getElementById("br-bye").hidden = true;
+    box.hidden = false; document.body.style.overflow = "hidden";
+    show(); document.getElementById("br-go").focus({ preventScroll: true });
+  };
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; if (location.hash.startsWith("#breather")) history.replaceState(null, "", location.pathname + location.search); };
+  const route = () => { if (location.hash.startsWith("#breather")) open(); else if (!box.hidden) close(); };
+  document.getElementById("br-another").addEventListener("click", show);
+  document.getElementById("br-go").addEventListener("click", close);
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("hashchange", route);
+  route();
+}
 
 // ---------- The cupboard in the footer ----------
 {

@@ -141,3 +141,25 @@ test("liftsFrom takes the latest weight per move, heaviest tier", () => {
   assert.deepEqual(liftsFrom(rows).sort((a, b) => a.name.localeCompare(b.name)), [{ name: "Goblet squat", lb: 35 }, { name: "Row", lb: 20 }]);
   assert.deepEqual(liftsFrom({}), []);
 });
+
+import { curiosFrom, maraGame } from "../js/breather.js";
+import { weekOf, game } from "../js/clubhouse.js";
+
+test("curiosFrom keeps the cabinet's curiosities, not wants, sites or the feed", () => {
+  const rows = {
+    "items/a": { kind: "curio", title: "A map of every lighthouse", drawer: "Maps" },
+    "items/b": { kind: "curio", title: "Socks", drawer: "Wants & gifts" },
+    "items/c": { kind: "curio", title: "A site", drawer: "Websites" },
+    "items/d": { kind: "curio", title: "From the feed", drawer: "From the feed" },
+    "items/e": { kind: "read", title: "A long read" },
+    "items/f": { kind: "curio", title: "", drawer: "Odd" },
+    "settings": { drawers: [] },
+  };
+  assert.deepEqual(curiosFrom(rows), [{ id: "a", title: "A map of every lighthouse" }]);
+});
+
+test("maraGame names one of this week's games from the Clubhouse", () => {
+  const wk = weekOf("2026-12-11", {});
+  assert.equal(maraGame("2026-12-11", {}, () => 0), game(wk.focus[0]).name);
+  assert.ok(wk.focus.map((id) => game(id).name).includes(maraGame("2026-12-11", {}, () => 0.99)));
+});

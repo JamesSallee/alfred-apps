@@ -4,6 +4,8 @@
 // twice running, the treat at most once a week, about one wonder in four from his own cabinet of curiosities.
 import { ERRANDS, WONDERS } from "./breather-data.js";
 import { addDays, daysBetween } from "./dates.js";
+import { isWants, isSites, isFeed } from "./reading.js";
+import { weekOf, game } from "./clubhouse.js";
 
 const SPAN = 14;
 const TREAT_GAP = 7;
@@ -98,4 +100,15 @@ export function liftsFrom(rows) {
     }
   }
   return [...latest].map(([name, lb]) => ({ name, lb }));
+}
+
+/** The cabinet's curiosities from `reading` rows: kind curio, titled, not in Wants & gifts, Sites or the feed. */
+export const curiosFrom = (rows) => Object.entries(rows || {})
+  .filter(([k, v]) => k.startsWith("items/") && v?.kind === "curio" && v.title && !isWants(v.drawer) && !isSites(v.drawer) && !isFeed(v.drawer))
+  .map(([k, v]) => ({ id: k.slice(6), title: v.title }));
+
+/** One of this week's Clubhouse games by name (read only; nothing is ticked), or null. */
+export function maraGame(day, settings = {}, rand = Math.random) {
+  const names = (weekOf(day, settings).focus || []).map((id) => game(id)?.name).filter(Boolean);
+  return names.length ? choose(names, rand) : null;
 }
