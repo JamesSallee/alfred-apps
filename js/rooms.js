@@ -179,11 +179,14 @@ export function writingTime(focus, pieceId) {
 }
 /** Recording Booth → Writing Desk: which Desk pieces an unfinished episode uses, as pieceId -> [{ ep, label, role }].
  *  role is "idea" (the episode's own idea) or "link" (the script for a spoken link in the running order). */
+//  Since the WUFR sync (BACKLOG "WUFR"), an episode's running order lives in the Booth's own prep/<id>; old-style rows
+//  with slots on the episode itself still count.
 export function onAir(podcast) {
   const out = {};
-  podcast.list("episodes/").forEach(({ key, value: e }) => {
-    if (!e?.title || e.stage === "out") return;
-    const ep = key.slice(9), label = e.number != null && e.number !== "" ? `Ep ${e.number}` : e.title;
+  podcast.list("episodes/").forEach(({ key, value: s }) => {
+    const ep = key.slice(9), e = { ...s, ...(podcast.get("prep/" + ep) || {}) };
+    if (!e?.title || e.stage === "out" || e.aired) return;
+    const label = e.number != null && e.number !== "" ? `Ep ${e.number}` : e.title;
     const add = (pid, role) => { if (pid) (out[pid] ||= []).push({ ep, label, role }); };
     add(e.piece, "idea");
     (e.slots || []).forEach((x) => x.kind === "bit" && add(x.piece, "link"));

@@ -99,3 +99,17 @@ test("recording-day jots copy out as one line each, stamped with their cue", () 
   assert.equal(jotsText([{ cue: "Cold open", secs: 95, text: "Retake the first line" }, { cue: "Wrap", text: "Bed too loud" }], "Ep 7: Seven"),
     "Recording notes: Ep 7: Seven\n\n[Cold open · 1:35] Retake the first line\n[Wrap] Bed too loud");
 });
+
+test("the Desk still sees which pieces are links in an episode's running order, now kept in prep/", async () => {
+  const { onAir } = await import("../js/rooms.js");
+  const { fakeStore } = await import("./setup.js");
+  const pod = fakeStore({
+    "episodes/W-7": { number: 7, title: "Seven", stage: "record" },
+    "prep/W-7": { slots: [{ id: "s", kind: "bit", piece: "p1" }] },
+    "episodes/W-6": { number: 6, title: "Six", stage: "publish", aired: "2026-11-01" },
+    "prep/W-6": { slots: [{ id: "s", kind: "bit", piece: "p2" }] },
+  });
+  const air = onAir(pod);
+  assert.deepEqual(air.p1, [{ ep: "W-7", label: "Ep 7", role: "link" }]);
+  assert.equal(air.p2, undefined, "an aired episode is done with its scripts");
+});
