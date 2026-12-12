@@ -137,7 +137,7 @@ const DRAW = {
     }
     ctx.textAlign = "center"; ctx.fillStyle = "#fff6e2";
     const { size, lines } = fit(ctx, title, 230, SERIF, 44, 26);
-    const top = cy - ((lines.length - 1) * size) / 2 + size * 0.1 - 6;
+    const top = cy - 26 - (lines.length - 1) * size * 1.02; // the title sits above the spindle hole
     lines.forEach((l, i) => ctx.fillText(l, cx, top + i * size * 1.02));
     ctx.font = SANS(18, 700); spaced(ctx, 3); ctx.fillStyle = "#fbefd6";
     ctx.fillText(epNo(number) ? `EP ${epNo(number)}  ·  SIDE A` : "SIDE A", cx, cy + 96);
