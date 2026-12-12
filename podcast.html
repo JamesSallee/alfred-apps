@@ -128,6 +128,36 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
 .use select,.use input{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:13.5px;min-width:0}
 .toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .toast button{background:none;border:0;color:var(--brass-soft);font-weight:700;text-decoration:underline}
+/* Soundboard (js/booth-board.js): big pads, three across on a phone. Each pad's colour is mixed with the paper. */
+details.sb summary{font-size:19px}
+.sb-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.sb-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sb-vol{display:flex;gap:8px;align-items:center;flex:1;min-width:150px;max-width:360px;margin-right:auto}
+.sb-vol input{flex:1;accent-color:var(--room,var(--green));min-width:0}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+@media (max-width:520px){.sb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sb-pad{aspect-ratio:1.45}}
+.sb-pad{position:relative;overflow:hidden;aspect-ratio:1.25;border-radius:12px;border:1px solid color-mix(in srgb,var(--pc) 45%,var(--line));
+  background:color-mix(in srgb,var(--pc) 15%,var(--paper));box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--pc) 55%,transparent);
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;padding:9px 10px;text-align:left;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .08s ease-out}
+.sb-pad:active{transform:scale(.96)}
+.sb-pad .nm{font-weight:700;font-size:14.5px;line-height:1.15;overflow-wrap:anywhere}
+.sb-pad .ln{font-size:12px;color:var(--muted)}
+.sb-pad .pr{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--pc);transform:scaleX(0);transform-origin:left}
+.sb-pad.on{background:color-mix(in srgb,var(--pc) 32%,var(--paper));border-color:var(--pc)}
+.sb-pad.on .pr{animation:sb-run linear forwards}
+@keyframes sb-run{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.sb-pad.on .pr{animation:none;transform:none}.sb-pad{transition:none}}
+.sb-pad.add{--pc:var(--muted);background:transparent;border-style:dashed;box-shadow:none}
+.sb-pad.add .nm{color:var(--room,var(--green))}
+.sb-pad.rec{--pc:var(--rust);border-style:solid;background:var(--rust-soft)}
+.sb-pad.rec .nm{color:var(--rust)}
+.editing .sb-pad:not(.add){outline:1.5px dashed color-mix(in srgb,var(--pc) 70%,transparent);outline-offset:-5px}
+.sb-note{margin:0}
+.linkish{background:none;border:0;padding:0;color:var(--green);text-decoration:underline;font-size:inherit;cursor:pointer}
+.sb-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sb-sw{width:var(--tap);height:var(--tap);border-radius:50%;border:2px solid transparent;background:var(--pc);cursor:pointer}
+.sb-sw[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
 </style>
 
 <div class="wrap">
@@ -139,6 +169,11 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
     </div>
     <span class="greet" id="greet"></span>
   </header>
+
+  <details class="card sb" id="soundboard">
+    <summary>Soundboard</summary>
+    <div class="sb-body" id="sbBody"></div>
+  </details>
 
   <div class="book">
     <div class="col">
@@ -307,6 +342,7 @@ import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
+import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
 mountShell("podcast");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -931,5 +967,8 @@ $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long"
 selected = new URLSearchParams(location.search).get("ep") || null;
 store.subscribe(render);
 desk.subscribe(render);
+$("soundboard").open = boardOpen();
+$("soundboard").addEventListener("toggle", () => setBoardOpen($("soundboard").open));
+mountBoard($("sbBody"), { store, toast });
 focus.subscribe(render);
 </script>

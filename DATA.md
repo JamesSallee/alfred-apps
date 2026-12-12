@@ -170,8 +170,11 @@ Source of truth for personal to-dos.
 | `episodes/<id>` | stage (Plan → Record → Edit → Publish → Out), per-stage ticks, `slots` (running order), `uses`, `piece` | No rows yet; shape from `podcast.html` and README. |
 | `tracks/<id>` | `{ title, artist, source, licence, version, notes, found, created }` | Licence log; `found: true` = still in the crate. |
 | `settings` | `{ checklists, paid }` | (no row yet) |
+| `pads/<id>` | `{ name, colour, secs, start, type, size, created }` | One of James's own soundboard clips. `colour` rust \| brass \| green \| teal \| navy \| plum \| rose \| slate; `secs` its length; `start` where the sound begins (the quiet before it is skipped). The audio is in the private Storage bucket `booth` at `<owner id>/<id>`, never in the row. Written only by the Booth. |
+| `board` | `{ hide: [house pad ids] }` | House pads James has put away (`js/booth-sounds.js` ids: rimshot, applause, tada, trombone, drumroll, gong, correct, wrong, crickets, whoosh, scratch, boing). |
 
-**Alfred:** read when a podcast block is due.
+**Alfred:** read when a podcast block is due. You may read the pads' names (say, to suggest one for a running order);
+never write `pads/*` or `board`, and never comment on how often he plays them.
 
 ### `reading`: the Reading Room
 
@@ -336,4 +339,5 @@ doesn't nudge James to write.
 - `ai_usage` (`supabase/larder.sql`): every paid Claude call and the monthly cap.
 - Storage bucket `wardrobe`: piece thumbnails.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
+- Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips, owner only (see `podcast` `pads/*`).
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
