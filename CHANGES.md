@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #NNN · Building comes back to Alfred
+## 2026-12-12 · PR #161 · Building comes back to Alfred
 - For Alfred: you build the Study again. When James asks for a feature or fix, build it and bring back a PR for him
   to merge; no more briefs handed to Claude Code. Keep updating DATA.md and adding a "For Alfred" line here with
   every data change. BACKLOG.md is now a parking spot for someday ideas; briefs already there are built when James
