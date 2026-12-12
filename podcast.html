@@ -422,6 +422,7 @@ import { openStore } from "./js/sync.js";
 import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
+import { openRunSheet } from "./js/booth-runsheet.js";
 import { backCatalogue, playedBefore } from "./js/booth-played.js";
 import { fillCover } from "./js/booth-cover.js";
 mountShell("podcast");
@@ -434,7 +435,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 //                   slots: [{ id, kind: song|bit, track, piece (Desk piece id, bits), title, mins, notes }]
 //                          the running order: songs play whole; bits are the spoken links between them,
 //                   uses: [{ track, use: theme|bed|segment|sting|full, changes }] (music under or around the talking),
-//                   checks: { <stage>: { <item text>: true } }, created, outAt, url (where it's published) }
+//                   checks: { <stage>: { <item text>: true } }, created, outAt, url (where it's published),
+//                   takes: { <slot id>: { done, secs, at } } (the run sheet: which cues have a take) }
 //   tracks/<id>   { title, artist, artistUrl, source, licence: CC0|PD|BY|BY-SA|BY-NC|BY-ND|BY-NC-SA|BY-NC-ND|Other,
 //                   version, other (credit wording for non-CC), secs (length), downloaded, proof, notes, created }
 //   settings      { show, host, paid, signoff, checklists: { plan: [..], record: [..], edit: [..], publish: [..] } }
@@ -619,6 +621,36 @@ function cueSheet(e) {
   return `${epLabel(e)}\n\n${lines.join("\n\n")}\n\n${mmss(at)}  END`;
 }
 
+// ---------- Run sheet (js/booth-runsheet.js) ----------
+/** The episode as cues: the Record checklist, each slot in order, then a wrap. */
+function runCues(e) {
+  const ticks = e.checks?.record || {};
+  const cues = [{ id: "ready", kind: "ready", title: "Ready to record?", items: lists().record.map((text) => ({ text, done: !!ticks[text] })) }];
+  for (const x of e.slots || []) {
+    if (x.kind === "song") {
+      const t = findTr(x.track);
+      cues.push(t ? { id: x.id, kind: "song", title: t.title, sub: `${t.artist || "Unknown"} · ${mmss(t.secs)}`, read: backAnnounce(t), notes: x.notes }
+        : { id: x.id, kind: "song", title: "A song no longer in the log", notes: x.notes });
+    } else {
+      const piece = x.piece && desk.get("pieces/" + x.piece);
+      cues.push({ id: x.id, kind: "bit", title: slotTitle(x), sub: `about ${mmss(slotSecs(x))}`,
+        notes: [x.notes, piece?.notes].filter(Boolean).join("\n\n"), link: piece?.link || "" });
+    }
+  }
+  cues.push({ id: "end", kind: "end", title: epLabel(e) });
+  return cues;
+}
+function runSheet(id) {
+  const e = findEp(id); if (!e) return;
+  openRunSheet({ label: epLabel(e), cues: runCues(e), ep: e,
+    saveTakes: (takes) => saveEp({ ...(findEp(id) || e), takes }),
+    tickReady: (text, on) => {
+      const x = findEp(id) || e;
+      const rec = { ...(x.checks?.record || {}) }; if (on) rec[text] = true; else delete rec[text];
+      saveEp({ ...x, checks: { ...(x.checks || {}), record: rec } });
+    } });
+}
+
 // ---------- Render ----------
 let selected = null;   // the episode open on the desk; null = the next one due
 let outTab = "plain";
@@ -695,7 +727,7 @@ function render() {
       : null;
     $("current").innerHTML = `
       <div class="head"><div><span class="eyebrow">${selected ? "On the desk" : "Next up"}</span><h2 id="curh">${esc(epLabel(e))}</h2></div>
-        <div class="row"><button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button>${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
+        <div class="row">${(e.slots || []).length ? `<button class="btn sm brass" type="button" data-runsheet="${e.id}">Run sheet</button>` : ""}<button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button>${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
       <div class="meta">${meta.join("")}</div>
       <ol class="steps" aria-label="Stage">${STAGES.map(([k, n], i) => `<li class="${i < si ? "done" : i === si ? "now" : ""}"${i === si ? ' aria-current="step"' : ""}>${n}</li>`).join("")}</ol>
       ${nag ? `<div class="alfred"><span class="who">Alfred</span>${nag}</div>` : ""}
@@ -786,6 +818,7 @@ document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if ("new" in d) { openEpisode(null); return; }
+  if (d.runsheet) { runSheet(d.runsheet); return; }
   if (d.edit) { openEpisode(d.edit); return; }
   if (d.open) { selected = d.open; render(); $("current").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if ("unselect" in d) { selected = null; render(); return; }
