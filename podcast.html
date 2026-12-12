@@ -131,6 +131,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100% -
 /* Soundboard (js/booth-board.js), dressed as a broadcast cart machine: the same dark panel in light and dark mode.
    A meter bridge (on-air lamp, VU meter, two rubber keys), the carts as lit keys with masking-tape labels, a master
    fader. Only transform and opacity move; reduced motion stills the needle, the blink and the tape's run-down. */
+@font-face{font-family:"Permanent Marker";src:url(fonts/permanent-marker.woff2) format("woff2");font-display:swap}
 details.sb summary{font-size:19px}
 .sb-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .sb-deck{--cream:#efe6cf;--engrave:rgba(239,230,207,.62);position:relative;display:flex;flex-direction:column;gap:14px;
@@ -187,20 +188,21 @@ details.sb summary{font-size:19px}
 .sb-pad .led{position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:#2a221a;box-shadow:inset 0 1px 1px rgba(0,0,0,.7)}
 .sb-pad.on .led{background:color-mix(in srgb,var(--pc) 35%,#fff3c4);box-shadow:0 0 6px 2px color-mix(in srgb,var(--pc) 60%,#ffd27a)}
 .sb-pad .no{position:absolute;top:5px;right:8px;font:700 10px/1 var(--body);letter-spacing:.08em;color:var(--engrave)}
-.sb-pad .tape{position:relative;z-index:1;display:flex;flex-direction:column;gap:1px;padding:4px 6px 5px;border-radius:2px;overflow:hidden;
+.sb-pad .tape{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;height:2.7em;padding:0 7px;border-radius:2px;overflow:hidden;
+  font:15px/1.05 "Permanent Marker","Marker Felt","Comic Sans MS",cursive;
   background:linear-gradient(180deg,#f5ecd6,#e9dfc4);color:#2a2520;box-shadow:0 1px 1px rgba(0,0,0,.35);transform:rotate(-.6deg)}
 .sb-pad:nth-child(3n+2) .tape{transform:rotate(.5deg)}
 .sb-pad:nth-child(4n+3) .tape{transform:rotate(-.2deg)}
-.sb-pad .nm{font-weight:800;font-size:12.5px;line-height:1.15;letter-spacing:.03em;text-transform:uppercase;overflow-wrap:normal;word-break:normal;hyphens:manual;
+.sb-pad .nm{font:inherit;overflow-wrap:normal;word-break:normal;hyphens:manual;
 }
 .sb-pad .tape .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:520px){.sb-pad{aspect-ratio:1.2}.sb-pad .tape{padding:4px 5px}.sb-pad .nm{font-size:10.5px;letter-spacing:0}}
+@media (max-width:520px){.sb-pad{aspect-ratio:1.2}.sb-pad .tape{padding:0 5px;font-size:14px}}
 .sb-pad .ln{font-size:11px;color:#6d6455}
 .sb-pad .pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--pc) 80%,#000);transform:scaleX(0);transform-origin:left}
 .sb-pad.on .pr{animation:sb-run linear forwards}
 @keyframes sb-run{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .sb-pad.add{background:rgba(0,0,0,.18);border:1.5px dashed rgba(239,230,207,.32);box-shadow:none;justify-content:flex-end;gap:2px;padding:22px 10px 9px}
-.sb-pad.add .nm{color:var(--cream)}
+.sb-pad.add .nm{color:var(--cream);font-weight:800;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
 .sb-pad.add .ln{color:var(--engrave)}
 .sb-pad.add .led{background:#5a2a1d}
 .sb-pad.rec{--pc:#b4532f;border-style:solid;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.2)),#5e2a1b;transform:translateY(3px)}

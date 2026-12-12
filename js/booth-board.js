@@ -68,7 +68,7 @@ export function vuFace() {
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${db > 0 ? "hot" : ""}"/>${txt ? `<text x="${tx}" y="${ty}" class="${db >= 0 ? "hot" : ""}">${txt}</text>` : ""}`;
   }).join("");
   const [ax, ay] = at(ang(0), 59), [bx, by] = at(ang(3), 59);
-  return `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M${ax} ${ay} A59 59 0 0 1 ${bx} ${by}" class="zone"/>${ticks}<text x="60" y="49" class="vu">VU</text></svg>`;
+  return `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M${ax} ${ay} A59 59 0 0 1 ${bx} ${by}" class="zone"/>${ticks}<text x="60" y="43" class="vu">VU</text></svg>`;
 }
 
 /** "0.9 s" under ten seconds, "1:05" above. */
@@ -215,8 +215,8 @@ export function mountBoard(root, { store, toast }) {
       const on = playing.has(p.id);
       const len = p.kind === "clip" ? fmtSecs((p.secs || 0) - (p.start || 0)) : "";
       return `<button type="button" class="sb-pad${on ? " on" : ""}${p.kind === "house" ? " house" : ""}" data-pad="${esc(p.id)}"
-        style="--pc:${HEX[p.colour] || HEX.slate}" aria-pressed="${on}"><i class="led" aria-hidden="true"></i><span class="no" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-        <span class="tape"><span class="nm">${esc(p.name || "Untitled")}</span>${len ? `<span class="ln">${len}</span>` : ""}<i class="pr" aria-hidden="true"></i></span></button>`;
+        style="--pc:${HEX[p.colour] || HEX.slate}" aria-pressed="${on}"><i class="led" aria-hidden="true"></i><span class="no">${String(i + 1).padStart(2, "0")}${len ? ` · ${len}` : ""}</span>
+        <span class="tape"><span class="nm">${esc(p.name || "Untitled")}</span><i class="pr" aria-hidden="true"></i></span></button>`;
     });
     const recLabel = rec ? `<span class="nm">Recording</span><span class="ln" data-sb="clock">${fmtSecs(Math.max(0.1, (Date.now() - rec.started) / 1000))}</span><span class="ln">Tap to stop</span>`
       : `<span class="nm">Record</span><span class="ln">Up to a minute</span>`;
