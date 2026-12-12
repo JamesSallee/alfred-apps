@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #??? · The Booth remembers what it has played
+## 2026-12-12 · PR #155 · The Booth remembers what it has played
 - For Alfred: the Booth has an "On air already" list (out episodes, their dates and songs) and flags a song played in the last year, or an artist from the last three episodes, in the running order and the crate. You may read `episodes/<id>` `url` (where an episode is published) and suggest he fill it in after a publish block; never write it.
 - Data: `podcast` `episodes/<id>` `url` (DATA.md).
 
