@@ -155,6 +155,15 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .breather .taps{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
 .breather .taps button{align-self:flex-start;background:none;border:0;padding:6px 0;font:inherit;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:var(--tap)}
 .breather .taps small{color:var(--muted);font-size:12.5px}
+.note .morning-link{align-self:flex-start;font-size:14px;font-weight:600}
+.morning .m-body{display:flex;flex-direction:column;gap:16px}
+.morning .m-greet{margin:0;font-size:17px;line-height:1.5}
+.morning .m-sec{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.morning .m-sec ul{margin:0;padding:0;list-style:none}
+.morning .m-sec li{padding:8px 0;border-top:1px solid var(--line);line-height:1.5}
+.morning .m-sec li:first-child{border-top:0;padding-top:2px}
+.morning .m-link{align-self:flex-start;color:var(--ink);font-weight:600;font-size:14px;text-decoration-color:var(--brass);text-underline-offset:3px}
+.morning .m-off{margin:0;color:var(--muted)}
 .away{display:inline-block;margin-right:4px}
 </style>
 
@@ -172,6 +181,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   <section class="note" aria-labelledby="noteh">
     <h2 id="noteh">Today's note</h2>
     <ul id="notes"></ul>
+    <a class="morning-link" id="morning-link" href="#morning">Alfred's morning note</a>
   </section>
 
   <section class="tankfront" id="tankfront" hidden aria-label="Today's aquarium"></section>
@@ -219,6 +229,15 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </div>
 </section>
 
+<section class="breather morning" id="morning" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="card">
+    <h2 class="when" id="m-title">The morning note</h2>
+    <div class="m-body" id="m-body"></div>
+    <div class="acts"><button type="button" class="go-now" id="m-close">Right</button></div>
+    <div class="taps"><button type="button" id="m-taps">Tell me when it's ready, on this device</button><small id="m-taps-note">One quiet tap when Alfred has written it. Nothing else.</small></div>
+  </div>
+</section>
+
 <script type="module">
 import { esc } from "./js/ui.js";
 import { ymd, daysBetween } from "./js/dates.js";
@@ -228,7 +247,7 @@ import { SUPABASE_URL } from "./js/config.js";
 import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame, curioLink } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { greeting, todaysNote, weekFigures } from "./js/study.js";
+import { greeting, todaysNote, weekFigures, morningNoteHtml } from "./js/study.js";
 import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
 import { mountSky } from "./js/fx-sky.js";
@@ -320,6 +339,62 @@ document.getElementById("rooms").addEventListener("click", (e) => {
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
+// ---------- Taps on this device (js/push.js) ----------
+// One switch per kind of tap, kept in study push/<device> with the kinds this device takes.
+function pushSwitch({ kind, btn, note, on: onText, off: offText }) {
+  const study = openStore("study"), pushKey = "push/" + deviceId();
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const blocked = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again.";
+  const paint = () => {
+    const on = !!study.get(pushKey)?.kinds?.[kind];
+    btn.textContent = on ? onText : offText;
+    if (!canPush) { btn.disabled = true; note.textContent = "This device can't take taps. The page still works by hand."; }
+    else if (!on && Notification.permission === "denied") note.textContent = blocked;
+  };
+  study.subscribe(paint);
+  btn.addEventListener("click", async () => {
+    const row = study.get(pushKey), next = withKind(row, kind, !row?.kinds?.[kind]);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (next.empty) { study.remove(pushKey); if (sub) await sub.unsubscribe(); return; }
+      if (!sub) {
+        if (await Notification.requestPermission() !== "granted") { note.textContent = blocked; return; }
+        const { key } = await (await fetch(KEY_URL(SUPABASE_URL))).json();
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
+      }
+      study.set(pushKey, subscriptionRow(sub.toJSON(), { ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString(), kinds: next.kinds }));
+    } catch (e) { console.warn("[push]", kind, e); note.textContent = "Couldn't set up taps just now. Try again in a minute."; }
+  });
+}
+
+// ---------- Alfred's morning note (#morning, or #morning?d=<date> from its tap) ----------
+// The note is Alfred's `alfred` outbox/<date>, the one he emails; this page only reads it.
+{
+  const box = document.getElementById("morning"), alfred = openStore("alfred"), link = document.getElementById("morning-link");
+  const dayOf = () => new URLSearchParams(location.hash.split("?")[1] || "").get("d") || ymd(new Date());
+  const paint = () => {
+    const today = alfred.get("outbox/" + ymd(new Date()));
+    link.textContent = today?.subject ? "Alfred's morning note" : "Alfred's morning note (not in yet)";
+    if (box.hidden) return;
+    const day = dayOf(), n = alfred.get("outbox/" + day), html = morningNoteHtml(n);
+    document.getElementById("m-title").textContent = n?.subject ? n.subject.replace(/^Alfred\s*·\s*/, "") : "The morning note";
+    document.getElementById("m-body").innerHTML = html || `<p class="voice">${day === ymd(new Date()) ? "Not written yet. I'll have it ready before you need it." : "No note that day."}</p>`;
+  };
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; if (location.hash.startsWith("#morning")) history.replaceState(null, "", location.pathname + location.search); };
+  const route = () => {
+    if (location.hash.startsWith("#morning")) { box.hidden = false; document.body.style.overflow = "hidden"; paint(); document.getElementById("m-close").focus({ preventScroll: true }); }
+    else if (!box.hidden) close();
+  };
+  alfred.subscribe(paint);
+  pushSwitch({ kind: "morning", btn: document.getElementById("m-taps"), note: document.getElementById("m-taps-note"),
+    on: "The note taps this device. Turn it off", off: "Tell me when it's ready, on this device" });
+  document.getElementById("m-close").addEventListener("click", close);
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("hashchange", route);
+  route();
+}
+
 // ---------- The Breather (#breather): one errand on your feet and one wonder to carry (js/breather.js) ----------
 // Opened from its push tap (#breather?m=14) or by hand from the footer. Only what was shown is kept, in
 // `study` breather/day/<date>, so nothing repeats within a fortnight. No ticks, no score, nothing about skipping it.
@@ -364,31 +439,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     bye.textContent = "Right you are. Tomorrow, then."; bye.hidden = false;
     setTimeout(close, 2200);
   };
-  // Taps on this device (js/push.js): its own switch, kept in study push/<device> with the kinds it takes.
-  const tapsBtn = document.getElementById("br-taps"), tapsNote = document.getElementById("br-taps-note");
-  const dev = deviceId(), pushKey = "push/" + dev;
-  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const paintTaps = () => {
-    const on = !!st.study.get(pushKey)?.kinds?.breather;
-    tapsBtn.textContent = on ? "Taps are on for this device. Turn them off" : "Tap me after meetings, on this device";
-    if (!canPush) { tapsBtn.disabled = true; tapsNote.textContent = "This device can't take taps. The page still works by hand."; }
-    else if (!on && Notification.permission === "denied") tapsNote.textContent = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again.";
-  };
-  st.study.subscribe(paintTaps);
-  tapsBtn.addEventListener("click", async () => {
-    const row = st.study.get(pushKey), on = !row?.kinds?.breather, next = withKind(row, "breather", on);
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (next.empty) { st.study.remove(pushKey); if (sub) await sub.unsubscribe(); return; }
-      if (!sub) {
-        if (await Notification.requestPermission() !== "granted") { tapsNote.textContent = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again."; return; }
-        const { key } = await (await fetch(KEY_URL(SUPABASE_URL))).json();
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
-      }
-      st.study.set(pushKey, subscriptionRow(sub.toJSON(), { ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString(), kinds: next.kinds }));
-    } catch (e) { console.warn("[breather] taps", e); tapsNote.textContent = "Couldn't set up taps just now. Try again in a minute."; }
-  });
+  pushSwitch({ kind: "breather", btn: document.getElementById("br-taps"), note: document.getElementById("br-taps-note"),
+    on: "Taps are on for this device. Turn them off", off: "Tap me after meetings, on this device" });
   const close = () => { box.hidden = true; document.body.style.overflow = ""; if (location.hash.startsWith("#breather")) history.replaceState(null, "", location.pathname + location.search); };
   const route = () => {
     if (location.hash.startsWith("#breather-not-today")) { open(false); notToday(); }

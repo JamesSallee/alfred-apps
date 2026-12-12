@@ -181,3 +181,18 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
 
 /** Minutes from midnight for "HH:MM". */
 export const mins = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+
+// ---------- Alfred's morning note, read in the Study (index.html#morning) ----------
+// The note is Alfred's own `alfred` outbox/<date> row, the same one alfred-mail emails. Its push tap opens it here.
+
+/** The morning note as HTML for the sheet: greeting, sections, sign-off. An outfit section links to the Wardrobe. */
+export function morningNoteHtml(n) {
+  if (!n?.subject) return "";
+  const text = (it) => esc(typeof it === "string" ? it : it?.text || "");
+  const secs = (n.sections || []).filter((s) => s?.items?.length).map((s) => `
+    <section class="m-sec"><span class="label">${esc(s.heading || "")}</span>
+      <ul>${s.items.map((it) => `<li>${text(it)}</li>`).join("")}</ul>
+      ${Array.isArray(s.pieces) && s.pieces.length ? `<a class="m-link" href="wardrobe.html#looks">See the pieces</a>` : ""}
+    </section>`).join("");
+  return `${n.greeting ? `<p class="m-greet">${esc(n.greeting)}</p>` : ""}${secs}${n.signoff ? `<p class="m-off voice">${esc(n.signoff)}</p>` : ""}`;
+}

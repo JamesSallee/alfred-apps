@@ -54,3 +54,27 @@ test("resuming a paused Focus session pushes its end on by the pause", () => {
   assert.deepEqual(resumedRow({ start: "2026-12-10T16:00:00.000Z", minutes: 57 }, 20 * 60000), { start: "2026-12-10T16:20:00.000Z", minutes: 57 });
   assert.equal(resumedRow(null, 60000), null);
 });
+
+test("the morning note's tap says it's ready and opens that day's note", async () => {
+  const { morningTap } = await import("../supabase/functions/alfred-mail/tap.js");
+  assert.deepEqual(morningTap({ subject: "Alfred · Friday 12 December", preheader: "A quiet day, one errand." }, "outbox/2026-12-12"),
+    { title: "The morning note", body: "A quiet day, one errand.", open: "index.html#morning?d=2026-12-12" });
+  assert.equal(morningTap({ subject: "Alfred · Friday 12 December" }, "outbox/2026-12-12").body, "Friday 12 December. It's ready when you are.");
+  const n = payloadToNotice({ kind: "morning", ...morningTap({ subject: "S" }, "outbox/2026-12-12") });
+  assert.equal(n.options.tag, "morning");
+  assert.deepEqual(n.options.actions, []);
+  assert.equal(n.options.data.open, "index.html#morning?d=2026-12-12");
+});
+
+test("morningNoteHtml lays out the note and links an outfit to the Wardrobe", async () => {
+  const { morningNoteHtml } = await import("../js/study.js");
+  assert.equal(morningNoteHtml(null), "");
+  const html = morningNoteHtml({ subject: "S", greeting: "Morning <you>.", signoff: "Onwards.",
+    sections: [{ heading: "Today", items: ["Post the parcel", { text: "Ring the garage", followup: "f-x" }] },
+      { heading: "Outfit", items: ["Navy jumper"], pieces: ["p1"] }, { heading: "Empty", items: [] }] });
+  assert.match(html, /Morning &lt;you&gt;\./);
+  assert.match(html, /<li>Ring the garage<\/li>/);
+  assert.match(html, /href="wardrobe\.html#looks"/);
+  assert.doesNotMatch(html, /Empty/);
+  assert.match(html, /Onwards\./);
+});

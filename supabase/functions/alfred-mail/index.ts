@@ -7,6 +7,8 @@
 //     Row value: { subject, preheader?, greeting?, sections: [{ heading, items: [string | { text, followup? }], pieces?, swap? }], signoff? }
 //     A section with `pieces` (Wardrobe piece ids: the day's outfit) gets a "See the pieces" link to the Wardrobe.
 //     An item with `followup` (a followups/<id> id such as "f-will") gets Done / Drop / In 3 days links.
+//     Then taps each device that asked for it (kind "morning" in study push/<device>) with one quiet notification
+//     that opens the note in the Study, and writes pushedAt when at least one went (./tap.js, ../breather/push.ts).
 // POST { action: "tap", f: <followup id>, a: "done"|"drop"|"later", s: <signature> }
 //     From followup.html, which the email's buttons open. Each link is signed with the cron secret, so only
 //     links Alfred wrote work. The page asks for a tap before posting, so mail scanners that open links
@@ -18,8 +20,11 @@
 // It only ever sends to the owner's own sign-in email (on Resend's free plan, the address Resend was signed up with).
 // The owner and the cron secret come from the vault's "alfred_notion_config" (see supabase/notion.sql).
 // Deploy with verify_jwt off: supabase functions deploy alfred-mail --no-verify-jwt
+// (the deploy bundles ../breather/push.ts and notice.js with it; the VAPID pair is the Breather's, in the vault).
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
+import { sendPush } from "../breather/push.ts";
+import { morningTap } from "./tap.js";
 
 const TZ = "America/New_York";
 const FROM = "Alfred <onboarding@resend.dev>";
@@ -85,7 +90,7 @@ async function send(db: SupabaseClient, cfg: { owner: string; cron: string }, ke
     .eq("user_id", cfg.owner).eq("app", "alfred").eq("key", key).eq("deleted", false).maybeSingle();
   if (error) throw error;
   if (!row?.value?.subject) throw new HttpError(404, `No note at ${key}.`);
-  const note = row.value as Note & { sentAt?: string };
+  const note = row.value as Note & { sentAt?: string; pushedAt?: string };
   if (note.sentAt) return { already: note.sentAt };
 
   const links = async (id: string) => {
@@ -105,7 +110,13 @@ async function send(db: SupabaseClient, cfg: { owner: string; cron: string }, ke
     body: JSON.stringify({ from: FROM, to: [to], reply_to: to, subject: note.subject, html, text }),
   });
   const out = await res.json().catch(() => ({}));
-  const patch = res.ok ? { sentAt: new Date().toISOString(), resendId: out.id, error: null } : { error: `Resend ${res.status}: ${out.message || res.statusText}` };
+  const patch: Record<string, unknown> = res.ok ? { sentAt: new Date().toISOString(), resendId: out.id, error: null } : { error: `Resend ${res.status}: ${out.message || res.statusText}` };
+  // The phone's tap goes whether or not the email did: the note is in the Study either way. A failed tap never
+  // stops the email's record being written.
+  if (!note.pushedAt) {
+    try { if ((await sendPush(db, cfg.owner, "morning", morningTap(note, key))).sent) patch.pushedAt = new Date().toISOString(); }
+    catch (e) { console.error("morning tap failed", String(e)); }
+  }
   await db.from("app_data").update({ value: { ...note, ...patch } })
     .eq("user_id", cfg.owner).eq("app", "alfred").eq("key", key);
   if (!res.ok) throw new HttpError(502, patch.error as string);
