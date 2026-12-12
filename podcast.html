@@ -252,6 +252,12 @@ details.sb summary{font-size:19px}
         <ul class="mini" id="episodes"></ul>
         <p class="muted">Ideas live in the <a href="desk.html">Writing Desk</a>. Link one to an episode when you plan it.</p>
       </article>
+
+      <article class="card" aria-labelledby="airh">
+        <div class="head"><h2 id="airh">On air already</h2><span class="eyebrow" id="airN"></span></div>
+        <ul class="mini" id="aired"></ul>
+        <p class="muted">The Booth flags a song played in the last year, and an artist from the last three episodes.</p>
+      </article>
     </div>
 
     <div class="col">
@@ -325,6 +331,7 @@ details.sb summary{font-size:19px}
     </div>
     <label class="check" id="epReleaseRow"><input type="checkbox" id="epRelease"> Guest release agreed</label>
     <div class="f"><label class="label" for="epSummary">Summary for the show notes</label><textarea id="epSummary" placeholder="Two or three sentences. What it's about and why anyone should press play."></textarea></div>
+    <div class="f"><label class="label" for="epUrl">Where it's published (once it's out)</label><input id="epUrl" type="url" placeholder="https://…"></div>
     <div class="f"><label class="label" for="epLinks">Links (one per line)</label><textarea id="epLinks" placeholder="https://…"></textarea></div>
     <div class="f">
       <span class="label">Theme, stings and beds</span>
@@ -411,6 +418,7 @@ import { openStore } from "./js/sync.js";
 import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
+import { backCatalogue, playedBefore } from "./js/booth-played.js";
 mountShell("podcast");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -421,7 +429,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 //                   slots: [{ id, kind: song|bit, track, piece (Desk piece id, bits), title, mins, notes }]
 //                          the running order: songs play whole; bits are the spoken links between them,
 //                   uses: [{ track, use: theme|bed|segment|sting|full, changes }] (music under or around the talking),
-//                   checks: { <stage>: { <item text>: true } }, created, outAt }
+//                   checks: { <stage>: { <item text>: true } }, created, outAt, url (where it's published) }
 //   tracks/<id>   { title, artist, artistUrl, source, licence: CC0|PD|BY|BY-SA|BY-NC|BY-ND|BY-NC-SA|BY-NC-ND|Other,
 //                   version, other (credit wording for non-CC), secs (length), downloaded, proof, notes, created }
 //   settings      { show, host, paid, signoff, checklists: { plan: [..], record: [..], edit: [..], publish: [..] } }
@@ -528,6 +536,8 @@ function epMusic(e) {
   if (sa.length > 1) notes.push({ level: "bad", text: `These share-alike licences can't be combined in one episode: ${sa.map((s) => "CC " + s).join(", ")}. Drop one.` });
   const missing = listed.length - uses.length;
   if (missing > 0) notes.push({ level: "warn", text: `${missing} track${missing > 1 ? "s were" : " was"} removed from the licence log but still listed here.` });
+  if (e.stage !== "out") (e.slots || []).filter((x) => x.kind === "song").map((x) => all.find((t) => t.id === x.track)).filter(Boolean).forEach((t) =>
+    playedBefore({ track: t.id, title: t.title, artist: t.artist }, e.id, episodes(), allTracks(), today()).forEach((n) => notes.push({ ...n, text: `"${t.title}": ${n.text}` })));
   return { uses, notes: dedupe(notes), epLicence: sa.length === 1 ? sa[0] : null };
 }
 const dedupe = (list) => { const s = new Set(); return list.filter((n) => !s.has(n.text) && s.add(n.text)); };
@@ -716,6 +726,14 @@ function render() {
       <button class="btn sm quiet" type="button" data-edit="${x.id}" aria-label="Edit ${esc(epLabel(x))}">Edit</button></li>`;
   }).join("") : `<li><span class="muted">None yet.</span></li>`;
 
+  // The back catalogue
+  const cat = backCatalogue(all, allTracks());
+  $("airN").textContent = cat.length ? `${cat.length} out` : "";
+  $("aired").innerHTML = cat.length ? cat.map((x) => `<li><span style="min-width:0"><span class="title">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(epLabel(x))}</a>` : esc(epLabel(x))}</span>
+      <span class="sub">${x.day ? `<span>${esc(parse(x.day).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))}</span>` : ""}${x.songs.map((g) => `<span>${esc(g.title)}${g.artist ? ` · ${esc(g.artist)}` : ""}</span>`).join("")}</span></span>
+      <button class="btn sm quiet" type="button" data-edit="${x.id}" aria-label="Edit ${esc(epLabel(x))}">Edit</button></li>`).join("")
+    : `<li><span class="muted">Nothing out yet. Each episode lands here, with its songs, once it's out.</span></li>`;
+
   // Licence log
   const usedIn = {};
   all.forEach((x) => [...(x.uses || []), ...(x.slots || [])].forEach((u) => { if (u.track) (usedIn[u.track] ||= new Set()).add(x.number ?? "?"); }));
@@ -733,7 +751,7 @@ function render() {
   const cr = crate();
   $("crateN").textContent = cr.length ? `${cr.length} to check` : "";
   $("crate").innerHTML = cr.map((x) => `<li><span style="min-width:0"><a class="title" href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.title || x.source.replace(/^https?:\/\/(www\.)?/, ""))}</a>
-      <span class="sub">${x.artist ? `<span>${esc(x.artist)}</span>` : ""}${x.notes ? `<span>${esc(x.notes)}</span>` : ""}<span>kept ${short(ymd(new Date(x.created)))}</span></span></span>
+      <span class="sub">${x.artist ? `<span>${esc(x.artist)}</span>` : ""}${x.notes ? `<span>${esc(x.notes)}</span>` : ""}<span>kept ${short(ymd(new Date(x.created)))}</span>${(() => { const n = playedBefore({ title: x.title, artist: x.artist }, null, all, trs, t)[0]; return n ? `<span class="tag warn">${esc(n.text.split(".")[0])}</span>` : ""; })()}</span></span>
       <span class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" data-track="${x.id}">Log it</button><button class="btn sm quiet" type="button" data-unkeep="${x.id}" aria-label="Remove from the crate">✕</button></span></li>`).join("");
 
   // The show
@@ -842,6 +860,7 @@ function openEpisode(id) {
   $("epRelease").checked = !!editing.release;
   $("epSummary").value = editing.summary || "";
   $("epLinks").value = editing.links || "";
+  $("epUrl").value = editing.url || "";
   $("epNotes").value = editing.notes || "";
   $("epUses").innerHTML = "";
   (editing.uses || []).forEach(useRow);
@@ -871,7 +890,7 @@ $("epForm").addEventListener("submit", () => {
     piece: $("epPiece").value || null, record: $("epRec").value || null, publish: $("epPub").value || null,
     length: $("epLen").value ? Number($("epLen").value) : null, guest: $("epGuest").value.trim(),
     release: !!$("epGuest").value.trim() && $("epRelease").checked, summary: $("epSummary").value.trim(),
-    links: $("epLinks").value.trim(), notes: $("epNotes").value.trim(), uses,
+    links: $("epLinks").value.trim(), url: $("epUrl").value.trim(), notes: $("epNotes").value.trim(), uses,
     outAt: stage === "out" ? (editing.outAt || new Date().toISOString()) : null,
   });
   if (stage !== "out") selected = editing.id;
@@ -968,7 +987,7 @@ function openSlot(id, kind) {
 }
 function songHint() {
   const t = findTr($("slTrack").value);
-  const iss = t ? trackIssues(t) : [];
+  const iss = t ? [...playedBefore({ track: t.id, title: t.title, artist: t.artist }, slotEp?.id, episodes(), allTracks(), today()), ...trackIssues(t)] : [];
   $("slSongHint").textContent = !t ? "Log it in the licence log first, with its length." : iss.length ? iss[0].text
     : has(t.licence, "ND") ? "ND: fine played whole. No fading or talking over it." : "Plays whole. Back-announce it once it ends.";
 }
