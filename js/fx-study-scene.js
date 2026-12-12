@@ -1,7 +1,9 @@
 // The Study through the day (whimsy "scene"; James, 3 Dec 2026): a window, a desk, a lamp and a cup, drawn for
 // the hour. Morning light and a steaming cup; the lamp comes on at five; after nine the window holds stars and a
 // moth visits the lamp. In a wide box the wall and desk run on past the drawing's edges (meet + overflow). The month's sprig stands in a vase (js/whimsy-data.js MONTHS). Redrawn once a minute;
-// the only motion is the steam and the moth, and reduced motion stills both.
+// the only motion is the steam and the moth, and reduced motion stills both. When the page is dark (a dark device, or
+// the console after the hard stop) the Study keeps evening hours: dusk at the window and the lamp lit, whatever the
+// clock says, so a dark page never holds a bright panel. Real night stays night.
 //
 //   import { mountScene } from "./js/fx-study-scene.js";
 //   mountScene(el);                    // el is sized by its page; the drawing fills it
@@ -51,10 +53,21 @@ function sprig(kind, c) {
   return stem + (head[kind] || (() => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c.bloom}"/>`).join("")))();
 }
 
+/** True when the page is in its dark palette (css/base.css: data-theme wins, else the device). */
+export function pageIsDark() {
+  const t = document.documentElement.dataset.theme;
+  return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+}
+/** The hour the scene paints: the real one, or early evening on a dark page between 6:00 and 17:40. */
+export function sceneHour(h, dark) { return dark && h >= 6 && h < EVENING ? EVENING : h; }
+const EVENING = 17.67;
+
 function draw(host, now) {
-  const h = now.getHours() + now.getMinutes() / 60;
-  const [top, low, wall] = skyAt(h);
-  const lamp = h >= 17 || h < 6.5, night = h >= 19 || h < 6, steam = h >= 6 && h < 11;
+  const real = now.getHours() + now.getMinutes() / 60;
+  const h = sceneHour(real, pageIsDark());
+  const [top, low, dusk] = skyAt(h);
+  const wall = h !== real ? "#3b3228" : dusk; // the evening the dark page keeps has the wall in lamplight, not daylight
+  const lamp = h >= 17 || h < 6.5, night = h >= 19 || h < 6, steam = real >= 6 && real < 11;
   const day = Math.min(1, Math.max(0, (h - 6.5) / 10.5));
   const sx = 30 + day * 200, sy = 128 - Math.sin(day * Math.PI) * 92;
   const month = MONTHS[now.getMonth() + 1];
@@ -97,6 +110,9 @@ export function mountScene(host, { now = () => new Date() } = {}) {
   const tick = () => { if (!document.hidden) draw(host, now()); };
   setInterval(tick, 60_000);
   document.addEventListener("visibilitychange", tick);
+  // Repaint when the page turns light or dark.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", tick);
+  new MutationObserver(tick).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 }
 
 /** The small drawings beside the day's surprise, on a 48×40 box. */

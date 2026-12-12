@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>Alfred's Daily Ledger</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Layout: one narrow column, like a pocket ledger. Balance up top, the day's list, then store and habits behind tabs. */
@@ -25,7 +25,7 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .top .sub{color:var(--muted);font-size:13px}
 .back{display:inline-block;font-size:14px;font-weight:600;color:var(--green);text-decoration:none;margin-bottom:4px}
 .purse{text-align:right}
-.purse .amt{font-family:var(--display);font-size:34px;line-height:1;color:var(--brass-ink)}
+.purse .amt{font-family:var(--display);font-weight:var(--display-w);font-size:34px;line-height:1;color:var(--brass-ink)}
 .purse .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 
 nav.tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -49,10 +49,6 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .dayhead .pts{color:var(--muted);font-size:13px}
 .restbtn{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
 .restbtn[aria-pressed="true"]{border-style:solid;border-color:var(--muted);color:var(--ink);background:var(--paper)}
-.sunday{display:flex;flex-direction:column;gap:6px;background:var(--brass-soft);border:1px solid var(--brass);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:14px}
-.sunday b{font-family:var(--display);font-weight:400;font-size:16px;color:var(--brass-ink)}
-.sunday .go{font-weight:700;color:var(--brass-ink)}
-.sunday:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .restnote{font-size:13px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 
 .list{display:flex;flex-direction:column;gap:8px}
@@ -72,12 +68,12 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .habit.on .info{color:var(--done-ink);opacity:.8}
 .habit.on .pv{color:var(--done-ink)}
 .habit .right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
-.habit .sk{font-family:var(--display);font-size:20px;line-height:1;color:var(--green)}
+.habit .sk{font-family:var(--display);font-weight:var(--display-w);font-size:20px;line-height:1;color:var(--green)}
 .habit .sk small{font-family:var(--body);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:3px}
 .habit.on .sk,.habit.on .sk small{color:var(--done-ink)}
 .streaks{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:14px;align-items:baseline}
 .streaks .h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.streaks .c{font-family:var(--display);font-size:17px;color:var(--green);text-align:right}
+.streaks .c{font-family:var(--display);font-weight:var(--display-w);font-size:17px;color:var(--green);text-align:right}
 .streaks .b{color:var(--muted);text-align:right}
 .variants{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 4px 54px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
@@ -91,7 +87,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .bar i{display:block;height:100%;background:var(--green)}
 .mix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mix div{display:flex;flex-direction:column;gap:4px;font-size:13px}
-.mix b{font-family:var(--display);font-weight:400;font-size:18px}
+.mix b{font-family:var(--display);font-weight:var(--display-w);font-size:18px}
 /* Phone time, recent weeks: a short column per week, the target as a brass rule across it. */
 .phtrend{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
 .phtrend div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
@@ -99,7 +95,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .phtrend .col i{position:absolute;left:0;right:0;bottom:0;background:var(--green)}
 .phtrend .over .col i{background:var(--brass)}
 .phtrend .col s{position:absolute;left:-2px;right:-2px;height:2px;background:var(--brass-ink);text-decoration:none}
-.phtrend b{font-family:var(--display);font-weight:400;font-size:15px}
+.phtrend b{font-family:var(--display);font-weight:var(--display-w);font-size:15px}
 .phtrend .none b{color:var(--muted)}
 .phtrend .on .small{color:var(--ink);font-weight:600}
 .small{font-size:12.5px;color:var(--muted)}
@@ -109,7 +105,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .item .name{font-weight:600}
 .item a.name{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .item a.name:hover{text-decoration-color:currentColor}
-.item .cost{font-family:var(--display);color:var(--brass-ink);font-size:18px;white-space:nowrap}
+.item .cost{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink);font-size:18px;white-space:nowrap}
 .btn{border:1px solid var(--green);background:var(--green);color:var(--paper);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px}
 .btn.ghost{background:transparent;color:var(--green)}
 .btn.warn{border-color:var(--danger);background:transparent;color:var(--danger)}
@@ -131,7 +127,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .toast div{max-width:520px;background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 16px;font-size:14px;box-shadow:0 6px 24px rgb(0 0 0 / .18);
   opacity:0;transform:translateY(8px);transition:opacity .25s, transform .25s}
 .toast.show div{opacity:1;transform:none}
-.toast .who{font-family:var(--display);color:var(--brass-ink);margin-right:6px}
+.toast .who{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink);margin-right:6px}
 .status{font-size:13px;color:var(--muted);text-align:center}
 .tmain,.tside{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* Tablets in landscape and desktops: today's habits on the left, the week and streaks beside them. */
@@ -146,7 +142,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .mara .chip.quiet{border-style:dashed}
 .mara .chips.scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .mara .scale .chip{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:6px 2px;border-radius:12px}
-.mara .scale .chip b{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.1}
+.mara .scale .chip b{font-family:var(--display);font-weight:var(--display-w);font-size:18px;line-height:1.1}
 .mara .scale .chip span{font-size:11.5px;font-weight:500;color:var(--muted)}
 .mara .scale .chip.hi b{color:var(--danger)}
 .mara .fields{display:grid;grid-template-columns:110px 1fr;gap:8px}
@@ -155,7 +151,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:2px}
 .sec h3{font-size:16px}
 .calrow{display:flex;flex-direction:column;gap:6px}
-.habit .time{font-family:var(--display);font-size:14px;color:var(--muted);width:46px;flex:none;text-align:right}
+.habit .time{font-family:var(--display);font-weight:var(--display-w);font-size:14px;color:var(--muted);width:46px;flex:none;text-align:right}
 .habit.on .time{color:var(--done-ink);opacity:.8}
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:999px;margin-right:4px;vertical-align:1px}
 .tag.alf{background:var(--green-soft);color:var(--green)}
@@ -166,10 +162,10 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .outcome .chip.skip[aria-pressed="true"]{background:var(--rust);border-color:var(--rust);color:var(--paper)}
 .calnote{font-size:12.5px;color:var(--muted);padding-left:58px}
 .desknote{margin-left:58px;font-size:13.5px;background:var(--brass-soft);border:1px solid var(--brass);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.desknote b{font-family:var(--display);font-weight:400;color:var(--brass-ink)}
+.desknote b{font-family:var(--display);font-weight:var(--display-w);color:var(--brass-ink)}
 .notask{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px;padding:0 0 0 58px;align-self:flex-start;min-height:0}
 .suggest{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px dashed var(--green);border-radius:14px;padding:12px 14px;font-size:14px}
-.suggest .who{font-family:var(--display);color:var(--green)}
+.suggest .who{font-family:var(--display);font-weight:var(--display-w);color:var(--green)}
 .suggest .acts{display:flex;gap:6px;flex:none;margin-left:auto}
 .yday{display:flex;flex-direction:column;gap:8px}
 .yday .yrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
@@ -220,6 +216,7 @@ import { openStore } from "./js/sync.js";
 import { todoTasks, nextRepeat, openIlkwim } from "./js/rooms.js";
 import { tickables, habitsOnCalendar, isTicked, unanswered, dayJobPoints, deskSlip } from "./js/calendar.js";
 import { tickJob } from "./js/calendar-ticks.js";
+import { goalBonuses, lockingGoal, prizeReached, paceLine } from "./js/goals-core.js";
 // The tick: a plain ✓, or with the "pen" touch a stroke of ink that draws itself as it pops (css below).
 const TICK = () => isOn("pen") ? '<svg class="pen" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.8 7.4-8.6"/></svg>' : "✓";
 // The aquarium lives outside the re-rendered HTML so it keeps its fish between renders.
@@ -258,6 +255,10 @@ function say(text){ const t=$("#toast"); t.firstElementChild.innerHTML='<span cl
 // State
 const S = { habits:[], days:{}, signals:{}, store:[], spends:[], weekDocs:{}, settings:{streakMode:"grace"}, loaded:{}, view:"today", sel:ymd(new Date()), weekStart:monday(ymd(new Date())), editing:null, confirm:null, addingItem:false, addingHabit:false };
 let db = null;
+// The Training Room's goals (read only): a reached goal's bonus joins its week, and a goal can hold a prize on the shelf.
+const training = openStore("training");
+const goals = () => training.list("goals/").map(({ key, value }) => ({ id: key.slice(6), ...value }));
+setTimeout(()=>training.subscribe(()=>{ try { render(); } catch { /* not ready */ } }), 0);
 
 // One write at a time per document
 const queues = {};
@@ -289,7 +290,7 @@ function compute(){
     res.week[h.id]=weekCount[monday(S.sel)]||0;
   }
   for (const d of dates){ const j = dayJobPoints(S.days[d]); if (j) res.byDate[d] = (res.byDate[d]||0) + j; }
-  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:withPhoneAuto(S.weekDocs), cfg, today:t });
+  const W = allWeeks({ habits:S.habits, days:S.days, weekDocs:withPhoneAuto(S.weekDocs), cfg, today:t, extras:goalBonuses(goals()) });
   res.weeks = W.weeks; res.phoneNext = W.phoneNext;
   res.byWeek = Object.fromEntries(W.weeks.map(w=>[w.wk,w]));
   res.wallet = wallet({ weeks:W.weeks, spends:S.spends, bank:S.settings.bank });
@@ -342,7 +343,6 @@ function renderToday(R){
   const dayPts = R.byDate[sel]||0;
   html += `<div class="dayhead"><h2>${sel===t?"Today":esc(fmtLong(sel))}</h2><span class="pts num">${dayPts} points ${sel===t?"so far":"earned"}${dayPts&&monday(sel)>=R.cfg.start?` · about ${worth(dayPts,R.cfg,!!(S.weekDocs[monday(sel)]||{}).light)}`:""}</span>
     <button class="restbtn" id="restBtn" aria-pressed="${isRest}">${isRest?"Rest day ✓":"Mark as rest day"}</button></div>`;
-  if (sel===t && parse(t).getDay()===0) html += `<a class="sunday" href="shutdown.html"><span><b>It's Sunday.</b> Time for the shutdown: close out the week and set up the next.</span><span class="go">Open Sunday Shutdown →</span></a>`;
   if (isRest) html += `<div class="restnote">Rest day. Streaks pause and this week's targets drop by a day. Anything you do still earns points.</div>`;
   if (!S.loaded.habits){ html += `<div class="empty">Opening the ledger…</div></div>`; $("#v-today").innerHTML = html; bindToday(); return; }
   if (!S.habits.length){ html += `<div class="empty">No habits yet. Add your first one under Habits.</div>`; }
@@ -405,7 +405,7 @@ function renderToday(R){
       ${W.bonuses&&W.bonuses.length?`<div class="small">Bonuses: ${W.bonuses.map(b=>`${esc(b.habit)}, ${esc(b.why)} (+${b.amount})`).join("; ")}</div>`:""}
       ${phoneHtml(R, W, wk)}
       ${W.closed?`<div class="small">Closed and written into the books. Ticks changed now are for the record only.</div>`:`
-      <form class="row" id="phoneForm"><label class="f" style="flex:1">Phone screen time, daily average (target ${W.phoneTarget} h)<input id="phoneIn" type="number" min="0" max="24" step="0.1" inputmode="decimal" value="${meta.phone??""}" placeholder="From Digital Wellbeing, or at the Sunday Shutdown"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Save</button></form>
+      <form class="row" id="phoneForm"><label class="f" style="flex:1">Phone screen time, daily average (target ${W.phoneTarget} h)<input id="phoneIn" type="number" min="0" max="24" step="0.1" inputmode="decimal" value="${meta.phone??""}" placeholder="From Digital Wellbeing"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Save</button></form>
       <div class="row"><button class="restbtn" id="lightBtn" aria-pressed="${!!meta.light}">${meta.light?"Light week ✓":"Mark as a light week"}</button><span class="small">For trips, illness and busy weeks: targets shrink, the money doesn't.</span></div>`}
     </div>`;
   } else {
@@ -508,6 +508,23 @@ function yesterdayPanel(t){
 }
 // Other rooms suggest ticks; nothing is ticked until you say so. (Writing sessions already tick Write on their own.)
 function suggestPanel(t, rec){
+  return watchSuggest(t, rec) + meditateSuggest(t, rec);
+}
+// A watch workout that wasn't a Peloton class (a walk, a session the bike didn't see): offered, never ticked.
+function watchSuggest(t, rec){
+  if (!CAL.training) return "";
+  const hb = S.habits.find(x=>x.id==="workout");
+  if (!hb || (rec.done||{}).workout || (rec.dismissed||[]).includes("workout")) return "";
+  const ws = (CAL.training.get("body/"+t)?.workouts||[]).filter(w=>!w.peloton && w.minutes>=10);
+  if (!ws.length) return "";
+  const w = ws.slice().sort((a,b)=>(b.minutes||0)-(a.minutes||0))[0];
+  const keys = new Set((hb.variants||[]).map(v=>v.key));
+  const kind = w.kind==="walk" ? "cardio" : w.kind;
+  const val = keys.size ? (keys.has(kind) ? kind : "") : "";
+  return `<div class="suggest"><span style="flex:1;min-width:12em"><span class="who">The watch</span> saw ${esc(String(w.name||"a workout").toLowerCase())}, ${w.minutes} min today. Tick Workout?</span>
+    <span class="acts"><button class="btn" data-sugg="workout" data-val="${esc(val)}">Tick it</button><button class="btn ghost" data-sugg="no-workout">No</button></span></div>`;
+}
+function meditateSuggest(t, rec){
   if (!CAL.focus) return "";
   const med = S.habits.find(x=>x.id==="meditate");
   if (!med || (rec.done||{}).meditate || (rec.dismissed||[]).includes("meditate")) return "";
@@ -560,7 +577,9 @@ function bindCal(v){
   v.querySelectorAll("[data-hide]").forEach(b=>b.onclick=()=>{ const k=b.dataset.hide; saveSettings({ calHidden:[...new Set([...(S.settings.calHidden||[]), k])] }, "Hidden. That one won't show here again."); });
   v.querySelectorAll("[data-sugg]").forEach(b=>b.onclick=()=>{
     if (b.dataset.sugg==="meditate") return setDone("meditate", Number(b.dataset.min)||true, today());
-    const body=dayDoc(today()); body.dismissed=[...new Set([...(body.dismissed||[]),"meditate"])]; saveDay(today(), body);
+    if (b.dataset.sugg==="workout") return setDone("workout", b.dataset.val||true, today());
+    const which = b.dataset.sugg==="no-workout" ? "workout" : "meditate";
+    const body=dayDoc(today()); body.dismissed=[...new Set([...(body.dismissed||[]),which])]; saveDay(today(), body);
   });
   v.querySelectorAll("[data-desk]").forEach(b=>b.onclick=()=>{
     const day=S.sel, ev=b.dataset.ev, body=dayDoc(day); body.desk={ ...(body.desk||{}) };
@@ -675,7 +694,7 @@ function toggleRest(){ const body = dayDoc(S.sel); body.rest = !body.rest; saveD
 function renderStore(R){
   const Wl = R.wallet, cfg = R.cfg, t = today(), rec = S.days[t]||{};
   const bank = S.settings.bank, bankAge = bank && bank.at ? Math.floor((Date.now()-Date.parse(bank.at))/864e5) : null;
-  let html = `<div class="panel"><div class="kv"><span>Yours to spend</span><span class="num" style="font-family:var(--display);font-size:22px;color:var(--brass-ink)">${fmtUsd(Wl.available)}</span></div>
+  let html = `<div class="panel"><div class="kv"><span>Yours to spend</span><span class="num" style="font-family:var(--display);font-weight:var(--display-w);font-size:22px;color:var(--brass-ink)">${fmtUsd(Wl.available)}</span></div>
     <div class="kv"><span>Unlocked since ${esc(fmtShort(cfg.start))}</span><span class="num">${fmtUsd(Wl.unlocked)}</span></div>
     <div class="kv"><span>Spent on yourself</span><span class="num">${fmtUsd(Wl.spent)}</span></div>
     ${Wl.thisWeek?`<div class="small">Includes ${fmtUsd(Wl.thisWeek)} unlocked so far this week. A week's sum is settled the Wednesday after.</div>`:""}
@@ -714,19 +733,27 @@ function renderStore(R){
   html += `<div class="list">`;
   for (const it of [...things].sort((a,b)=>(a.price||0)-(b.price||0))){
     const price = Number(it.price)||0, short = round2(price - Wl.available);
-    const needsHold = price > cfg.holdOver, holdUntil = it.holdUntil ? Date.parse(it.holdUntil) : null;
+    const locking = lockingGoal(goals(), it.id);
+    const needsHold = price > cfg.holdOver && !prizeReached(goals(), it.id), holdUntil = it.holdUntil ? Date.parse(it.holdUntil) : null;
     const holding = needsHold && holdUntil && holdUntil > Date.now(), held = needsHold && holdUntil && holdUntil <= Date.now();
     const confirming = S.confirm && S.confirm.type==="buy" && S.confirm.id===it.id;
     const delConfirm = S.confirm && S.confirm.type==="delItem" && S.confirm.id===it.id;
     let status = short>0 ? `${fmtUsd(short)} more to unlock` : "Yours whenever you like";
     if (short<=0 && needsHold && !held) status = holding ? `Sleeping on it until ${new Date(holdUntil).toLocaleString("en-GB",{weekday:"short",hour:"numeric",minute:"2-digit"})}` : `Over ${fmtUsd(cfg.holdOver)}: sleep on it for ${cfg.holdHours} hours first`;
+    if (prizeReached(goals(), it.id) && short<=0) status = "Goal reached: yours whenever you like, no waiting";
     let btn;
-    if (short>0) btn = `<button class="btn" disabled>Buy</button>`;
+    if (locking){
+      const p = locking.progress;
+      status = `The prize for ${esc(locking.name)}${p ? `: ${esc(paceLine(locking, p))}` : ""}`;
+      btn = `<button class="btn" disabled>Prize</button>`;
+    }
+    else if (short>0) btn = `<button class="btn" disabled>Buy</button>`;
     else if (needsHold && !held) btn = `<button class="btn" data-hold="${esc(it.id)}" ${holding?"disabled":""}>${holding?"Waiting":"I want it"}</button>`;
     else btn = `<button class="btn" data-ask="${esc(it.id)}">Buy</button>`;
     if (S.editingItem===it.id){ html += itemForm(it); continue; }
     const where = safeUrl(it.url) ? host(it.url)+" · " : "";
-    html += `<div class="item"><div class="meta">${itemName(it)}<div class="small">${where}${it.note?esc(it.note)+" · ":""}${status}</div>
+    const bar = locking && locking.progress && locking.progress.target ? `<span class="bar" style="margin-top:6px"><i style="width:${Math.min(100, locking.progress.value / locking.progress.target * 100)}%"></i></span>` : "";
+    html += `<div class="item"><div class="meta">${itemName(it)}<div class="small">${where}${it.note?esc(it.note)+" · ":""}${status}</div>${bar}
       ${confirming?`<div class="confirm" style="margin-top:6px"><span>Spend ${fmtUsd(price)} of fun money?</span><button class="btn" data-buy="${esc(it.id)}">Yes, I earned it</button><button class="btn ghost" data-cancel>Not yet</button></div>`:""}
       ${delConfirm?`<div class="confirm" style="margin-top:6px"><span>Remove this?</span><button class="btn warn" data-delitem="${esc(it.id)}">Remove</button><button class="btn ghost" data-cancel>Keep</button></div>`:""}
       </div><div class="cost num">${fmtUsd(price)}</div>
@@ -810,6 +837,7 @@ function addSpend(body){
 }
 function buy(id){
   const it=S.store.find(x=>x.id===id); if(!it) return; const R=compute(); const price=Number(it.price)||0; if (R.wallet.available < price) return;
+  if (lockingGoal(goals(), id)) return say("That one waits for its goal.");
   addSpend({itemId:id,name:it.name,dollars:price,kind:"thing"}); say(pick(LINES.spend));
   if (S.settings.goal && S.settings.goal.itemId===id) saveSettings({goal:null});
   if (it.holdUntil) saveItem(id,{holdUntil:null});
@@ -907,6 +935,7 @@ render();
     ? `Write ticked from the Focus Room: ${ticked[0].minutes} min at the desk.` : `Write ticked for ${ticked.length} day${ticked.length===1?"":"s"} from the Focus Room.`));
   setTimeout(() => fetchPelotonIfStale(training).catch(()=>{}), 1500);
   // The calendar, the Errand Book, the Desk and the Focus Room, for the calendar list (see above).
+  CAL.training = training; // the watch's workouts, for a suggestion on Workout (never a tick)
   CAL.alfred = openStore("alfred"); CAL.todo = openStore("todo"); CAL.desk = openStore("desk"); CAL.focus = openStore("focus");
   let calTimer; const calRender = () => { clearTimeout(calTimer); calTimer = setTimeout(render, 60); };
   for (const st of Object.values(CAL)) st.subscribe(calRender);

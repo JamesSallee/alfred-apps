@@ -1,12 +1,11 @@
 // The joins between rooms. Each room keeps its own store; this module reads across them
-// so that a Peloton class ticks the Ledger, writing time lands on the Desk, the Shutdown
-// sees the week's figures, and the Study can show one live number per door.
+// so that a Peloton class ticks the Ledger, writing time lands on the Desk, and the Study
+// can show one live number per door.
 // Nothing here owns data of its own except the Training Room's "ticked/<workout id>" marks.
 
 import { openStore, supabase } from "./sync.js";
 
-import { pad, ymd, parse, addDays, mondayOf, daysBetween } from "./dates.js";
-import { readingFigure } from "./reading.js";
+import { pad, ymd, parse, addDays, mondayOf } from "./dates.js";
 export { pad, ymd, addDays, mondayOf }; // the rooms import these from here
 
 // ---------- Training ----------
@@ -20,36 +19,6 @@ export const isSpin = (w) => ["cycling", "bike_bootcamp"].includes(w.discipline)
 export const workoutsOf = (training) => training.list("workouts/").map((x) => x.value)
   .filter((w) => w?.start && (KIND(w.discipline) !== "cardio" || isSpin(w)))
   .sort((a, b) => b.start.localeCompare(a.start));
-
-/** Every logged lift, oldest first: { date, day, move, tier, lb }. */
-export function liftHistory(training) {
-  const out = [];
-  for (const w of workoutsOf(training)) {
-    const log = training.get(`log/${w.id}`);
-    if (!log || log.skipped) continue;
-    for (const [move, tiers] of Object.entries(log.moves || {})) {
-      for (const [tier, v] of Object.entries(tiers)) {
-        if (v?.lb != null) out.push({ date: w.start, day: ymd(new Date(w.start)), move, tier, lb: v.lb });
-      }
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/** Lifts whose heaviest weight between from and to (inclusive days) beat the last weight before from. */
-export function liftsUp(training, from, to) {
-  const groups = {};
-  liftHistory(training).forEach((h) => (groups[`${h.move}|${h.tier}`] ||= []).push(h));
-  const up = [];
-  for (const g of Object.values(groups)) {
-    const before = g.filter((h) => h.day < from).at(-1);
-    const during = g.filter((h) => h.day >= from && h.day <= to);
-    if (!before || !during.length) continue;
-    const best = Math.max(...during.map((h) => h.lb));
-    if (best > before.lb) up.push({ move: g[0].move, tier: g[0].tier, from: before.lb, to: best });
-  }
-  return up.sort((a, b) => (b.to - b.from) - (a.to - a.from) || a.move.localeCompare(b.move));
-}
 
 // ---------- Training Room -> Ledger ----------
 // A synced class ticks the Ledger's workout habit for its day, once. Each class is then marked
@@ -162,34 +131,36 @@ export async function fetchPelotonIfStale(training = openStore("training")) {
   return data;
 }
 
+// ---------- Journal -> Ledger ----------
+// Any entry (a one-line day too) ticks that day's "journal" habit, once. The day is then marked "ticked/<date>"
+// in the journal store, so an untick in the Ledger sticks. Only dates are read: the entries stay encrypted.
+
+/** Tick the Ledger's journal habit for days with a new entry. Returns [{ day }] for the days it ticked. */
+export function tickJournal(ledger, journal) {
+  if (!fresh(ledger) || !fresh(journal)) return [];
+  const habit = ledger.get("habits/journal");
+  if (!habit || habit.active === false) return [];
+  const today = ymd(new Date());
+  const earliest = [addDays(today, -WINDOW_DAYS), habit.created || ""].sort().at(-1);
+  const days = new Set(journal.list("entries/").map((x) => x.value?.date).filter((d) => d && d >= earliest && d <= today));
+  const ticked = [], at = new Date().toISOString();
+  for (const day of [...days].sort()) {
+    if (journal.get(`ticked/${day}`)) continue;
+    const rec = ledger.get(`days/${day}`) || {};
+    const done = rec.done || {};
+    if (!done.journal) {
+      ledger.set(`days/${day}`, { ...rec, done: { ...done, journal: true }, rest: !!rec.rest });
+      ticked.push({ day });
+    }
+    journal.set(`ticked/${day}`, { day, at });
+  }
+  return ticked;
+}
+
 // ---------- Ledger ----------
 
 export const activeHabits = (ledger) => ledger.list("habits/").map((x) => ({ id: x.key.slice(7), ...x.value }))
   .filter((h) => h.active !== false).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-
-/** The Ledger between two days (inclusive): per-habit counts, the workout mix, total ticks. */
-export function weekTally(ledger, from, to) {
-  const habits = activeHabits(ledger);
-  const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  const count = {}, mix = {};
-  let ticks = 0, rest = 0;
-  days.forEach((d) => {
-    const rec = ledger.get(`days/${d}`) || {};
-    if (rec.rest) rest++;
-    Object.entries(rec.done || {}).forEach(([id, v]) => {
-      count[id] = (count[id] || 0) + 1; ticks++;
-      if (id === "workout" && typeof v === "string") mix[v] = (mix[v] || 0) + 1;
-    });
-  });
-  const rows = habits.map((h) => {
-    const n = count[h.id] || 0;
-    const of = h.kind === "weekly" ? Number(h.weeklyTarget) || 1 : days.filter((d) => !h.created || d >= h.created).length;
-    return { id: h.id, name: h.name || "Habit", n, of, weekly: h.kind === "weekly" };
-  });
-  const wo = habits.find((h) => h.id === "workout" && h.variants);
-  const workoutMix = wo ? wo.variants.map((v) => ({ label: v.label, n: mix[v.key] || 0, target: v.target || 1 })) : [];
-  return { days: days.length, ticks, rest, rows, workoutMix };
-}
 
 // ---------- Writing Desk + Focus Room ----------
 
@@ -208,11 +179,14 @@ export function writingTime(focus, pieceId) {
 }
 /** Recording Booth → Writing Desk: which Desk pieces an unfinished episode uses, as pieceId -> [{ ep, label, role }].
  *  role is "idea" (the episode's own idea) or "link" (the script for a spoken link in the running order). */
+//  Since the WUFR sync (BACKLOG "WUFR"), an episode's running order lives in the Booth's own prep/<id>; old-style rows
+//  with slots on the episode itself still count.
 export function onAir(podcast) {
   const out = {};
-  podcast.list("episodes/").forEach(({ key, value: e }) => {
-    if (!e?.title || e.stage === "out") return;
-    const ep = key.slice(9), label = e.number != null && e.number !== "" ? `Ep ${e.number}` : e.title;
+  podcast.list("episodes/").forEach(({ key, value: s }) => {
+    const ep = key.slice(9), e = { ...s, ...(podcast.get("prep/" + ep) || {}) };
+    if (!e?.title || e.stage === "out" || e.aired) return;
+    const label = e.number != null && e.number !== "" ? `Ep ${e.number}` : e.title;
     const add = (pid, role) => { if (pid) (out[pid] ||= []).push({ ep, label, role }); };
     add(e.piece, "idea");
     (e.slots || []).forEach((x) => x.kind === "bit" && add(x.piece, "link"));
@@ -315,69 +289,3 @@ export function nextRepeat(x, doneDay = ymd(new Date())) {
 }
 /** Open tasks that are live today (not done, not snoozed). */
 export const openTasks = (todo, t = ymd(new Date())) => todoTasks(todo).filter((x) => x.status !== "done" && !(x.snoozeUntil > t));
-/** Tasks ticked off between two dates (inclusive), for the Sunday Shutdown. */
-export const tasksDone = (todo, from, to) => todoTasks(todo).filter((x) => x.status === "done" && x.doneAt && ymd(new Date(x.doneAt)) >= from && ymd(new Date(x.doneAt)) <= to);
-
-// ---------- The Study's doors: one live figure each ----------
-
-const shortDate = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
-/** { ledger, focus, shutdown, larder, desk, training, wardrobe, todo, podcast } -> { v, c } (value, caption) or null. */
-export function doorFigures(stores) {
-  const t = ymd(new Date());
-  const out = {};
-  const { ledger, focus, shutdown, larder, desk, training, wardrobe, todo, podcast, reading } = stores;
-  if (ledger) {
-    const daily = activeHabits(ledger).filter((h) => h.kind !== "weekly");
-    const done = ledger.get(`days/${t}`)?.done || {};
-    out.ledger = daily.length ? { v: `${daily.filter((h) => done[h.id]).length}/${daily.length}`, c: "today" } : null;
-  }
-  if (focus) {
-    const t0 = parse(t).getTime();
-    const m = focus.list("log/").map((x) => x.value).filter((e) => e.k === "focus" && e.t >= t0).reduce((a, e) => a + (e.m || 0), 0);
-    out.focus = { v: m < 60 ? String(m) : fmtMins(m), c: m < 60 ? "min today" : "today" };
-  }
-  if (shutdown) {
-    const last = shutdown.list("shutdowns/").map((x) => x.value).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const isSun = new Date().getDay() === 0;
-    out.shutdown = last?.date === t ? { v: "Done", c: "closed tonight" }
-      : isSun ? { v: "Tonight", c: last ? `last ${shortDate(last.date)}` : "the first one" }
-      : last ? { v: shortDate(last.date), c: "last closed" } : null;
-  }
-  if (larder) {
-    const soon = larder.list("pantry/").filter((x) => x.value.useBy && daysBetween(t, x.value.useBy) <= 3).length;
-    const all = larder.list("pantry/").length;
-    out.larder = soon ? { v: String(soon), c: "to use soon" } : all ? { v: "Fresh", c: "nothing expiring" } : null;
-  }
-  if (desk) {
-    const p = nextPost(desk);
-    const d = p && daysBetween(t, p.publish);
-    out.desk = p ? { v: d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(p.publish), c: d > 1 ? `next post, in ${d} days` : "next post" } : null;
-  }
-  if (training) {
-    const from = mondayOf(t);
-    const n = new Set(workoutsOf(training).filter((w) => KIND(w.discipline) !== "other").map((w) => ymd(new Date(w.start)))
-      .filter((d) => d >= from && d <= t)).size; // days with a class, as the 7-a-week habit counts them
-    out.training = { v: `${n}/7`, c: "this week" };
-  }
-  if (wardrobe) {
-    const o = wardrobe.list("occasions/").map((x) => x.value).filter((x) => x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
-    const d = o && daysBetween(t, o.date);
-    out.wardrobe = o ? { v: d === 0 ? "Today" : d === 1 ? "Tomorrow" : `${d} days`, c: o.kind === "trip" ? "to the trip" : "to the occasion" } : null;
-  }
-  if (todo) {
-    const open = openTasks(todo, t);
-    const late = open.filter((x) => x.due && x.due < t).length;
-    const now = open.filter((x) => todoBucket(x, t) === "today").length;
-    out.todo = late ? { v: String(late), c: "overdue" } : now ? { v: String(now), c: "for today" } : open.length ? { v: String(open.length), c: "on the list" } : null;
-  }
-  if (podcast) {
-    const open = podcast.list("episodes/").map((x) => x.value).filter((e) => e.title && e.stage !== "out");
-    const next = open.filter((e) => e.publish).sort((a, b) => a.publish.localeCompare(b.publish))[0];
-    const d = next && daysBetween(t, next.publish);
-    out.podcast = next ? { v: d < 0 ? "Overdue" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(next.publish), c: "next episode" }
-      : open.length ? { v: String(open.length), c: "in progress" } : null;
-  }
-  if (reading) out.reading = readingFigure(reading);
-  return out;
-}

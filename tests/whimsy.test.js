@@ -1,17 +1,16 @@
-// The touches' data and sums (WHIMSY.md): the day's surprise, game days, what the tank keeps, the postcard's line.
+// The touches' data and sums (WHIMSY.md): the day's surprise, game days, and what the tank keeps.
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SURPRISES, MONTHS, pickSurprise, isGameDay, GAME_DAY } from "../js/whimsy-data.js";
 import { keepsakes } from "../js/fx-aquarium.js";
-import { postcardLine } from "../js/fx-postcard.js";
 import { TOUCHES } from "../js/whimsy.js";
 
 test("every month has enough surprises that none comes round within a fortnight", () => {
   for (let m = 1; m <= 12; m++) {
     const n = SURPRISES.filter((s) => !s.months || s.months.includes(m)).length;
     assert.ok(n >= 14, `month ${m} has only ${n} surprises`);
-    assert.ok(MONTHS[m]?.stamp && MONTHS[m]?.sprig, `month ${m} needs a sprig and a stamp`);
+    assert.ok(MONTHS[m]?.sprig, `month ${m} needs a sprig`);
   }
 });
 
@@ -47,13 +46,6 @@ test("the tank keeps a plant for every seven active days, never more than twelve
   assert.equal(keepsakes({ "2026-12-01": { done: {} } }, "2026-12-03").plants, 0);
 });
 
-test("the postcard line is the best of the week, kept short", () => {
-  assert.equal(postcardLine({ well: "Finished the Tribeca piece." }), "Finished the Tribeca piece.");
-  assert.equal(postcardLine({ well: "", matters: "A long dinner out" }), "A long dinner out");
-  assert.match(postcardLine({}), /A week, kept/);
-  assert.ok(postcardLine({ well: "word ".repeat(80) }).length <= 151);
-});
-
 test("every touch has a name, a place and a default, and Sounds starts off", () => {
   const ids = TOUCHES.map((t) => t[0]);
   assert.equal(new Set(ids).size, ids.length);
@@ -72,4 +64,26 @@ test("no element class collides with a switch class (html.w-<touch>)", async () 
       assert.deepEqual(lines, [], `${f} uses .w-${id} for an element; that class is the "${id}" switch on <html>`);
     }
   }
+});
+
+test("on a dark page the Study scene keeps evening hours by day, and real night stays night", async () => {
+  const { sceneHour } = await import("../js/fx-study-scene.js");
+  assert.equal(sceneHour(10, false), 10, "a light page keeps the clock");
+  assert.ok(sceneHour(10, true) > 17, "mid-morning on a dark page is early evening");
+  assert.equal(sceneHour(21, true), 21, "night is night either way");
+  assert.equal(sceneHour(3, true), 3);
+});
+
+test("every room has a banner drawing and a colour, and the colours are all different", async () => {
+  const { ART } = await import("../js/fx-banner.js");
+  const { ROOMS } = await import("../js/registry.js");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/base.css", import.meta.url), "utf8");
+  const colours = ROOMS.map((r) => {
+    assert.ok(ART[r.id], `${r.id} has no drawing in js/fx-banner.js`);
+    const m = css.match(new RegExp(`\\[data-room="${r.id}"\\]\\{--room:(#[0-9a-f]{6})\\}`));
+    assert.ok(m, `${r.id} has no --room in css/base.css`);
+    return m[1];
+  });
+  assert.equal(new Set(colours).size, colours.length);
 });

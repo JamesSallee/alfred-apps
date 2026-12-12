@@ -11,7 +11,7 @@
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Wardrobe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Wardrobe: clothes while a size changes. Today (what to wear), the Rail (everything he owns),
@@ -81,7 +81,7 @@ html.w-hangers #rail-body .grid{border-top:5px solid #b49a65;border-radius:3px;p
 html.w-hangers #rail-body .piece{transform-origin:50% -10px;transition:transform .8s cubic-bezier(.3,1.9,.45,1)}
 @media (prefers-reduced-motion: reduce){html.w-hangers #rail-body .piece{transition:none}}
 .piece{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;position:relative}
-.thumb{aspect-ratio:4/5;width:100%;background:var(--rule);display:grid;place-items:center;color:var(--muted);font-size:26px;font-family:var(--display);overflow:hidden}
+.thumb{aspect-ratio:4/5;width:100%;background:var(--rule);display:grid;place-items:center;color:var(--muted);font-size:26px;font-family:var(--display);font-weight:var(--display-w);overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 /* Each piece's number, so "the olive chinos (No. 47)" can't be mistaken for the other olive chinos. */
 .thumb{position:relative}
@@ -157,7 +157,7 @@ html.w-hangers #rail-body .piece{transform-origin:50% -10px;transition:transform
 /* fit */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{padding:10px 12px;display:flex;flex-direction:column}
-.stat b{font-family:var(--display);font-weight:400;font-size:22px;color:var(--green)}
+.stat b{font-family:var(--display);font-weight:var(--display-w);font-size:22px;color:var(--green)}
 .spark{width:100%;height:64px;display:block}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 table.hist{width:100%;border-collapse:collapse;font-size:13px}
@@ -194,9 +194,17 @@ nav.tabs svg{width:22px;height:22px}
 .alt-box{background:var(--brass-soft);border-color:var(--brass)}
 .hero{position:relative;width:100%;height:clamp(240px, 52vh, 560px);flex:none;border:0;padding:0;border-radius:12px;background:var(--rule);overflow:hidden;display:grid;place-items:center;cursor:zoom-in}
 .hero img{width:100%;height:100%;object-fit:contain;display:block}
-.hero .init{font-family:var(--display);font-size:40px;color:var(--muted)}
+.hero .init{font-family:var(--display);font-weight:var(--display-w);font-size:40px;color:var(--muted)}
 .hero .expand{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .hero .expand svg{width:18px;height:18px}
+.round-hero{height:clamp(200px, 40vh, 440px)}
+.fitrow{display:flex;flex-direction:column;gap:6px}
+.round-card{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.round-card .row{justify-content:space-between}
+.round-card .bar{display:block;height:6px;border-radius:999px;background:color-mix(in srgb, var(--brass) 25%, transparent);overflow:hidden}
+.round-card .bar i{display:block;height:100%;background:var(--brass)}
+.note-outfit{border-color:var(--brass)}
+.note-outfit .small-strip .piece{width:64px}
 /* the full-screen viewer */
 .lb{position:fixed;inset:0;z-index:10001;background:#000;color:#fff;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
 .lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
@@ -212,7 +220,7 @@ nav.tabs svg{width:22px;height:22px}
 @media (hover:none) and (max-width:700px){.lb-nav{display:none !important}}
 .lb-cap{position:absolute;left:0;right:0;bottom:0;padding:28px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background:linear-gradient(transparent, rgba(0,0,0,.7));display:flex;flex-direction:column;gap:2px;pointer-events:none;transition:opacity .2s}
-.lb-cap b{font-family:var(--display);font-weight:400;font-size:19px}
+.lb-cap b{font-family:var(--display);font-weight:var(--display-w);font-size:19px}
 .lb-cap span{font-size:13px;opacity:.8}
 .lb.zoomed .lb-cap,.lb.zoomed .lb-nav{opacity:0;pointer-events:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabs) + 56px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 18px rgba(0,0,0,.2)}
@@ -223,9 +231,9 @@ nav.tabs svg{width:22px;height:22px}
 .empty{padding:18px 14px;text-align:center;color:var(--muted);font-size:14px}
 .err{color:var(--danger);font-size:14px}
 .wx{display:flex;gap:12px;align-items:center}
-.wx b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--green)}
+.wx b{font-family:var(--display);font-weight:var(--display-w);font-size:28px;color:var(--green)}
 .outfit{padding:14px;display:flex;flex-direction:column;gap:10px}
-.outfit .t{font-family:var(--display);font-size:18px;line-height:1.2}
+.outfit .t{font-family:var(--display);font-weight:var(--display-w);font-size:18px;line-height:1.2}
 .rate{display:flex;gap:6px}
 .rate button{width:38px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-size:16px;padding:0}
 .rate button[aria-pressed="true"]{background:var(--green-soft);border-color:var(--green)}
@@ -269,6 +277,7 @@ nav.tabs svg{width:22px;height:22px}
     </div>
     <label class="sr" for="today-note">Anything else?</label>
     <input type="text" id="today-note" placeholder="Anything else? (e.g. lots of walking, dinner out)">
+    <div id="note-outfit-today"></div>
     <button class="btn primary big stack" type="button" id="dress-go">Dress me, Alfred <span class="cost">about 3¢, with a second look at the photos</span></button>
     <div id="today-body" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="card pad" id="selfie-card">
@@ -300,6 +309,7 @@ nav.tabs svg{width:22px;height:22px}
       <button class="btn" type="button" id="add-hand">+ Add by hand</button>
     </div>
     <span class="small muted">Pick several photos at once to catalogue a drawer in one go. Alfred tags each one for about 1¢.</span>
+    <div id="round-bar"></div>
     <div id="tag-progress"></div>
     <label class="sr" for="rail-search">Search the rail</label>
     <input type="search" id="rail-search" placeholder="Search: navy, linen, wool, or a number like 47">
@@ -317,6 +327,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="row"><h1>The dressing board</h1><button class="linkbtn" type="button" id="board-clear">Clear</button></div>
       <span class="muted small">Tap a slot to try something on. Only pieces that fit are offered.</span>
     </header>
+    <div id="note-outfit-looks"></div>
     <div id="board"></div>
     <div id="board-style"></div>
     <div class="chips" id="board-levels"></div>
@@ -425,6 +436,8 @@ import { openStore, supabase, currentUser } from "./js/sync.js";
 import { mirrorSoon } from "./js/rooms.js";
 import { moves } from "./js/whimsy.js";
 import { ymd, today, addDays, daysBetween } from "./js/dates.js";
+import { varietyBrief } from "./js/wardrobe-variety.js";
+import { trendSeries, remeasureNudge, trendLbOn } from "./js/body-core.js";
 
 // Private to its owner: "wardrobe" is not one of sync.js's shared apps.
 const store = openStore("wardrobe");
@@ -634,6 +647,19 @@ const occasions = () => store.list("occasions/").map(({ key, value }) => ({ id: 
 const settings = () => store.get("settings") || {};
 const setSettings = (patch) => store.set("settings", { ...settings(), ...patch });
 const lastWorn = (p) => (p.wears || []).at(-1) || null;
+// The morning note (app "alfred", outbox/<date>) names its outfit by piece id in the section that carries `pieces`,
+// with `swap` for a change of clothes later (a chore, the evening). Alfred writes it; this page only reads it.
+const alfredStore = openStore("alfred");
+function noteOutfit(day = today()) {
+  const sec = (alfredStore.get("outbox/" + day)?.sections || []).find((x) => Array.isArray(x?.pieces) && x.pieces.length);
+  if (!sec) return null;
+  const ids = (list) => (Array.isArray(list) ? list : []).map(String).filter((id) => piece(id));
+  const words = (sec.items || []).map((it) => (typeof it === "string" ? it : it?.text || "")).filter(Boolean);
+  const out = { pieces: ids(sec.pieces), swap: ids(sec.swap), words };
+  return out.pieces.length ? out : null;
+}
+/** The morning note's outfit for a day, as piece ids, for the variety rule. */
+const noteOutfitOn = (day) => noteOutfit(day)?.pieces || [];
 const wearable = (p) => WEARABLE.has(p.verdict || "Fits");
 
 /** The rail as compact lines for Claude: id | name | category | colour | formality | size | verdict | wears | last worn | styles. */
@@ -912,10 +938,47 @@ function renderToday() {
     ...STYLES.filter((st) => st.id === dayStyle || fit.some((p) => hasStyle(p, st.id)))
       .map((st) => `<button class="chip" type="button" data-dstyle="${st.id}" aria-pressed="${st.id === dayStyle}">${esc(st.name)}</button>`)].join("");
   renderWeather();
+  renderNoteOutfit();
   renderOutfits();
   renderNotes();
   const worn = pieces().filter((p) => lastWorn(p) === today()).length;
   $("selfie-worn").textContent = worn ? `${plural(worn, "piece", "pieces")} logged today` : "";
+}
+/** "This morning's note": the pieces Alfred named, with photos and numbers, ready to wear or put on the board. */
+function renderNoteOutfit() {
+  const n = noteOutfit();
+  for (const where of ["today", "looks"]) {
+    const box = $("note-outfit-" + where); if (!box) continue;
+    if (!n) { box.innerHTML = ""; continue; }
+    const strip = (ids, small) => `<div class="strip${small ? " small-strip" : ""}">${ids.map(piece).map((p) => `<button class="piece" type="button" data-open="${esc(p.id)}">${thumbHtml(p)}<span class="cap"><span class="nm">${esc(p.name)}</span></span></button>`).join("")}</div>`;
+    const worn = n.pieces.every((id) => lastWorn(piece(id)) === today());
+    const onBoard = n.pieces.every((id) => Object.values(board.slots || {}).includes(id));
+    // Once it's on the board, the board shows it: above the board the card folds to one line.
+    if (where === "looks" && onBoard) {
+      box.innerHTML = `<div class="card pad note-outfit row"><span class="small">This morning's note is on the board.</span>${worn ? `<span class="badge">Wearing</span>` : ""}</div>`;
+      continue;
+    }
+    box.innerHTML = `<div class="card outfit note-outfit">
+      <div class="row"><span class="t">This morning's note</span>${worn ? `<span class="badge">Wearing</span>` : ""}</div>
+      ${n.words.length ? `<span class="small muted">${esc(n.words[0])}</span>` : ""}
+      ${strip(n.pieces)}
+      ${n.swap.length ? `<span class="small muted">Change later into:</span>${strip(n.swap, true)}` : ""}
+      <div class="chips">${worn ? "" : `<button class="btn primary sm" type="button" data-nwear>I'm wearing this</button>`}
+        ${onBoard ? (where === "today" ? `<button class="btn sm ghost" type="button" data-nlooks>On the board →</button>` : "")
+          : `<button class="btn sm ghost" type="button" data-nboard>Put this morning's outfit on the board</button>`}</div></div>`;
+    box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => pieceSheet(b.dataset.open)));
+    box.querySelector("[data-nwear]")?.addEventListener("click", () => wearToday(n.pieces));
+    box.querySelector("[data-nlooks]")?.addEventListener("click", () => go("looks"));
+    box.querySelector("[data-nboard]")?.addEventListener("click", () => {
+      const had = Object.values(board.slots || {}).filter(Boolean).length;
+      const prev = JSON.parse(JSON.stringify(board));
+      board = { slots: assignSlots(n.pieces), level: board.level || dayLevel, style: null, lookId: null };
+      saveBoard();
+      if (where === "today") go("looks"); else render();
+      if (had) toast("This morning's outfit is on the board.", () => { board = prev; saveBoard(); render(); });
+    });
+    hydratePhotos(box);
+  }
 }
 $("levels").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (b) { dayLevel = b.dataset.level; renderToday(); } });
 $("day-styles").addEventListener("click", (e) => { const b = e.target.closest("[data-dstyle]"); if (b) { dayStyle = b.dataset.dstyle || null; renderToday(); } });
@@ -996,11 +1059,15 @@ $("dress-go").onclick = async () => {
   dressing = true; dressErr = null; renderOutfits();
   try {
     await loadWeather();
-    const recent = pieces().filter((p) => lastWorn(p) && daysUntil(lastWorn(p)) > -4).map((p) => `${p.id} (${lastWorn(p)})`).join(", ");
+    // The variety rule: what's resting (worn or suggested lately), pairings to avoid, and whether to bring back
+    // something unseen for a month. `recent` keeps the old one-line form for a function not yet redeployed.
+    const v = varietyBrief(pieces().filter(wearable), today(), (d) => store.get("outfits/" + d), noteOutfitOn);
+    const recent = v.resting.map((r) => `${r.id} (seen ${r.seen.slice(5)}, free ${r.free.slice(5)})`).join(", ");
+    const variety = { resting: v.resting.map((r) => `${r.id} until ${r.free}`), pairs: v.pairs, unseen: v.wantUnseen ? v.unseen : [] };
     // The style goes first in the note, so his own words are what gets clipped if it runs long.
     const st = styleOf(dayStyle);
     const note = [st ? `Style: ${st.name} (${st.blurb}) Use pieces tagged ${st.name}; borrow others only if an outfit needs it.` : "", $("today-note").value.trim()].filter(Boolean).join(" ");
-    const res = await ai("w_outfit", { ...aboutMe(), rail: railLines(wearable), weather: wxText(wxFor(today())), level: dayLevel, note, recent });
+    const res = await ai("w_outfit", { ...aboutMe(), rail: railLines(wearable), weather: wxText(wxFor(today())), level: dayLevel, note, recent, ...variety });
     // The pick was made from descriptions; before showing it, Alfred looks at the photos of his first choice.
     const top = res.outfits?.[0], ps = (top?.piece_ids || []).map(piece).filter(Boolean);
     if (ps.length >= 2) {
@@ -1054,7 +1121,9 @@ function renderOutfits() {
     store.set("outfits/" + today(), cur);
   }));
   box.querySelectorAll("[data-board]").forEach((b) => (b.onclick = () => {
-    const x = o.outfits[+b.dataset.board];
+    const n = +b.dataset.board, x = o.outfits[n];
+    // Putting a suggestion on the board counts it as seen for the variety rule.
+    if (!x.boarded) { const cur = store.get("outfits/" + today()); cur.outfits[n] = { ...cur.outfits[n], boarded: true }; store.set("outfits/" + today(), cur); }
     board = { slots: assignSlots(x.piece_ids || []), level: o.level || dayLevel, style: o.style || null, lookId: x.lookId || null };
     saveBoard(); go("looks");
   }));
@@ -1225,13 +1294,23 @@ function careDue() {
   }
   return out;
 }
+// The Withings scale, read from the Training Room (James's own, never written here): its smoothed trend stands in
+// for a hand-typed weight once there are weigh-ins. Measurements are still taken by hand.
+const training = openStore("training");
+const scaleSeries = () => trendSeries(training.list("weight/").map(({ key, value }) => ({ date: key.slice(7), ...value })));
+/** The weight to use now: the scale's trend when there is one, else the last weight typed into the measurements. */
+function weightNow() {
+  return trendLbOn(scaleSeries(), today()) ?? measures().find((m) => m.weight)?.weight ?? null;
+}
 // A piece is due a fit check once you're 10 lb lighter than when it was last checked (or catalogued).
 function weightOn(day) {
+  const fromScale = trendLbOn(scaleSeries(), day);
+  if (fromScale != null) return fromScale;
   const ms = measures().filter((m) => m.weight);
   return (ms.find((m) => m.date <= day) || ms.at(-1))?.weight ?? null;
 }
 function fitDue() {
-  const now = measures().find((m) => m.weight)?.weight;
+  const now = weightNow();
   if (!now) return [];
   return pieces().filter(wearable).filter((p) => {
     const base = p.fitCheck?.weight ?? weightOn(p.created_day || today());
@@ -1244,6 +1323,13 @@ function noteItems() {
   const every = settings().remeasureDays || 30;
   if (!last) out.push({ html: `No measurements yet. Five minutes with a tape measure and the rest falls into place.`, go: "fit", act: "Measure" });
   else if (daysBetween(last.date, t) >= every) out.push({ html: `It's been ${daysBetween(last.date, t)} days since you measured.`, go: "fit", act: "Measure" });
+  else {
+    // The scale's trend has moved since the tape measure came out: worth a fresh measure? (threshold in the
+    // Training Room's settings.body.remeasureChange, lb; 4 until James sets one)
+    const moved = remeasureNudge({ series: scaleSeries(), lastMeasured: last.date, today: t,
+      thresholdLb: Number(training.get("settings")?.body?.remeasureChange) || 4 });
+    if (moved != null) out.push({ html: `Your weight trend is ${moved < 0 ? "down" : "up"} ${Math.abs(moved)} lb since you last measured. Worth a fresh measure?`, go: "fit", act: "Measure" });
+  }
   occasions().filter((o) => daysUntil(o.end || o.date) >= 0 && daysUntil(o.date) <= 14).forEach((o) => {
     const n = daysUntil(o.date);
     const label = o.kind === "trip" ? "Trip" : `${o.level} occasion`;
@@ -1289,6 +1375,7 @@ function railShown(all = pieces()) {
 }
 function renderRail() {
   renderTagBar();
+  renderRoundBar();
   const all = pieces();
   $("rail-count").textContent = all.length ? `The Wardrobe · ${plural(all.length, "piece", "pieces")}` : "The Wardrobe";
   $("rail-filters").innerHTML = Object.keys(FILTERS).map((f) => {
@@ -1348,6 +1435,144 @@ $("rail-cats").addEventListener("click", (e) => { const b = e.target.closest("[d
 $("rail-styles").addEventListener("click", (e) => { const b = e.target.closest("[data-s]"); if (b) { railStyle = b.dataset.s; render(); } });
 $("rail-search").addEventListener("input", (e) => { railQ = e.target.value; render(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("#rail-body [data-open], #style-panel [data-open], #kit [data-open], #occ-body [data-open], #fit-advice [data-open], #fit-trend [data-open], #looks [data-open]"); if (b) pieceSheet(b.dataset.open); });
+
+// ---------- photo round ----------
+// A walk along the rail retaking every photo, one piece at a time, over as many sittings as it takes.
+// settings.photoRound = { started, cat, skipped: [ids], finished? }. A piece is done once its photo is newer than
+// `started` (photo is the time the photo was taken), so nothing new is stored on the pieces themselves.
+// Pieces at the tailor sit the round out and come back when collected; skipped ones come round again at the end.
+const round = () => settings().photoRound || null;
+const roundActive = () => !!(round() && !round().finished);
+const atTailor = (id) => tailoring().some((x) => x.pieceId === id && x.status === "At the tailor");
+const inRound = (p) => !["Retire", "Donate"].includes(p.verdict) && !p.tagging;
+const roundDone = (p, r = round()) => !!(r && p.photo && p.photo >= r.started);
+const byNumber = (a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || (Number(a.no) || 1e9) - (Number(b.no) || 1e9) || a.id.localeCompare(b.id);
+function roundState(r = round()) {
+  const all = pieces().filter(inRound);
+  const scope = all.filter((p) => !r?.cat || r.cat === "All" || p.category === r.cat);
+  const done = scope.filter((p) => roundDone(p, r));
+  const left = scope.filter((p) => !roundDone(p, r)).sort(byNumber);
+  const tailor = left.filter((p) => atTailor(p.id));
+  const sk = r?.skipped || [], skipped = new Set(sk);
+  const fresh = left.filter((p) => !atTailor(p.id) && !skipped.has(p.id));
+  const again = left.filter((p) => !atTailor(p.id) && skipped.has(p.id)).sort((a, b) => sk.indexOf(a.id) - sk.indexOf(b.id));
+  return { scope, done, left, tailor, fresh, again, next: fresh[0] || null };
+}
+/** What the round's fit checks found, for the buying plan. */
+function fitTally(r) {
+  const since = ymd(new Date(r.started));
+  const checked = pieces().filter((p) => p.fitCheck?.via === "photo round" && p.fitCheck.date >= since);
+  if (!checked.length) return "";
+  const n = (v) => checked.filter((p) => p.verdict === v).length;
+  const parts = [["Fits", "still fit"], ["Tailor", "need the tailor"], ["Too big", "too big"], ["Too small", "too small"]]
+    .map(([v, w]) => [n(v), w]).filter(([k]) => k).map(([k, w]) => `${k} ${w}`);
+  return `<div class="card pad"><span class="small"><b>Fit, as you went:</b> ${esc(parts.join(", "))}. The buying plan works from these.</span></div>`;
+}
+function setRound(patch) { setSettings({ photoRound: { ...(round() || {}), ...patch } }); }
+
+function renderRoundBar() {
+  const box = $("round-bar"); if (!box) return;
+  if (!roundActive()) { box.innerHTML = pieces().some(inRound) ? `<button class="chip dash" type="button" id="round-new">Retake the photos: start a photo round</button>` : ""; }
+  else {
+    const s = roundState(), r = round();
+    box.innerHTML = `<button class="note round-card" type="button" id="round-go">
+      <span class="row"><b>Photo round${r.cat && r.cat !== "All" ? `: ${esc(r.cat)}` : ""}</b><span class="small">${s.done.length} of ${s.scope.length} done →</span></span>
+      <span class="bar" aria-hidden="true"><i style="width:${s.scope.length ? Math.round(100 * s.done.length / s.scope.length) : 0}%"></i></span></button>`;
+  }
+  box.querySelector("#round-new")?.addEventListener("click", roundStart);
+  box.querySelector("#round-go")?.addEventListener("click", roundSheet);
+}
+
+/** Pick the scope: the whole rail, or one kind at a time so it can go drawer by drawer. */
+function roundStart() {
+  const all = pieces().filter(inRound);
+  const cats = CATEGORIES.filter((c) => all.some((p) => p.category === c));
+  openSheet(`<h2>A photo round</h2>
+    <p class="small muted">One piece at a time: Alfred shows you the old photo, you take a new one, and he moves on. Numbers, tags, wears and looks stay as they are. Stop whenever you like; the round keeps your place.</p>
+    <div class="card pad"><span class="small"><b>For photos that match:</b> hang each piece on the same door or hook, plain wall behind, daylight from the side, the whole piece in the frame. Fold knitwear and lay shoes on the floor in the same spot.</span></div>
+    <span class="small muted">Which pieces?</span>
+    <div class="chips">${[["All", "The whole rail", all.length], ...cats.map((c) => [c, c, all.filter((p) => p.category === c).length])]
+      .map(([id, label, n]) => `<button class="chip" type="button" data-rc="${esc(id)}">${esc(label)} <span class="muted" style="color:inherit;opacity:.7">${n}</span></button>`).join("")}</div>
+    <div class="foot"><button class="btn ghost" type="button" id="rs-cancel">Not now</button></div>`, (panel) => {
+    panel.querySelector("#rs-cancel").onclick = closeSheet;
+    panel.querySelectorAll("[data-rc]").forEach((b) => (b.onclick = () => {
+      setSettings({ photoRound: { started: Date.now(), cat: b.dataset.rc, skipped: [] } });
+      roundSheet();
+    }));
+  });
+}
+
+/** The round itself: one piece, its old photo, a camera button and the ways out. Redrawn for each piece. */
+function roundSheet() {
+  const r = round(); if (!r) return;
+  const s = roundState(r);
+  const p = s.next || s.again[0] || null;
+  const tally = `${s.done.length} of ${s.scope.length} done`;
+  if (!p) {
+    const waiting = s.tailor.length ? `<p class="small">${plural(s.tailor.length, "piece is", "pieces are")} at the tailor: ${esc(s.tailor.map((x) => (x.no ? `No. ${x.no} ` : "") + x.name).join(", "))}. They'll be offered when you collect them.</p>` : "";
+    openSheet(`<h2>${s.left.length ? "That's all for now" : "Round finished"}</h2>
+      <p class="voice">${s.left.length ? `${tally}.` : `${plural(s.done.length, "new photo", "new photos")}. The rail looks the part.`}</p>${waiting}${fitTally(r)}
+      <div class="foot"><button class="btn primary" type="button" id="rd-close">Done</button></div>`, (panel) => {
+      panel.querySelector("#rd-close").onclick = () => { if (!s.left.length) setRound({ finished: today() }); closeSheet(); };
+    });
+    return;
+  }
+  const second = !s.next;
+  openSheet(`<span class="eyebrow">Photo round · ${tally}${second ? " · skipped ones" : ""}</span>
+    <h2>${p.no ? `No. ${esc(p.no)} · ` : ""}${esc(p.name || "Untitled")}</h2>
+    <span class="hero round-hero" style="cursor:default">${p.photo ? `<span class="init" data-old>${esc((p.name || "?").trim()[0] || "?")}</span>` : `<span class="init">No photo yet</span>`}</span>
+    <span class="small muted">${esc([p.category, p.colour, p.size].filter(Boolean).join(" · "))}${p.photo ? " · the old photo" : ""}</span>
+    <label class="btn primary big" style="cursor:pointer"><span id="rr-label">Take the new photo</span><input type="file" accept="image/*" capture="environment" class="sr" id="rr-photo"></label>
+    <div class="fitrow"><span class="small muted">Still fits?${p.fitCheck?.via === "photo round" && p.fitCheck.date >= ymd(new Date(r.started)) ? " · checked" : ""}</span>
+      <div class="chips">${["Fits", "Tailor", "Too big", "Too small"].map((v) => `<button class="chip" type="button" data-fit="${v}" aria-pressed="${(p.verdict || "Fits") === v}">${esc(vLabel(v))}</button>`).join("")}</div></div>
+    <div class="two"><button class="btn" type="button" id="rr-skip">Skip for now</button><button class="btn" type="button" id="rr-gone">It's gone</button></div>
+    <div id="rr-gone-box"></div>
+    <div class="foot"><button class="btn ghost" type="button" id="rr-stop">Stop for now</button>
+      <button class="linkbtn" type="button" id="rr-end">End the round</button></div>`, (panel) => {
+    const hero = panel.querySelector(".round-hero");
+    if (p.photo) largeUrl(p).then((u) => u || photoUrl(p)).then((u) => { if (u && hero.isConnected) { hero.querySelector("[data-old]")?.remove(); const img = document.createElement("img"); img.alt = ""; img.src = u; hero.prepend(img); } });
+    panel.querySelector("#rr-photo").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      panel.querySelector("#rr-label").textContent = "Saving…";
+      try {
+        const thumb = (await shrink(f, 480, 0.8)).blob, large = await shrinkLarge(f);
+        await dropFull(p.id);
+        await storePhoto(piece(p.id), thumb, large);
+        roundSheet();
+      } catch (err) { panel.querySelector("#rr-label").textContent = "Take the new photo"; toast(err.message); }
+    });
+    // While the piece is in his hands: a fit verdict for free, dated and weighed like any other fit check,
+    // so the buying plan sees what no longer fits. "Needs tailoring" puts it on the tailor list.
+    panel.querySelectorAll("[data-fit]").forEach((btn) => (btn.onclick = () => {
+      const cur = piece(p.id), v = btn.dataset.fit;
+      const np = { ...cur, verdict: v, fitCheck: { date: today(), weight: weightNow(), verdict: v, advice: "", via: "photo round" } };
+      savePiece(np);
+      const open = tailoring().find((x) => x.pieceId === p.id && x.status !== "Collected");
+      syncTailorEntry(np, open?.alteration || "", false);
+      panel.querySelectorAll("[data-fit]").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+      panel.querySelector(".fitrow .muted").textContent = "Still fits? · checked";
+    }));
+    panel.querySelector("#rr-skip").onclick = () => {
+      // A second skip of a skipped piece sends it to the back of the queue again.
+      const sk = (round().skipped || []).filter((id) => id !== p.id);
+      setRound({ skipped: [...sk, p.id] });
+      if (second) { const rest = s.again.filter((x) => x.id !== p.id); if (!rest.length) return closeSheet(); }
+      roundSheet();
+    };
+    panel.querySelector("#rr-gone").onclick = () => {
+      panel.querySelector("#rr-gone-box").innerHTML = `<div class="card pad"><span class="small">Off the rail for good? It keeps its number and history.</span>
+        <div class="two" style="margin-top:8px"><button class="btn" type="button" data-gone="Donate">Donate</button><button class="btn" type="button" data-gone="Retire">Retire</button></div></div>`;
+      panel.querySelectorAll("[data-gone]").forEach((b) => (b.onclick = () => {
+        const prev = piece(p.id);
+        savePiece({ ...prev, verdict: b.dataset.gone });
+        toast(`${prev.name || "Piece"}: ${b.dataset.gone.toLowerCase()}.`, () => savePiece(prev));
+        roundSheet();
+      }));
+    };
+    panel.querySelector("#rr-stop").onclick = () => { closeSheet(); toast(`Kept your place: ${tally}.`); };
+    panel.querySelector("#rr-end").onclick = () => { setRound({ finished: today() }); closeSheet(); toast(`Round ended at ${tally}.`); };
+  });
+}
 
 // Adding by photo: thumbnail now, Claude's tags a moment later, one photo after another.
 // The queue is the pieces themselves (tagging: true), so it survives closing the app. Until a piece is tagged,
@@ -1584,7 +1809,7 @@ function pieceSheet(id) {
           ${r.notes?.length ? `<ul class="plain">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
           <p class="small" style="margin:0">${esc(r.advice)}</p>${r.alteration ? `<p class="small" style="margin:0"><b>Ask for:</b> ${esc(r.alteration)}</p>` : ""}
           <div class="chips"><button class="btn primary sm" type="button" id="fc-agree">Agree</button><button class="btn sm ghost" type="button" id="fc-keep">Keep it as ${esc(vLabel(cur.verdict))}</button></div>`;
-        const check = { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: r.verdict, advice: r.advice, via: "photo" };
+        const check = { date: today(), weight: weightNow(), verdict: r.verdict, advice: r.advice, via: "photo" };
         box.querySelector("#fc-agree").onclick = () => {
           savePiece({ ...read(), verdict: r.verdict, fitCheck: check });
           if (r.verdict === "Tailor" && !tailoring().some((t) => t.pieceId === p.id && t.status !== "Collected"))
@@ -1791,6 +2016,7 @@ const FIGURE = `<svg class="figure" viewBox="0 0 200 420" aria-hidden="true"><g 
   <path d="M66 182h68l-4 220c0 8-14 8-15 0l-15-170-15 170c-1 8-15 8-15 0z"/></g></svg>`;
 function renderLooks() {
   board.level ||= dayLevel || defaultLevel();
+  renderNoteOutfit();
   const slots = board.slots || {};
   const suit = slots.layer && piece(slots.layer)?.category === "Suit" ? piece(slots.layer) : null;
   $("board").innerHTML = `<div class="board">${FIGURE}<div class="bgrid">${SLOTS.map((sl) => {
@@ -1992,7 +2218,11 @@ function measureSheet(date) {
   openSheet(`<h2>${date ? "Edit measurements" : "Measurements"}</h2>
     <p class="small muted">Inches and pounds. Leave any you didn't take blank. ${date ? "" : "Last time's numbers are filled in as a guide."}</p>
     <label class="field">Date<input type="date" id="m-date" value="${esc(m.date)}"></label>
-    <div class="two">${MEASURES.map(([k, l, u]) => `<label class="field">${esc(l)} (${u})<input type="number" step="0.25" inputmode="decimal" id="m-${k}" value="${date ? (m[k] ?? "") : ""}" placeholder="${m[k] ?? ""}"><span class="hint">${esc(HOW[k])}</span></label>`).join("")}</div>
+    <div class="two">${MEASURES.map(([k, l, u]) => {
+      // A new set of measurements starts with the scale's trend as the weight; it can still be typed over.
+      const scale = !date && k === "weight" ? trendLbOn(scaleSeries(), today()) : null;
+      return `<label class="field">${esc(l)} (${u})<input type="number" step="0.25" inputmode="decimal" id="m-${k}" value="${date ? (m[k] ?? "") : scale ?? ""}" placeholder="${m[k] ?? ""}"><span class="hint">${scale != null ? "From the scale's trend. Change it if you like." : esc(HOW[k])}</span></label>`;
+    }).join("")}</div>
     <div class="two">${date ? `<button class="btn" type="button" id="m-del">Delete</button>` : `<button class="btn" type="button" id="m-cancel">Cancel</button>`}<button class="btn primary" type="button" id="m-save">Save</button></div>`, (p) => {
     p.querySelector("#m-cancel")?.addEventListener("click", closeSheet);
     p.querySelector("#m-del")?.addEventListener("click", () => { closeSheet(); undoable("Deleted.", ["measures/" + date], () => store.remove("measures/" + date)); });
@@ -2066,7 +2296,7 @@ function renderFitAdvice() {
   box.querySelectorAll("[data-apply]").forEach((b) => (b.onclick = () => {
     const x = fit.pieces.find((y) => y.id === b.dataset.apply); const p = piece(x.id);
     savePiece({ ...p, verdict: x.verdict, notes: [p.notes, x.verdict === "Tailor" ? `Tailor: ${x.alteration}` : ""].filter(Boolean).join("\n"),
-      fitCheck: { date: today(), weight: measures().find((m) => m.weight)?.weight ?? null, verdict: x.verdict, advice: x.advice, via: "measurements" } });
+      fitCheck: { date: today(), weight: weightNow(), verdict: x.verdict, advice: x.advice, via: "measurements" } });
     if (x.verdict === "Tailor" && !tailoring().some((t) => t.pieceId === p.id && t.status !== "Collected"))
       store.set("tailoring/" + uid(), { pieceId: p.id, alteration: x.alteration || x.advice, cost: x.cost_usd || 0, status: "To drop off", created: Date.now() });
     mark(x.id);
@@ -2609,6 +2839,8 @@ if (/access_token=|error_description=/.test(location.hash) || new URLSearchParam
   if (/access_token=|error_description=/.test(location.hash)) history.replaceState(null, "", location.pathname + "#today");
 }
 store.subscribe(() => { if (!sheetOpen) render(); syncErrandsSoon(); });
+alfredStore.subscribe(() => { if (!sheetOpen && (view === "today" || view === "looks")) renderNoteOutfit(); });
+training.subscribe(() => { if (!sheetOpen && (view === "today" || view === "fit")) render(); });
 todo.subscribe(syncErrandsSoon);
 todo.onStatus(syncErrandsSoon);
 store.onStatus(async (st) => {

@@ -1,0 +1,143 @@
+// Room colours and banners (whimsy "room-colours"; James, 10 Dec 2026): each room's header becomes a banner in the
+// room's own colour (css/base.css, [data-room]) with the room's drawing on the right, and once the banner has scrolled
+// away a slim bar in the same colour keeps the room's name at the top. The colours are in css/base.css; the drawings
+// and the bar are here (WHIMSY.md rule 5). With the switch off, nothing here shows and every room keeps its own header.
+//
+//   import { mountBanner } from "./js/fx-banner.js";
+//   mountBanner("larder");     // js/shell.js calls this for every room
+//
+// One standard for every drawing: a 170×110 box, cream line at 2.2, a pale wash for solid shapes, and a single brass
+// accent. Nothing moves (rule 1: a banner marks nothing happening).
+
+const LINE = 'stroke="#fbf3e3" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const WASH = 'fill="rgba(255,255,255,.13)"';
+const BRASS = "#e2b45c";
+
+/** Each room's drawing: the inside of an <svg viewBox="0 0 170 110">. */
+export const ART = {
+  // An open ledger with a pen across it, and two coins.
+  ledger: `<g ${LINE}><path d="M18 34q26-9 52 0v54q-26-9-52 0z" ${WASH}/><path d="M70 34q26-9 52 0v54q-26-9-52 0z" ${WASH}/>
+    <path d="M27 48h34M27 58h34M27 68h24M79 48h34M79 58h34M79 68h20"/><path d="M98 82l30-42"/></g>
+    <circle cx="140" cy="86" r="8" fill="${BRASS}"/><circle cx="152" cy="80" r="8" fill="none" stroke="${BRASS}" stroke-width="2.2"/>`,
+  // A desk clock on its feet, and a lit candle.
+  focus: `<g ${LINE}><circle cx="74" cy="56" r="32" ${WASH}/><path d="M74 36v20l14 9M56 86l-7 10M92 86l7 10"/>
+    <path d="M124 60h14v36h-14z" ${WASH}/><path d="M118 96h26"/></g>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => { const a = i * Math.PI / 6, r = i % 3 ? 1.3 : 2.1; return `<circle cx="${(74 + 25 * Math.sin(a)).toFixed(1)}" cy="${(56 - 25 * Math.cos(a)).toFixed(1)}" r="${r}" fill="#fbf3e3"/>`; }).join("")}
+    <path d="M131 40c5 7 5 12 0 16-5-4-5-9 0-16z" fill="${BRASS}"/>`,
+  // Jars and a loaf on a shelf; the middle jar holds honey.
+  larder: `<g ${LINE}><path d="M8 92h154M8 24h154"/><path d="M22 54h26v38H22zM19 47h32v7H19z" ${WASH}/>
+    <path d="M62 40h30v52H62zM59 33h36v7H59z" ${WASH}/><path d="M104 92V70q0-16 24-16t24 16v22z" ${WASH}/><path d="M118 62v8M128 59v10M138 62v8"/>
+    <path d="M27 66h16"/></g><path d="M66 60h22v28H66z" fill="${BRASS}" opacity=".95"/>`,
+  // A ruled sheet with a margin, an inkwell and a quill.
+  desk: `<g ${LINE}><path d="M18 20h62v74H18z" ${WASH}/><path d="M36 36h34M36 46h34M36 56h34M36 66h22M28 20v74"/>
+    <path d="M100 74h36l-4 20h-28z" ${WASH}/><path d="M106 74v-6h24v6"/><path d="M118 70q12-36 36-58q-4 32-32 60" ${WASH}/></g>
+    <circle cx="118" cy="84" r="4.5" fill="${BRASS}"/>`,
+  // A kettlebell and a barbell on the floor.
+  training: `<g ${LINE}><path d="M56 48a18 18 0 1 1 36 0"/><circle cx="74" cy="70" r="24" ${WASH}/>
+    <path d="M100 90h62M112 78v24M106 82v16M150 78v24M156 82v16"/><path d="M8 102h154" opacity=".5"/></g>
+    <rect x="68" y="62" width="12" height="16" rx="3" fill="${BRASS}"/>`,
+  // A checklist on a clipboard, and a pencil.
+  todo: `<g ${LINE}><path d="M24 20h70v80H24z" ${WASH}/><path d="M46 14h26v10H46z" ${WASH}/>
+    <path d="M36 40l4 4 8-8M36 60l4 4 8-8"/><rect x="36" y="76" width="10" height="10" rx="2"/><path d="M58 40h26M58 60h26M58 81h20"/>
+    <path d="M112 96l28-62 8 4-28 62z" ${WASH}/><path d="M112 96l1-11 7 4z"/></g><path d="M140 34l8 4 3-7-8-4z" fill="${BRASS}"/>`,
+  // A studio microphone on its stand, and the ON AIR lamp.
+  podcast: `<g ${LINE}><rect x="52" y="14" width="32" height="50" rx="16" ${WASH}/><path d="M60 30h16M60 39h16M60 48h16"/>
+    <path d="M44 50a24 24 0 0 0 48 0M68 74v18M52 94h32"/></g>
+    <rect x="104" y="30" width="58" height="28" rx="6" fill="${BRASS}"/>
+    <text x="133" y="49" font-family="Figtree, system-ui, sans-serif" font-weight="700" font-size="12" fill="#3a2a10" text-anchor="middle" letter-spacing="1.2">ON AIR</text>`,
+  // A stack of books, and a banker's lamp throwing a pool of light.
+  reading: `<g ${LINE}><path d="M8 94h154"/><path d="M16 76h82v18H16z" ${WASH}/><path d="M24 58h70v18H24z" ${WASH}/><path d="M14 40h76v18H14z" ${WASH}/>
+    <path d="M30 76v18M80 58v18M26 40v18"/><path d="M124 94h32M140 94V54"/><path d="M118 52q22-22 44 0z" ${WASH}/></g>
+    <path d="M122 56h36l8 34h-52z" fill="${BRASS}" opacity=".22"/><ellipse cx="140" cy="53" rx="14" ry="2.6" fill="${BRASS}"/>`,
+  // A tennis ball, a bone, and a paw print.
+  clubhouse: `<g ${LINE}><circle cx="44" cy="66" r="22" ${WASH}/><path d="M26 54q18 9 36 0M26 78q18-9 36 0"/>
+    <path d="M90 82q-8-6-2-13t13-1l26-18q-1-9 7-10t9 7q8 1 6 9t-11 6l-26 18q3 9-5 11t-11-5z" ${WASH}/></g>
+    <g fill="${BRASS}"><ellipse cx="128" cy="28" rx="7" ry="6"/><circle cx="117" cy="19" r="3.2"/><circle cx="125" cy="13" r="3.2"/><circle cx="135" cy="14" r="3.2"/><circle cx="141" cy="22" r="3.2"/></g>`,
+  // A pegboard of tools: a spanner, a hammer and a screwdriver.
+  garage: `<g ${LINE}><rect x="14" y="12" width="142" height="84" rx="4" ${WASH}/></g>
+    <g fill="rgba(255,255,255,.32)">${Array.from({ length: 28 }, (_, i) => `<circle cx="${28 + (i % 7) * 20}" cy="${24 + Math.floor(i / 7) * 20}" r="1.7"/>`).join("")}</g>
+    <g ${LINE}><path d="M40 30v44"/><path d="M33 26a7 7 0 0 0 14 0M33 78a7 7 0 0 1 14 0"/><path d="M84 38v46"/><path d="M114 26l6 18M120 44l-6 4 10 34 6-2-6-34z"/></g>
+    <path d="M72 26h24v12H72z" fill="${BRASS}"/>`,
+  // Two jackets on a rail; brass buttons on the near one.
+  wardrobe: `<g ${LINE}><path d="M8 18h154"/>
+    <path d="M58 18v6q0 4-4 5M58 29l-24 14h48z"/><path d="M34 43l-8 52h64l-8-52" ${WASH}/><path d="M46 43l12 24 12-24M58 67v28"/>
+    <path d="M122 18v6q0 4-4 5M122 29l-20 12h40z"/><path d="M102 41l-4 50h48l-4-50" ${WASH}/><path d="M112 41l10 18 10-18M122 59v32"/></g>
+    <circle cx="64" cy="76" r="2.6" fill="${BRASS}"/><circle cx="64" cy="86" r="2.6" fill="${BRASS}"/>`,
+};
+
+const CSS = `
+.rb-art{display:none}
+html.w-room-colours header.rb .rb-art{display:block;position:absolute;right:12px;bottom:8px;width:132px;height:86px;z-index:0;pointer-events:none}
+html.w-room-colours header.rb.rb-busy .rb-art{opacity:.28}
+@media (min-width:700px){html.w-room-colours header.rb.rb-busy .rb-art{opacity:1;right:calc(var(--rb-side, 0px) + 20px)}}
+@media (max-width:420px){html.w-room-colours header.rb .rb-art{width:104px;height:68px;right:8px}}
+.rb-bar{display:none}
+html.w-room-colours .rb-bar{display:flex;position:fixed;left:0;right:0;top:0;z-index:50;align-items:center;gap:10px;
+  padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
+  background:var(--room-band);color:var(--on-room);box-shadow:0 2px 12px rgba(0,0,0,.18);
+  transform:translateY(-110%);opacity:0;transition:transform .22s ease, opacity .22s ease;pointer-events:none}
+html.w-room-colours .rb-bar.on{transform:none;opacity:1;pointer-events:auto}
+.rb-bar a{color:inherit;text-decoration:none;font:600 18px/1 var(--body);padding:8px 6px 8px 0;min-height:auto}
+.rb-bar b{font-family:var(--display);font-weight:var(--display-w);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-bar svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion: reduce){.rb-bar{transition:none}}
+`;
+
+/** Turn this room's headers into banners, and add the slim bar. Safe to call twice; does nothing for an unknown room. */
+export function mountBanner(room, { icon = "" } = {}) {
+  if (!ART[room] || document.querySelector(".rb-bar")) return;
+  document.documentElement.dataset.room = room;
+  const st = document.createElement("style"); st.id = "fx-banner-css"; st.textContent = CSS; document.head.appendChild(st);
+
+  const heads = [...document.querySelectorAll("header")].filter((h) => h.querySelector("h1"));
+  for (const h of heads) {
+    h.classList.add("rb");
+    const art = document.createElement("span");
+    art.className = "rb-art"; art.setAttribute("aria-hidden", "true");
+    art.innerHTML = `<svg viewBox="0 0 170 110">${ART[room]}</svg>`;
+    h.appendChild(art);
+  }
+
+  // The slim bar: the room's icon and the title of whichever header is showing, once that header has scrolled away.
+  const bar = document.createElement("div");
+  bar.className = "rb-bar"; bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+  let last = "";
+  const showing = () => heads.find((h) => h.getClientRects().length);
+  // A header with something beside its title on the right (the Ledger's purse, the Focus tally, the Journal button)
+  // keeps that in front of a fainter drawing. Measured while the header is showing (a hidden tab has no layout), and
+  // again whenever its contents change size (the Reading Room's lamp line fills in after load).
+  const measure = (h) => {
+    const hr = h.getBoundingClientRect(); if (!hr.width) return;
+    const side = [...h.children].find((c) => !c.classList.contains("rb-art") && !c.querySelector("h1") && c.tagName !== "H1"
+      && c.getClientRects().length && c.getBoundingClientRect().left > hr.left + hr.width * 0.4);
+    h.classList.toggle("rb-busy", !!side);
+    // On a wide screen the drawing steps left of it instead of fading.
+    if (side) h.style.setProperty("--rb-side", Math.ceil(hr.right - side.getBoundingClientRect().left) + "px");
+  };
+  const update = () => {
+    const h = showing(), r = h?.getBoundingClientRect();
+    if (h) measure(h);
+    const on = !!r && r.bottom < 0;
+    bar.classList.toggle("on", on);
+    if (!h) return;
+    const back = [...h.querySelectorAll("a.back")].find((a) => !a.hidden);
+    const title = h.querySelector("h1").textContent.trim();
+    const key = title + "|" + (back?.getAttribute("href") || "");
+    if (key !== last) {
+      last = key;
+      bar.innerHTML = (back ? `<a href="${back.getAttribute("href")}" tabindex="-1">←</a>` : "") + icon + `<b></b>`;
+      bar.querySelector("b").textContent = title;
+      if (back) bar.querySelector("a").addEventListener("click", (e) => { e.preventDefault(); back.click(); });
+    }
+  };
+  let queued = false;
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } };
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("hashchange", schedule);
+  addEventListener("resize", schedule);
+  const ro = new ResizeObserver(schedule);
+  heads.forEach((h) => [...h.children].forEach((c) => ro.observe(c)));
+  new MutationObserver(schedule).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["hidden", "class"] });
+  update();
+}

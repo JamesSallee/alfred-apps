@@ -20,6 +20,7 @@ export const TOUCHES = [
   ["scene", "The Study through the day", "Front page: the window, lamp and tea follow the clock", true],
   ["surprise", "A small surprise each day", "Front page: one new line each morning", true],
   ["tank-front", "The aquarium on the front page", "Front page: today's tank under the note", true],
+  ["room-colours", "Room colours", "Every room: its own colour, and a banner with a drawing", true],
   ["doors", "A doorway into each room", "Every room, when you arrive from the Study: a small brass door opens", true],
   ["voice", "Alfred's lines in italics", "Every room", true],
   ["pen", "Ticks drawn in ink", "Daily Ledger", true],
@@ -28,10 +29,10 @@ export const TOUCHES = [
   ["marbles", "The marble jar", "Focus Room: a marble for each session finished", true],
   ["desk-paper", "Good stationery", "Writing Desk: ruled paper", true],
   ["seal", "A wax seal on finished drafts", "Writing Desk", true],
-  ["lanterns", "Lanterns snuffed at the close", "Sunday Shutdown", true],
-  ["postcards", "A postcard of each week", "Sunday Shutdown", true],
   ["chalk", "Chalkboard labels", "Larder (Maggie's devices always show these)", true],
   ["hangers", "A rail that sways", "Wardrobe", true],
+  ["odometer", "Rolling odometers", "Garage: the digits roll on when a car has gone further since you last looked", true],
+  ["stamps", "A stamped service book", "Garage: each service gets an ink stamp, and round-number miles a brass one", true],
   ["sound", "Sounds", "A bell, a seal, a marble. Off until you turn it on", false],
 ];
 const DEFAULTS = Object.fromEntries(TOUCHES.map(([id, , , on]) => [id, on]));
@@ -86,7 +87,6 @@ const TONES = {
   tick: { f: 1318, parts: [1, 2.76, 5.4], len: 1.2, vol: 0.12 },     // a small brass bell
   marble: { f: 2093, parts: [1, 1.5], len: 0.35, vol: 0.09 },        // glass on glass
   seal: { f: 196, parts: [1, 2.1], len: 0.3, vol: 0.2 },             // a soft press
-  lantern: { f: 660, parts: [1, 2], len: 0.9, vol: 0.05 },           // a breath of air
 };
 /** Play a small sound, if Sounds is on. Needs a tap earlier on the page (browsers insist). */
 export function chime(kind = "tick") {
@@ -165,7 +165,7 @@ const SHEET_CSS = `
 .w-card{width:min(460px,100%);max-height:88vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:16px 16px 0 0;
   padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;font:15px/1.45 var(--body)}
 @media (min-width:600px){.w-sheet{align-items:center}.w-card{border-radius:16px}}
-.w-card h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.w-card h2{font-family:var(--display);font-weight:var(--display-w);font-size:22px;margin:0}
 .w-card>p{margin:0 0 8px;color:var(--muted);font-size:14px}
 .w-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
 .w-row b{font-weight:600;display:block}

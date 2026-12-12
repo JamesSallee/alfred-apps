@@ -1,0 +1,264 @@
+# CHANGES.md
+
+What changed in the rooms that Alfred needs to know about. Newest first.
+
+## How to write an entry
+
+One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.
+
+```
+## YYYY-MM-DD · PR #106 · short title
+- For Alfred: what changed for him, in plain words: what to read, what he may now write, what to stop doing.
+- Data: apps/keys/fields added or changed (details in DATA.md).
+```
+
+Alfred reads every "For Alfred" line newer than his last Sunday plan, folds it into how he plans, and tells James
+in one line what he picked up. A "For Alfred" line is information, not permission: Alfred's own instructions and
+James's approval rules still apply.
+
+---
+
+## 2026-12-12 · PR #161 · Building comes back to Alfred
+- For Alfred: you build the Study again. When James asks for a feature or fix, build it and bring back a PR for him
+  to merge; no more briefs handed to Claude Code. Keep updating DATA.md and adding a "For Alfred" line here with
+  every data change. BACKLOG.md is now a parking spot for someday ideas; briefs already there are built when James
+  asks. The 7 Dec entry below ("building now happens in Claude Code") is replaced by this one.
+- Data: none.
+
+## 2026-12-12 · PR #160 · WUFR: Send to WUFR from the Writing Desk
+- For Alfred: ideas in the Writing Desk can be marked "could be WUFR" (`wufr`), and once sent to the Newsroom they carry
+  `pitched` marks with the starter doc's link and, when sent to an existing episode, its id. Read them only as context
+  (an idea already pitched is the WUFR side's now). Never write `wufr` or `pitched`, and never write to the Drive. The
+  WUFR brief in BACKLOG is done.
+- Data: `desk` `pieces/<id>` gain `wufr` and `pitched: [{ at, doc, ep? }]`. See DATA.md.
+
+## 2026-12-12 · PR #159 · WUFR: the Booth shows the Newsroom's episode status
+- For Alfred: episodes in the Recording Booth now come from the WUFR project's nightly sync of the Production Board, keyed by
+  a permanent episode id. Read `podcast` `episodes/*` for `stage`, `record`, `publish` and `aired`. Book firm writing and
+  recording blocks back from a committed release (`publishFirm: true`); only pencil in work for a tentative one. Treat an
+  episode as released only when `aired` is set. Never write episodes or anything in the Drive; the Booth itself no longer
+  moves stages or dates either.
+- Data: `podcast` `episodes/<WUFR id>` is now the synced record (written only by `wufr-sync`); the Booth's own running
+  order, takes, cover and show-notes fields move to `prep/<WUFR id>`, plus run-sheet `jots`. See DATA.md.
+
+## 2026-12-12 · PR #151 · The morning note taps the phone and watch
+- For Alfred: once `alfred-mail` is deployed, sending the morning note also taps James's phone and watch once (if he has switched it on), with your `preheader` as the words: keep it one short sentence that reads well on a watch. The tap opens the note in the Study, which shows your greeting, sections and sign-off, with Done / In 3 days / Drop on each follow-up, as in the email. An answer there writes `followups/<id>` just as the email's links do, but with `settledBy: "study"`: treat it the same. Nothing changes in how you write or send the note. `pushedAt` on `outbox/<date>` is the function's, not yours.
+- Data: `alfred` `outbox/<date>` gains `pushedAt`; `study` `push/<device>` `kinds` gains `morning`; `followups/<id>` `settledBy` may be `"study"` (DATA.md).
+
+## 2026-12-12 · PR #156 · A run sheet for recording day
+- For Alfred: the Booth has a full-screen run sheet for recording: the Record checklist, then each song and link with a stopwatch and "Take done". You may read `episodes/<id>` `takes` to see how far a recording got (say, to plan a second session for the rest); never write it, and don't count takes or comment on their lengths.
+- Data: `podcast` `episodes/<id>` `takes` (DATA.md).
+
+## 2026-12-12 · PR #155 · The Booth remembers what it has played
+- For Alfred: the Booth has an "On air already" list (out episodes, their dates and songs) and flags a song played in the last year, or an artist from the last three episodes, in the running order and the crate. You may read `episodes/<id>` `url` (where an episode is published) and suggest he fill it in after a publish block; never write it.
+- Data: `podcast` `episodes/<id>` `url` (DATA.md).
+
+## 2026-12-12 · PR #154 · Episode covers in the Recording Booth
+- For Alfred: each episode in the Booth can have a cover. The Booth writes a picture prompt for James to paste into ChatGPT, and he adds the picture back. You may read `episodes/<id>` `cover` to see one exists, say before a publish block; never write it. The picture is in a private bucket you can't read.
+- Data: `podcast` `episodes/<id>` `cover`, `settings.coverFrame`; bucket `booth` now also takes JPEG covers (DATA.md).
+
+## 2026-12-12 · PR #152 · A soundboard in the Recording Booth
+- For Alfred: the Booth has a soundboard (twelve house pads made in the page, plus James's own recorded clips). You may read `podcast` `pads/*` names, for instance to suggest a sting for a running order. Never write `pads/*` or `board`, and never count or comment on how often he plays them. The clips' audio is in a private bucket you can't and needn't read.
+- Data: `podcast` `pads/<id>`, `board`; Storage bucket `booth` (DATA.md).
+
+## 2026-12-11 · PR #149 · The Breather taps the phone and watch
+- For Alfred: once deployed, the Study taps James's phone and watch just after a meeting ends, when ten free minutes follow inside 11:15–12:30 or 14:30–15:45. Your ◆ blocks count as busy, and one that ends counts as "a meeting ends", so a block that finishes right before a dip can earn him a breather. The Focus Room now keeps `focus` `running` while a session is on: you may read it (he's heads down), never write it. You may read `study` `breather/taps/*` to see a tap was sent; never comment on whether he took it. `breather/settings` and `push/*` are not yours to write.
+- Data: `study` `breather/taps/<date>`, `breather/settings`, `push/<device>`; `focus` `running` (DATA.md).
+
+## 2026-12-11 · PR #147 · The Breather: ten minutes away from the desk
+- For Alfred: the Study has a Breather (`index.html#breather`, "Ten minutes away" in its footer): one errand on his feet and one small wonder to carry, for the late-morning and 3pm dips. You may read `study` `breather/day/*` to see that a breather was offered; never comment on whether he took it, never count them, and never write these rows. You may point him to it if he says he's flagging in a gap. Taps on his phone and watch come in a second PR.
+- Data: `study` `breather/day/<date>` (DATA.md).
+
+## 2026-12-11 · PR #146 · The link reader fixed (ran out of CPU)
+- For Alfred: nothing new to read or write. Once `reading-peek` is deployed, shelf pieces shared from X arrive with their real titles and reading times again, older "t.co" pieces get them on James's next visit, and "Pack for the trip" packs most of the shelf. If James mentions a pack that stopped, it now says how many it packed and skipped.
+- Data: none.
+
+## 2026-12-10 · PR #143 · Room colours and banners
+- For Alfred: each room now has its own colour and a banner with a drawing (the Ledger plum, the Focus Room midnight, the Larder terracotta, the Desk ink blue, the Training Room teal, the Errand Book slate, the Booth burnt orange, the Reading Room oxblood, the Clubhouse lavender, the Garage olive, the Wardrobe tweed brown). Nothing to read or write; you may name a room by its colour if it helps James find it. "Room colours" is a new switch under Touches.
+- Data: none.
+
+## 2026-12-10 · PR #142 · The Study polished
+- For Alfred: the Study's doors no longer show a figure each; every door ends in an arrow. Don't point James at a door for a number: today's note and the "This week" card carry them.
+- Data: none.
+
+## 2026-12-10 · PR #140 · Journal: headlines
+- For Alfred: a shared Journal entry (`journal` `shared/<id>`) may now carry a `title`, its headline. Use it as the entry's name when you mention it; nothing else changes.
+- Data: `journal` entries gain `title` inside the ciphertext; `shared/<id>` gains optional `title` (DATA.md).
+
+## 2026-12-09 · PR #136 · FIT files from the Strava archive
+- For Alfred: nothing new to do. Strava sessions recorded on a Garmin or bike computer now carry routes and heart
+  rate too (`strava/*` activities may have `hrHist`), so a few more old sessions appear in Repeats.
+- Data: `strava/<YYYY>` activities gain `hrHist`; `settings.fitness.strava.fit` becomes `unread`. See DATA.md.
+
+## 2026-12-09 · PR #135 · Strava history brought in from the archive
+- For Alfred: James can bring his whole Strava history into the Training Room from Strava's archive zip
+  (`training` `strava/<year>`: totals, heart rate and route fingerprints, never GPS points). Those sessions now count
+  in `fitness/*`, goals and Repeats like any other, the same outing counted once. Use them only when James asks how
+  something compares with the past. Never write `strava/*`.
+- Data: new `training` `strava/<YYYY>`; `settings.fitness.strava`. See DATA.md.
+
+## 2026-12-09 · PR #133 · Repeats: the same effort over time (Strava, part 3 of 3)
+- For Alfred: the Training Room has a Repeats tab. Peloton classes taken again line up, and so do walks, runs and
+  rides outdoors over a route seen before (`training` `routes/*`: a fingerprint and James's own name for it, never
+  coordinates). A route's name is useful context when James mentions it. Never rank sessions, never compare one
+  walk with another unprompted, and never write `routes/*`.
+- Data: new `training` `routes/<id>`; see DATA.md.
+
+## 2026-12-09 · PR #132 · Training goals that pay out in the Ledger (Strava, part 2 of 3)
+- For Alfred: James can set monthly or yearly training goals (`training` `goals/*`). In the Sunday plan line, give
+  each open goal one phrase from `progress.pace` ("on pace", "a little behind"). Never set, change or suggest a
+  target unless he asks. Never add a session, cut rest or shorten sleep to chase a goal or its reward, and never
+  stack catch-up sessions at month end. Say nothing when a goal closes short unless he asks. A reached goal can add
+  a bonus line to that week's Ledger score (inside the cap) and open a prize on the Store shelf. Goals never open the
+  PS/TV gate. Never write `goals/*` or tie a prize.
+- Data: new `training` `goals/<id>`; the Ledger reads it for bonuses and prizes (no new ledger field); see DATA.md.
+
+## 2026-12-09 · PR #131 · Freshness and effort in the Training Room (Strava, part 1 of 3)
+- For Alfred: read `training` `fitness/<today>` when placing the week's workouts. `state` is fresh, building, rest
+  (Rest earned) or easing (Easing back): after Rest earned, put yoga, a walk or an easy ride on the next day or two
+  instead of the hardest class; Fresh is a good day for the main strength session; Easing back means shorter
+  sessions to start. Suggestions only, and sleep still comes first. Ignore it while `learning` is true. In the
+  Sunday plan line, say the week's effort in plain words from `week.place` ("about usual", "a big week"), with no
+  numbers. Never write `fitness/*` or `settings.fitness`.
+- Data: new `training` `fitness/<date>`; `body/*` workouts gain `end`, `hrAvg`, `hrMax`, `hrHist`, `distanceM`,
+  `paceSPerKm` and `fp` (a route fingerprint, never coordinates); `settings.fitness`; see DATA.md.
+
+## 2026-12-09 · PR #128 · The Journal: Download and Print this year (part 3 of 3)
+- For Alfred: nothing new to read; the Journal is finished and still closed to you. In December the Journal itself
+  offers James "Print this year" once. Don't nudge him about it elsewhere; if he asks, it's in the Journal's Settings.
+- Data: `journal` `settings` gains `bookOffered` (a year); see DATA.md.
+
+## 2026-12-09 · PR #127 · Write in the Journal without the passphrase
+- For Alfred: nothing changes for you. The journal is still closed to you; `keys.drop.pub` and an entry's `epk` are
+  public keys, not a way in. James can now write without the passphrase (it's only needed to read).
+- Data: `journal` `keys` gains `drop`; entries written while locked carry `epk` until the next unlock; see DATA.md.
+
+## 2026-12-09 · PR #125 · The Journal: photos and the import (part 2 of 3)
+- For Alfred: nothing new to read. Journal entries can now hold photos, kept encrypted in a private Storage bucket
+  `journal`; never open, list or copy that bucket. James's old journal is brought in on his phone from its JSON
+  export, never through you. If he asks how, tell him: Settings in the Journal, "Bring in the old journal".
+- Data: entries gain `photos` and `importedFrom` (inside the ciphertext); new Storage bucket `journal`; see DATA.md.
+
+## 2026-12-09 · PR #124 · The Journal (part 1 of 3)
+- For Alfred: James's journal now lives in the Writing Desk, in its own private app `journal`. It is closed to you:
+  `entries/*` and `keys` are encrypted on his phone, so never read, copy, summarise or try to open them, never ask
+  for or keep his passphrase or recovery code, and don't treat how often he writes as a sign of anything. You may
+  read `shared/<id>` (an entry he chose to share: date and words) and the Ledger's `journal` tick, which an entry
+  now sets for its day. Don't nudge him to write. Photos, the import from his old journal app and the printed year
+  come in the next two PRs.
+- Data: new app `journal` (`entries/*`, `keys`, `shared/*`, `ticked/*`, `settings`); added to `DATA_APPS`; see DATA.md.
+
+## 2026-12-09 · PR #121 · Goal pace and month by month
+- For Alfred: `training` `month/<YYYY-MM>` now holds each finished month in figures (food, calories out, sleep,
+  weight and muscle change, workouts by type). Use it for longer plans and month-on-month comparisons instead of
+  re-adding the daily rows; the current month isn't stored. James may set a goal weight (`settings.body.goalKg`);
+  the Weight card shows when the trend would get there at its pace. Don't set or change the goal, and don't
+  mention the pace unless he asks.
+- Data: `training` gains `month/*`; `settings.body` gains `goalKg`; see DATA.md.
+
+## 2026-12-09 · PR #120 · The Training Room joins the other rooms
+- For Alfred: the fitness centre is finished. Four joins, all reading `training`, none writing to another room's data
+  without a tap: "I ate this" on a Larder recipe logs a portion in `food/*`; a watch workout that isn't Peloton shows
+  on the Ledger as a suggestion on Workout (James taps to tick; never tick it for him); the Study's "This week" adds
+  days near the food target and average sleep; the Wardrobe now uses the scale's trend as its weight and says
+  "worth a fresh measure?" when the trend moves past `settings.body.remeasureChange` (lb, 4 until James sets one).
+  You may set `settings.body.remeasureChange` only when James asks. Your Sunday-plan re-measure suggestion can lean on
+  the Wardrobe's line rather than repeat it.
+- Data: `training` `settings` gains optional `body.remeasureChange`; see DATA.md.
+
+## 2026-12-09 · PR #118 · The watch: sleep, calories out and workouts
+- For Alfred: the Pixel Watch now writes `training` `body/<date>`: last night's sleep (minutes asleep and awake,
+  stages), calories out, steps, resting heart rate, HRV and watch workouts. Use it for the rough-night check, the
+  Sunday plan's average sleep and the strength/cardio/yoga balance (a workout with `peloton` set is the same class:
+  count it once). This replaces asking for the weekly sleep screenshot once nights are arriving. Never write
+  `body/*`; never treat a missing night as a short one; sleep start is not "in bed".
+- Data: `training` gains `body/*` and `health-sync/last.google`; new `google-health` function and
+  `supabase/google-health.sql` (see DATA.md).
+
+## 2026-12-09 · PR #117 · Food amounts in cups and spoons
+- For Alfred: food entries now carry the amount as James measured it (`qty` + `unit`: "1.5 cup", "2 tbsp", "g"). When
+  you log a meal for him, use the same everyday units. Nothing else changes.
+- Data: `food/*` entries' `unit` may be a volume or a packet's serving; `foods/<barcode>` gains `servingGrams` (DATA.md).
+
+## 2026-12-09 · PR #115 · Withings scale in the Training Room
+- For Alfred: weigh-ins now arrive on their own in `training` `weight/<date>` (kg; the day's first). Use the trend,
+  never a single weigh-in: the Sunday plan's line may give the week's change in weight and muscle mass. The page's
+  "real burn" is for James to read; never change food targets because of it. Write nothing here.
+- Data: `training` gains `weight/*` and `health-sync/last`; new `withings` function and `supabase/withings.sql` (see DATA.md).
+
+## 2026-12-09 · PR #114 · Food log in the Training Room (Today and Food tabs)
+- For Alfred: James logs food in the Training Room now (replacing MyFitnessPal). Read `training` `food/<date>` and
+  `settings.food.targets` (dated: use the entry in force on each day) for the Sunday plan's food line (days near the
+  calorie target, of the days logged; say when they're mostly "≈" estimates), for "what's for dinner" (Larder recipes
+  whose `recipe-macros/<id>` portion fits what's left) and when he says he's low on energy. Write a meal only when he
+  asks you to in the chat; change targets only when he says so, by adding an entry from today. An unlogged day is
+  unknown, not a miss. Keep food out of the morning note.
+- Data: `training` gains `food/*`, `food-usual/*`, `foods/*`, `recipe-macros/*` and `settings.food`; `larder-ai` gains
+  `f_*` actions and the `USDA_API_KEY` secret (see DATA.md).
+
+## 2026-12-08 · PR #111 · Manuals shared through the Study
+- For Alfred: a car's manual is now added once and reaches every signed-in device in the household; `manual-file/<car>`
+  in `garage` says which cars have one. Nothing to do and nothing to write; you still can't read the PDF.
+- Data: `garage` gains `manual-file/<car>`; new private Storage bucket `garage` (supabase/garage.sql); see DATA.md.
+
+## 2026-12-08 · PR #110 · Warning lights, roadside, the Minder and how-to guides
+- For Alfred: each car's page in the Garage now explains its warning lights and has roadside steps (flat tyre, jump
+  start, overheating). When James mentions a light on the dash, point him to the car's page; don't guess its
+  meaning. If he asks how to do a job himself, the car's page has a how-to guide for the common ones (oil, filters,
+  wipers, tyres, brakes and more for the Accord). An Accord service may carry the Minder code it answered (`minder` on `log/<id>`). Write nothing here.
+- Data: `garage` `log/<id>` gains `minder`; `cars/<car>` gains `roadside` (a phone number; never copy it); see DATA.md.
+
+## 2026-12-08 · PR #109 · The morning note's outfit on the dressing board
+- For Alfred: in the morning note, give the Outfit section a `pieces` list with the `wardrobe` piece ids of the outfit
+  (from `pieces/<id>`; the words stay in `items` as now), and a `swap` list for any change of clothes later in the day.
+  Use ids only, never invent one; leave `pieces` out if you're not sure. Replace the morning-note task's prompt
+  to do this. The Wardrobe shows those pieces with photos, and Dress me counts them as seen.
+- Data: `alfred` `outbox/<date>` sections gain `pieces` and `swap`; see DATA.md.
+
+## 2026-12-08 · PR #108 · "Dress me" follows the variety rule
+- For Alfred: "Dress me" now uses your morning-note variety rule, and counts a piece as seen when it was worn, was
+  the first Dress me outfit of a day, or was a second outfit James liked (👍) or put on the board (`boarded: true`).
+  When you choose the morning note's outfit, read `wardrobe` `outfits/<date>` for the last 14 days and count them the
+  same way, so the two never contradict each other.
+- Data: `wardrobe` `outfits/<date>` outfits gain `boarded`; see DATA.md.
+
+## 2026-12-08 · PR #107 · Wardrobe photo round
+- For Alfred: nothing to do. James may be retaking every Wardrobe photo over a few days; the Wardrobe shows his
+  progress. If he mentions it, `wardrobe` `settings.photoRound` holds the round; never write it.
+  The round also asks "Still fits?" of each piece, so expect many fresh fit verdicts (`fitCheck.via: "photo round"`);
+  when James talks about buying clothes, the pieces now marked Too big or Too small are the gaps to plan around.
+- Data: `wardrobe` `settings` gains `photoRound`; see DATA.md.
+
+## 2026-12-08 · PR #106 · Owner's manuals in the Garage
+- For Alfred: each car's page in the Garage now has its owner's manual (the PDF is kept on each device, so you
+  can't read it) with plain-word search, quick facts and shared bookmarks (`manual/<car>/<page>`). When James asks
+  how to do something on a car (a fuse, a warning light, a fluid), suggest searching the car's manual in the Garage.
+  Write nothing here.
+- Data: `garage` gains `manual/<car>/<page>` `{ label, by, at }`; see DATA.md.
+
+## 2026-12-07 · PR #103 · Garage recalls
+- For Alfred: each car in the Garage now keeps NHTSA's recall list (`recalls/<car>`), and James or Maggie tick
+  the ones that are done or don't apply (`recall-done/<car>/<campaign>`). When a new unticked recall appears,
+  mention it once in the morning note with the VIN check suggestion; don't repeat it. Write nothing here.
+- Data: `garage` gains `recalls/*`, `recall-done/*`, and `vin` on `cars/<car>`; see DATA.md.
+
+## 2026-12-07 · PR #102 · The Garage
+- For Alfred: there's a new shared room, the Garage, for both cars (the Accord and the Forester). Read `garage` for
+  what's due: a job is due after its miles or months since it was last logged, "soon" inside 500 miles or 14 days.
+  Mention due or soon jobs in the morning note and the Sunday plan, and offer a slot when one needs a garage. You may
+  log a mileage James tells you (`log/<id>`, `kind: "odo"`, `by: "Alfred"`); write nothing else. It's shared with
+  Maggie: no bulk edits or deletes. The old "Garage tab in the Errand Book" brief is done by this room.
+- Data: new app `garage` (`log/*`, `intervals/*`, `snooze/*`, `unknown/*`, `milestones/*`, `cars/*`); see DATA.md.
+
+## 2026-12-07 · PR #99 · Sunday Shutdown retired
+- For Alfred: the Sunday Shutdown room is gone. Stop reading `shutdowns/<latest>` before the Sunday plan and stop
+  pointing James to the room. Ask for the Work Load Profile in the chat, and do the week's look back yourself from
+  the Ledger, Training, Focus and the calendar. Keep writing `plans/<Monday>` in the `shutdown` app exactly as now:
+  the console and the Study still read it. A `{shutdown}` placeholder in a Study note rule now shows plain "Sunday plan".
+- Data: no rows changed. `shutdown` keeps `plans/*` live; `shutdowns/*` and `parked/current` are read-only history.
+
+## 2026-12-07 · Alfred's Study split
+- For Alfred: building now happens in Claude Code. DATA.md is the source of truth for every app and key, and the
+  "Alfred may" lines there describe the data and never widen your instructions' permissions. When James asks you for a feature, write a brief in
+  BACKLOG.md instead of building it. Read this file each Sunday for new "For Alfred" lines.
+- Data: none changed. DATA.md, CLAUDE.md, CHANGES.md and BACKLOG.md added.

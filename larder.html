@@ -11,7 +11,7 @@
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Larder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Larder: the shared grocery list first, then the pantry, the cookbook and Alfred's suggestions.
@@ -156,18 +156,18 @@ details.place[open]>.group{margin-top:10px}
 .recipe{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:12px 14px;text-align:left;width:100%;color:inherit}
 .ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
 .ring span{width:40px;height:40px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--green)}
-.recipe .t{font-family:var(--display);font-size:17px;line-height:1.2}
+.recipe .t{font-family:var(--display);font-weight:var(--display-w);font-size:17px;line-height:1.2}
 .recipe .m{font-size:12.5px;color:var(--muted)}
 .meal{padding:14px;display:flex;flex-direction:column;gap:8px}
 .meal .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.meal .t{font-family:var(--display);font-size:18px;line-height:1.2}
+.meal .t{font-family:var(--display);font-weight:var(--display-w);font-size:18px;line-height:1.2}
 .badge{flex:none;font-size:12px;font-weight:700;color:var(--green);background:var(--green-soft);border-radius:999px;padding:3px 8px;white-space:nowrap}
 .meal .acts{display:flex;gap:8px;flex-wrap:wrap}
 .meal .acts .btn{height:38px;font-size:13px}
 .meal ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{padding:8px 10px;display:flex;flex-direction:column}
-.stat b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--green)}
+.stat b{font-family:var(--display);font-weight:var(--display-w);font-size:20px;color:var(--green)}
 .stepper{display:flex;align-items:center;justify-content:space-between}
 .stepper button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:700}
 .ing{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--rule);font-size:14px}
@@ -1310,6 +1310,7 @@ function renderRecipe() {
       <div class="card stat"><b>${r.minutes ? r.minutes + " min" : "–"}</b><span>${plural((r.steps || []).length, "step", "steps")}</span></div>
       <div class="card stat"><span>Serves</span><div class="stepper"><button type="button" id="r-less" aria-label="Fewer servings">−</button><b style="font-size:20px">${servings}</b><button type="button" id="r-more-s" aria-label="More servings">+</button></div></div>
     </div>
+    ${me.id && me.id === store.ownerId ? `<a class="btn" href="training.html#ate=${encodeURIComponent(r.id)}" style="margin-top:10px;width:100%;justify-content:center">I ate this: log a portion in the Training Room</a>` : ""}
     <div class="ings-wrap" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
       <span class="label">Ingredients · ${ings.length - need.length} of ${ings.length} on hand</span>
       <div class="card">${ings.map((i, n) => {

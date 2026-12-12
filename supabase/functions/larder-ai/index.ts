@@ -14,15 +14,21 @@
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
 // w_gap, w_before_buy, w_style, w_occasion, w_fit_photo, w_look, w_selfie, w_find. They share the same budget and usage log.
 // The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending.
+// The Garage (shared with the household, like the Larder; see garage.ts) adds g_receipt: a service invoice or parts
+// receipt read into the Log sheet's fields.
+// The Training Room's food log (private; see food.ts) adds f_search (free), f_words, f_label, f_menu and f_recipe.
 //
 // Every paid call is logged in public.ai_usage and refused once the household's monthly cap is reached.
 // Secrets: ANTHROPIC_API_KEY (required), LARDER_MODEL (default claude-sonnet-5-5), LARDER_MONTHLY_CAP_USD (default 10),
-//   WARDROBE_SMART_MODEL (default claude-opus-5-5): the model for the Wardrobe's occasional, harder asks (SMART_ACTIONS).
+//   WARDROBE_SMART_MODEL (default claude-opus-5-5): the model for the Wardrobe's occasional, harder asks (SMART_ACTIONS),
+//   USDA_API_KEY (free, fdc.nal.usda.gov): food figures for the f_* actions; without it they fall back to estimates.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { wardrobeHandlers } from "./wardrobe.ts";
 import { feedHandlers } from "./feed.ts";
+import { garageHandlers } from "./garage.ts";
+import { foodHandlers } from "./food.ts";
 
 const MODEL = Deno.env.get("LARDER_MODEL") || "claude-sonnet-5-5";
 // Find it, the buying list and the style brief run a few times a month and gain most from a stronger model
@@ -78,8 +84,8 @@ Deno.serve(async (req) => {
 
     const handler = HANDLERS[body.action as string];
     if (!handler) throw new HttpError(400, "Unknown action.");
-    // The Wardrobe and the Reading Room are private: only someone spending their own budget (not a Larder household member) may use them.
-    if (/^[wr]_/.test(String(body.action)) && ownerId !== user.id) throw new HttpError(403, "That room is private to its owner.");
+    // The Wardrobe, the Reading Room and the food log are private: only someone spending their own budget (not a Larder household member) may use them.
+    if (/^[wrf]_/.test(String(body.action)) && ownerId !== user.id) throw new HttpError(403, "That room is private to its owner.");
     const guard = () => {
       if (spent >= CAP_USD) {
         throw new HttpError(402, `This month's Claude budget ($${CAP_USD.toFixed(2)}) is spent. It resets on the 1st.`);
@@ -215,6 +221,8 @@ const HANDLERS: Record<string, Handler> = {
   ...wardrobe,
   ...Object.fromEntries(SMART_ACTIONS.map((a) => [a, smartWardrobe[a]])),
   ...feedHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
+  ...garageHandlers({ ask, parseJson, photoOf, fail }),
+  ...foodHandlers({ ask, parseJson, photoOf, fail }),
   async suggest(b, guard) {
     guard();
     const cookbook = Array.isArray(b.cookbook) ? b.cookbook.slice(0, 60) : [];

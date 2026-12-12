@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Reading Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* A bookcase of things to read (three shelves by length, each swiping sideways), a cabinet of curiosities
@@ -64,7 +64,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .tools select{font-size:var(--t-sm);border:1px solid var(--line);border-radius:var(--r-control);background:var(--paper);padding:0 8px}
 
 /* The bookcase: a row of spines per shelf, swiping sideways */
-.shelfname{font-family:var(--display);font-size:var(--t-md);display:flex;gap:8px;align-items:baseline}
+.shelfname{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-md);display:flex;gap:8px;align-items:baseline}
 .shelfname span{font-family:var(--body);font-size:var(--t-xs);color:var(--muted)}
 .shelf{display:flex;align-items:flex-end;gap:3px;height:160px;padding:0 10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
   scrollbar-width:none;overscroll-behavior-x:contain;margin-bottom:14px;
@@ -89,7 +89,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
   border-top:1px solid color-mix(in srgb,var(--gilt) 70%,transparent);border-bottom:1px solid color-mix(in srgb,var(--gilt) 70%,transparent)}
 .spine::before{top:6px}
 .spine::after{bottom:21px}
-.spine .st{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--display);font-size:11px;line-height:1.1;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.spine .st{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--display);font-weight:var(--display-w);font-size:11px;line-height:1.1;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   max-height:calc(var(--h) - 48px);margin-bottom:20px;text-shadow:0 1px 0 rgba(0,0,0,.55)}
 .spine .sm{position:absolute;bottom:6px;font:600 10.5px var(--body);color:#f6eedd;opacity:.85}
 .spine .rib{position:absolute;bottom:-18px;left:50%;width:7px;height:24px;margin-left:-3.5px;background:var(--brass);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
@@ -146,7 +146,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 
 /* The cabinet */
 .loose{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--drawer);border:1px dashed var(--label-line);border-radius:8px;padding:8px 10px}
-.loose .lbl{font-family:var(--display);color:var(--drawer-ink);margin-right:2px}
+.loose .lbl{font-family:var(--display);font-weight:var(--display-w);color:var(--drawer-ink);margin-right:2px}
 .loose button{font-size:13px;background:var(--label);border:1px solid var(--drawer-line);border-radius:4px;padding:2px 8px;color:var(--drawer-ink);transform:rotate(-1deg)}
 .loose button:nth-child(odd){transform:rotate(1.2deg)}
 .cabinet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--wood-dk);padding:10px;border-radius:10px}
@@ -170,7 +170,7 @@ header .t{display:flex;flex-direction:column;gap:4px}
 details.shelfbox{border-radius:var(--r-card);padding:14px 16px}
 details.shelfbox summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 details.shelfbox summary::-webkit-details-marker{display:none}
-details.shelfbox summary b{font-family:var(--display);font-weight:400;font-size:var(--t-lg)}
+details.shelfbox summary b{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg)}
 .attic{background:var(--attic);border:1px dashed var(--label-line);color:var(--attic-ink);position:relative;overflow:hidden}
 .attic summary b{color:var(--attic-ink)}
 .attic .web{position:absolute;right:0;top:0;opacity:.5;pointer-events:none}
@@ -186,8 +186,8 @@ details.shelfbox summary b{font-family:var(--display);font-weight:400;font-size:
 .manu .pages>li{border-top:1px solid var(--label-line)}
 .manu .pages>li:first-child{border-top:0}
 .manu .pages details summary{padding:10px 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.manu .yr{font-family:var(--display);white-space:nowrap;opacity:.8}
-.manu .pt{font-family:var(--display);font-size:var(--t-md)}
+.manu .yr{font-family:var(--display);font-weight:var(--display-w);white-space:nowrap;opacity:.8}
+.manu .pt{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-md)}
 .manu .pg{font-family:var(--body);font-size:var(--t-md);line-height:1.6;white-space:pre-line;max-width:62ch;padding:0 0 12px}
 .manu .pm{font-size:var(--t-xs);opacity:.75;font-style:italic;padding-bottom:12px}
 .manu .disp{font-style:italic;font-size:var(--t-sm);padding:0 0 10px;max-width:62ch}
@@ -227,6 +227,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(520px,calc(100% -
 .offline .sw[aria-pressed="false"]{opacity:.7}
 .spine .sv{position:absolute;top:13px;font:700 9px var(--body);color:#f6eedd;opacity:.85}
 .spine.paper .sv{top:22px;color:#2b2218}
+.spine .sv.oo{font-size:10px;font-weight:400;opacity:.7}
 .onlineonly{font-size:var(--t-xs);color:var(--muted)}
 dialog.reader{max-width:min(760px,100%);height:100%;max-height:100%;margin:0 auto}
 dialog.reader::backdrop{background:rgba(20,14,8,.55)}
@@ -241,7 +242,7 @@ dialog.reader::backdrop{background:rgba(20,14,8,.55)}
 .reader .body blockquote{margin:12px 0;padding-left:14px;border-left:3px solid var(--brass)}
 .reader .body pre{white-space:pre-wrap;font-size:14px;background:var(--bg);padding:10px;border-radius:6px}
 .reader .body a{color:var(--green)}
-.reader .body h1,.reader .body h2,.reader .body h3{font-family:var(--display);line-height:1.2;margin:18px 0 6px}
+.reader .body h1,.reader .body h2,.reader .body h3{font-family:var(--display);font-weight:var(--display-w);line-height:1.2;margin:18px 0 6px}
 .reader .body table{border-collapse:collapse;font-size:15px;display:block;overflow-x:auto}
 .reader .body td,.reader .body th{border:1px solid var(--rule);padding:4px 6px}
 .reader .end{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;border-top:1px solid var(--rule);padding-top:14px}
@@ -278,13 +279,13 @@ details.got .dl{opacity:.75}
 .dl .noshot{width:52px;height:52px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;font:400 20px var(--display);border:1px solid var(--drawer-line)}
 .recs{display:flex;flex-direction:column;gap:8px}
 .recs .found{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
-.recs .found b{font-family:var(--display);font-weight:400;font-size:var(--t-lg);display:block}
+.recs .found b{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg);display:block}
 .recs .found .muted{font-size:var(--t-xs)}
 /* The Address Book: who you've been in touch with (names, routes and dates only; never messages). js/people.js */
 .book .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .book .tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;font-size:var(--t-sm);font-weight:600;color:var(--ink)}
 .book .tabs button[aria-pressed="true"]{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
-.book .nm{font-family:var(--display);font-size:var(--t-lg)}
+.book .nm{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg)}
 .book .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .book .badge{display:inline-block;background:var(--brass-soft);color:var(--brass-ink);border-radius:8px;padding:1px 7px;font-size:var(--t-xs);font-weight:600;margin-left:6px;vertical-align:2px}
 .book .foot2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px}
@@ -297,7 +298,7 @@ details.got .dl{opacity:.75}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .samelist{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .samelist li{border-top:1px solid var(--rule)}.samelist li:first-child{border-top:0}
-.samelist button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font-family:var(--display);font-size:var(--t-md);cursor:pointer}
+.samelist button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-md);cursor:pointer}
 .samelist button:hover{background:var(--ox-soft)}
 .samelist .muted{padding:10px 12px}
 .chips span{border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;font-size:var(--t-xs);display:inline-flex;align-items:center;gap:2px}
@@ -323,7 +324,7 @@ details.got .dl{opacity:.75}
 .book .letter{list-style:none;font:400 26px/1 var(--display);color:var(--ox);padding:10px 0 2px;border-bottom:1.5px solid var(--ox)}
 .book li.entry{display:block;padding:0;border-bottom:1px solid var(--drawer-line)}
 .book li.entry .who{display:flex;align-items:baseline;gap:6px;width:100%;min-height:34px;padding:6px 0 0}
-.book li.entry .nm{font-family:var(--display);font-size:var(--t-lg);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.book li.entry .nm{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .book li.entry .lead{flex:1;border-bottom:1.5px dotted var(--drawer-line);transform:translateY(-4px);min-width:12px}
 .book li.entry .when{font-size:var(--t-xs);color:var(--drawer-soft);white-space:nowrap;flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .book .warm{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;background:var(--drawer-line)}
@@ -333,7 +334,7 @@ details.got .dl{opacity:.75}
 .book li.idx{display:block;background:#fffdf7;color:#2b2418;border-radius:4px;margin:0 0 10px;padding:8px 12px 10px;box-shadow:0 1px 3px rgba(0,0,0,.18);
   background-image:linear-gradient(#d8574e,#d8574e),repeating-linear-gradient(transparent 0 23px,#bcd3e6 23px 24px);background-size:100% 1.5px,100% 100%;background-position:0 30px,0 30px;background-repeat:no-repeat,repeat}
 .book li.idx:nth-child(even){transform:rotate(-.6deg)}.book li.idx:nth-child(odd){transform:rotate(.5deg)}
-.book li.idx .nm{font-family:var(--display);font-size:var(--t-lg);display:block;line-height:28px}
+.book li.idx .nm{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg);display:block;line-height:28px}
 .book li.idx .s{color:#6b5f4b;line-height:24px}
 .book li.idx .acts{justify-content:flex-start;margin-top:6px}
 .book li.idx .btn{background:#fffdf7;color:#2b2418;border-color:#cfc4ad}.book li.idx .btn.ox{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
@@ -532,7 +533,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, packToast, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 mountShell("reading");
@@ -640,11 +641,13 @@ async function lookAt(url, ms = 7000) {
     return await Promise.race([call, new Promise((ok) => setTimeout(() => ok(null), ms))]);
   } catch { return null; }
 }
+// Returns true once the link reader has answered for this piece (whatever it found), false if it didn't.
 async function peek(id, wantTitle) {
-  const it = get(id); if (!it?.url || !navigator.onLine) return;
+  const it = get(id); if (!it?.url || !navigator.onLine) return false;
   try {
     const data = await lookAt(it.url, 15000);
-    const now = get(id); if (!now || !data) return;
+    const now = get(id); if (!data) return false;
+    if (!now) return true;
     const next = { ...now };
     if (now.minutes == null && data.minutes) next.minutes = data.minutes;
     if ((wantTitle || isLinkTitle(now.title)) && data.title) next.title = data.title;
@@ -658,7 +661,8 @@ async function peek(id, wantTitle) {
       if (!now.price && data.price) next.price = data.price;
     }
     if (["minutes", "title", "url", "site", "image", "price", "looksSite"].some((k) => next[k] !== now[k])) save(next);
-  } catch { /* leave it unmeasured; a tap on the open card can set it */ }
+    return true;
+  } catch { return false; /* leave it unmeasured; a tap on the open card can set it */ }
 }
 
 $("capForm").addEventListener("submit", (e) => {
@@ -706,7 +710,7 @@ function render() {
     document.querySelectorAll(".shelf").forEach(fadeIfMore);
   } else {
     $("list").innerHTML = shown.length ? shown.map((it) => `<li><button type="button" data-open="${it.id}" ${it.id === openId ? 'aria-current="true"' : ""}>
-      <i class="dot" style="--c:${cloth(it)}"></i><span class="lt">${esc(it.title)}</span><span class="lm">${esc(it.site || "")} · ${it.minutes ? it.minutes + " min" : "?"} · ${shortDate(it.savedAt)}${isSaved(it) ? " · ⬇" : ""}</span></button></li>`).join("")
+      <i class="dot" style="--c:${cloth(it)}"></i><span class="lt">${esc(it.title)}</span><span class="lm">${esc(it.site || "")} · ${it.minutes ? it.minutes + " min" : "?"} · ${shortDate(it.savedAt)}${isSaved(it) ? " · ⬇" : isOnlineOnly(it) ? " · online only" : ""}</span></button></li>`).join("")
       : `<li class="muted" style="padding:8px 0">${q ? "Nothing matches." : "Nothing on the shelf."}</li>`;
   }
 
@@ -756,8 +760,8 @@ const titleLink = (it) => (it.url ? `<a href="${esc(it.url)}" target="_blank" re
 function spine(it) {
   const m = it.minutes, w = spineW(m);
   return `<button class="spine ${binding(it)}${w >= 40 ? " wide" : ""}" type="button" data-open="${it.id}" style="--h:${spineH(it)}px;--w:${w}px;--c:${cloth(it)}"
-    title="${esc(it.title)}" aria-label="${esc(it.title)}, ${m ? m + " minutes" : "length unknown"}${isSaved(it) ? ", ready offline" : ""}" ${it.id === openId ? 'aria-current="true"' : ""}>
-    ${w >= 16 ? `<span class="st">${esc(it.title)}</span>` : ""}${isSaved(it) ? '<span class="sv" title="Ready offline">⬇</span>' : ""}<span class="sm">${minTxt(m)}</span>${it.openedAt ? '<i class="rib" aria-hidden="true"></i>' : ""}</button>`;
+    title="${esc(it.title)}" aria-label="${esc(it.title)}, ${m ? m + " minutes" : "length unknown"}${isSaved(it) ? ", ready offline" : isOnlineOnly(it) ? ", online only" : ""}" ${it.id === openId ? 'aria-current="true"' : ""}>
+    ${w >= 16 ? `<span class="st">${esc(it.title)}</span>` : ""}${isSaved(it) ? '<span class="sv" title="Ready offline">⬇</span>' : isOnlineOnly(it) ? '<span class="sv oo" title="Online only: needs a signal">☁</span>' : ""}<span class="sm">${minTxt(m)}</span>${it.openedAt ? '<i class="rib" aria-hidden="true"></i>' : ""}</button>`;
 }
 
 function fadeIfMore(el) {
@@ -809,7 +813,7 @@ function openCard(it) {
       </div>
       <form class="inline" id="readForm" hidden><label for="readNote" hidden>What you took from it</label>
         <input id="readNote" placeholder="One line on what you took from it (optional)"><button class="btn ox" type="submit">Done</button></form>
-      ${offline.savedState()[it.id]?.ok === false ? '<div class="onlineonly">Online only: the site showed a paywall or a sign-in instead of the article.</div>' : ""}
+      ${isOnlineOnly(it) ? '<div class="onlineonly">☁ Online only: the site showed a paywall or a sign-in, or the link reader couldn\'t manage the page. It tries again at the next pack.</div>' : ""}
       ${errandsLine(it)}${deskLine(it)}
     </div></div>`;
 }
@@ -865,18 +869,27 @@ function clearRead() {
 }
 store.onStatus((s) => { if (s === "saved") setTimeout(clearRead, 0); });
 
-// Pieces saved with a link for a title or a shortened address (X shares, before the link reader knew better):
-// look once more for the real title and address. A few at a time, and each piece only once per device.
+// Pieces saved with a link for a title ("t.co") or a shortened address (X shares, or while the link reader was
+// down): look once more for the real title and address. A few at a time, and each piece only once per device,
+// counted only when the reader actually answered: if it's still quiet, stop and try again on the next visit.
+// (A new key: pieces tried while the reader was failing, in Dec 2026, get their one retry.)
+const LOOKED = "alfred:reading:relooked2";
+try { localStorage.removeItem("alfred:reading:relooked"); } catch { /* blocked */ }
 let relooked = false;
 store.onStatus((st) => {
   if (st !== "saved" || relooked || !navigator.onLine) return;
   relooked = true;
-  const tried = new Set(JSON.parse(localStorage.getItem("alfred:reading:relooked") || "[]"));
+  let tried;
+  try { tried = new Set(JSON.parse(localStorage.getItem(LOOKED) || "[]")); } catch { tried = new Set(); }
   const due = itemsOf(store).filter((it) => needsBetterLook(it) && !tried.has(it.id)).slice(0, 12);
   if (!due.length) return;
-  due.forEach((it) => tried.add(it.id));
-  localStorage.setItem("alfred:reading:relooked", JSON.stringify([...tried].slice(-500)));
-  (async () => { for (const it of due) await peek(it.id, false); })();
+  (async () => {
+    for (const it of due) {
+      if (!(await peek(it.id, false))) break; // the reader isn't answering yet
+      tried.add(it.id);
+      try { localStorage.setItem(LOOKED, JSON.stringify([...tried].slice(-500))); } catch { /* full */ }
+    }
+  })();
 });
 
 document.addEventListener("submit", (e) => {
@@ -1240,6 +1253,8 @@ $("deskForm").addEventListener("submit", () => {
 
 // ---------- Offline copies: words (and pictures) of every shelf piece, kept on this device ----------
 const isSaved = (it) => { const s = offline.savedState()[it.id]; return !!(s?.ok && s.url === it.url); };
+// Tried and no copy to keep (a paywall, a sign-in, or a page the reader couldn't manage): it needs a signal.
+const isOnlineOnly = (it) => { const s = offline.savedState()[it.id]; return !!(s && !s.ok && s.url === it.url); };
 function offlineLine(shelf) {
   const box = $("offline");
   const withLinks = shelf.filter((it) => it.url);
@@ -1286,8 +1301,7 @@ async function pack() {
   const r = await offline.syncCopies(itemsOf(store), lookCopy, { force: true, atticDays: atticDays(), onStep: (p) => { packing = p; render(); } });
   packing = null; render(); fillMinutes();
   const t = offline.tally(itemsOf(store).filter((it) => placeOf(it) === "shelf" && it.url));
-  toast(r.done < r.total ? `Stopped at ${r.done} of ${r.total}: the link reader didn't answer. Try again in a bit.`
-    : `Packed: ${t.ready} ready offline${t.online ? `, ${t.online} online only` : ""}.`);
+  toast(packToast(r, t));
 }
 let readerFor = null;
 async function openReader(id) {
@@ -1638,5 +1652,18 @@ takeShare();
 }
 
 store.subscribe(render);
+// From the Breather (index.html#breather): reading.html?curio=<id> opens that curiosity's drawer, once it has synced.
+{
+  const want = params.get("curio");
+  if (want) {
+    const stop = store.subscribe(() => {
+      const it = get(want);
+      if (!it || it.kind !== "curio" || !it.drawer || $("drawerDlg").open) return;
+      queueMicrotask(() => stop());
+      drawerOpen = it.drawer; fillWho(); fillDrawer(); $("drawerDlg").showModal();
+      history.replaceState(null, "", location.pathname);
+    });
+  }
+}
 todo.subscribe(() => { if (openId) render(); });
 </script>

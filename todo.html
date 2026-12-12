@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Errand Book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* One column of lists (Today, This week, Later, Someday) with a capture box on top; on the laptop the
@@ -128,7 +128,7 @@ mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
 .mini s{color:var(--muted)}
 .stat{display:flex;gap:16px;flex-wrap:wrap}
 .stat div{display:flex;flex-direction:column}
-.stat b{font-family:var(--display);font-weight:400;font-size:26px;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
+.stat b{font-family:var(--display);font-weight:var(--display-w);font-size:26px;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
 .stat b.rust{color:var(--rust)}
 
 /* Menus and sheets */
@@ -191,6 +191,11 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
         <div class="head"><h2 id="fh">At a glance</h2></div>
         <div class="stat" id="stats"></div>
         <div class="chips" role="group" aria-label="Show one area" id="areaFilter"></div>
+      </article>
+
+      <article class="card" aria-labelledby="gh" id="garageCard" hidden>
+        <div class="head"><h2 id="gh">From the Garage</h2><a class="eyebrow" href="garage.html">Open</a></div>
+        <ul class="mini" id="garageList"></ul>
       </article>
 
       <article class="card" aria-labelledby="wh" id="waitCard">
@@ -264,6 +269,7 @@ import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { todoTasks, todoBucket, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
 import { today } from "./js/dates.js";
+import { errands as garageErrands } from "./js/garage.js";
 import { findUrl, siteOf, suggestDrawer, DRAWERS } from "./js/reading.js";
 import { parseQuery, searchTasks, highlight, snippet, fold } from "./js/search.js";
 mountShell("todo");
@@ -304,6 +310,18 @@ function bookedTxt(b) {
 }
 
 const mirrorSoon = () => nudge("todo");
+
+// ---------- From the Garage ----------
+// Car jobs that are due or coming up soon, read from the shared Garage. They live there, not here: logging the
+// job in the Garage takes it off this list.
+const garage = openStore("garage");
+function renderGarage() {
+  const xs = garageErrands(garage);
+  $("garageCard").hidden = !xs.length;
+  $("garageList").innerHTML = xs.map((x) => `<li><a class="body" href="garage.html#car=${x.car}" style="color:inherit;text-decoration:none"><span class="title">${esc(x.title)}</span>
+    <span class="sub">${esc(x.when)}</span></a><span class="eyebrow">${x.state === "due" ? "Due" : "Soon"}</span></li>`).join("");
+}
+garage.subscribe(renderGarage);
 
 // ---------- Header ----------
 $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });

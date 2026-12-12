@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>The Writing Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Layout: each piece lives in one place. Dated posts sit in "Coming up" (top left, the next one opened out),
@@ -47,7 +47,7 @@ html.w-desk-paper,html.w-desk-paper body{background:var(--desk-page)}
 html.w-desk-paper .card{background-color:var(--desk-sheet);
   background-image:linear-gradient(90deg,transparent 7px,var(--desk-margin) 7px 8px,transparent 8px),repeating-linear-gradient(transparent 0 27px,var(--desk-rule) 27px 28px);
   background-position:0 0,0 46px;background-repeat:repeat-y,repeat;border-color:color-mix(in srgb,var(--line) 70%,#c9b98f)}
-html.w-desk-paper .card h2{font-family:var(--display)}
+html.w-desk-paper .card h2{font-family:var(--display);font-weight:var(--display-w)}
 /* The wax seal: centred, pressed down, gone. */
 .seal-press{position:fixed;left:50%;top:42%;z-index:9000;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;
   animation:w-seal-out 1.6s ease forwards}
@@ -67,7 +67,7 @@ html.w-desk-paper .card h2{font-family:var(--display)}
 .nextpost{background:var(--brass-soft);border:1px solid var(--brass);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .nextpost .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .count{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
-.count .big{font-family:var(--display);font-size:40px;line-height:1;color:var(--brass-ink);font-variant-numeric:tabular-nums}
+.count .big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;line-height:1;color:var(--brass-ink);font-variant-numeric:tabular-nums}
 .count .sm{font-size:12px;color:var(--muted)}
 .nextpost h3{font-size:22px;line-height:1.15}
 .series{font-size:12px;color:var(--muted)}
@@ -129,6 +129,13 @@ details.all[open] summary{margin-bottom:10px}
 .kind.ilkwim{color:var(--brass-ink)} .kind.fiction{color:var(--green)} .kind.comedy{color:var(--rust)}
 .idea .ser{color:var(--muted)}
 .air{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--rust-soft);color:var(--rust);text-decoration:none;font-weight:600}
+.wtag{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--brass-soft,rgba(176,132,40,.14));color:var(--brass-ink);font-weight:600;text-decoration:none}
+.wsend .picks{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.wsend .picks label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+.wsend .picks label:first-child{border-top:0}
+.wsend .picks small{display:block;color:var(--muted);font-size:12.5px}
+.wsend .warn{font-size:13.5px;border-radius:10px;padding:8px 11px;background:var(--brass-soft,rgba(176,132,40,.14))}
+.wsend .err{font-size:13.5px;border-radius:10px;padding:8px 11px;border:1px solid var(--line)}
 .stg{border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap}
 .idea .acts{display:flex;gap:14px;flex-wrap:wrap}
 .empty{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
@@ -161,17 +168,120 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 .tick{display:flex;gap:8px;align-items:center;font-size:14px}
 .desktime{margin:0;font-size:14px}
+
+/* ---------- The Journal (desk.html#journal; js/journal.js) ----------
+   A ruled page in the Desk's paper-and-serif feel. While it's open the rest of the Desk is hidden. */
+body.in-journal .wrap>.desk,body.in-journal #allCard,body.in-journal #deskHead{display:none}
+#journal,#journalHead{max-width:var(--w-read);width:100%;margin:0 auto;box-sizing:border-box}
+#journal{display:none;flex-direction:column;gap:14px}
+body.in-journal #journal{display:flex}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.j-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.j-bar .chip[aria-selected="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.j-lock{max-width:440px;width:100%;margin:6vh auto 0;box-sizing:border-box}
+.j-lock h2,.j-today h2,#journal h2{font-family:var(--display);font-weight:var(--display-w)}
+.j-lock input:not([type=checkbox]),.j-oneline input,#jSearch,.j-menu select,.j-page .f input{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;font-size:15px;min-width:0}
+.j-lock p{margin:0}
+.j-err{color:var(--rust);font-size:13.5px;min-height:1.2em}
+.j-sugg{font-family:var(--display);font-weight:var(--display-w);font-size:15px;color:var(--brass-ink)}
+.j-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.06em;text-align:center;background:var(--brass-soft);border:1px dashed var(--brass);border-radius:10px;padding:12px;word-break:break-all}
+.j-print{display:none}
+.j-oneline .row input{flex:1 1 200px}
+.j-list{display:flex;flex-direction:column;gap:6px}
+.j-entry{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;cursor:pointer}
+.j-meta{font-size:12px;color:var(--muted)}
+.j-first{font-family:var(--display);font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.j-entry .j-headline{font-family:var(--display);font-weight:600;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
+.j-read h2.j-headline{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.25;margin:.15em 0 .1em;overflow-wrap:anywhere}
+.j-title-in{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-family:var(--display);font-weight:600;font-size:21px;padding:6px 8px 6px 22px}
+.j-title-in::placeholder{font-weight:400;font-style:italic;color:var(--muted)}
+.j-title-in:focus{outline:none;border-bottom-color:var(--brass)}
+.j-year{display:flex;flex-direction:column;gap:6px}
+.j-note{margin:0}
+.j-menu h3{font-size:16px}
+.j-cal{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center}
+.j-cal th{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
+.j-cal td{padding:2px}
+.j-cal button{width:100%;aspect-ratio:1;max-height:48px;border:0;background:transparent;border-radius:10px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.j-cal button i{width:6px;height:6px;border-radius:50%;background:var(--brass)}
+.j-cal button.is-today{box-shadow:inset 0 0 0 1px var(--green);font-weight:700}
+.j-cal button.is-picked{background:var(--green-soft)}
+.j-picked{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+/* The page itself: ruled lines that the text sits on, and a red margin. */
+.j-page,html.w-desk-paper .j-page,html.w-desk-paper .j-calcard{gap:12px;background-image:none}
+.j-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.j-head input{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:5px 8px;font-size:13px}
+.j-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.j-wx:empty{display:none}
+.j-pill,.j-wx{border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;display:inline-flex;align-items:center;gap:2px;background:var(--paper)}
+.j-place input{border:1px dashed var(--line);border-radius:999px;background:transparent;padding:4px 10px;font-size:13px;width:11em}
+.j-chips .chip{font-size:12.5px;padding:2px 9px}
+.j-x{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;width:24px;height:24px;border-radius:50%;cursor:pointer}
+.j-photos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.j-thumb{width:76px;height:76px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--green-soft);cursor:pointer}
+.j-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.j-addphoto{height:76px;min-width:76px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
+.j-viewer{position:fixed;inset:0;z-index:9500;background:rgba(10,14,12,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.j-viewer img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
+.j-viewer .btn{background:var(--paper)}
+.j-fmt{display:flex;gap:6px;flex-wrap:wrap}
+.j-fmt button{border:1px solid var(--line);background:var(--paper);border-radius:8px;min-width:40px;height:34px;padding:0 10px;font-size:14px;color:var(--ink);cursor:pointer}
+.j-read .j-body{font-family:var(--display);font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+.j-read .j-body p{margin:0 0 .8em}
+.j-read .j-body ul{margin:0 0 .8em;padding-left:1.3em}
+.j-read .j-body blockquote,.j-book blockquote{margin:0 0 .8em;padding-left:.9em;border-left:3px solid var(--brass);font-style:italic}
+.j-read .j-meta{margin:0}
+.j-prompt{margin:0;font-size:16px;color:var(--brass-ink)}
+.j-text{width:100%;box-sizing:border-box;min-height:46vh;resize:vertical;border:0;border-radius:6px;padding:2px 8px 2px 22px;
+  font-family:var(--display);font-size:17px;line-height:28px;color:var(--ink);background-color:transparent;
+  background-image:linear-gradient(90deg,transparent 12px,rgba(196,87,74,.32) 12px 13px,transparent 13px),repeating-linear-gradient(transparent 0 27px,rgba(84,120,160,.18) 27px 28px);
+  background-attachment:local;background-position:0 2px}
+.j-text:focus-visible{outline:1px dashed var(--line);outline-offset:4px}
+.j-book{display:none}
+@media print{
+  body.in-journal>*:not(.wrap),body.in-journal .wrap>*:not(#journal){display:none!important}
+  body:not(.print-book) #journal>*:not(.j-print){display:none!important}
+  #journal .j-print{display:block;font-family:Georgia,serif;color:#000;padding:40px}
+  #journal .j-print .j-code{font-size:26px;background:none;border:2px solid #000}
+  /* The printed year (js/journal-export.js): a book, 6 x 9 inches, serif, a page or more per day. */
+  body.print-book #journal>*:not(.j-book){display:none!important}
+  body.print-book,body.print-book html{background:#fff!important;padding:0!important}
+  body.print-book .al-pill{display:none!important}
+  body.print-book #journal .j-book{display:block;font-family:"Literata",Georgia,serif;color:#111;font-size:11.5pt;line-height:1.55}
+}
+@page{size:6in 9in;margin:.75in .7in}
+.j-book .b-title{height:7in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}
+.j-book .b-title h1{font-size:54pt;margin:.2em 0;font-weight:400}
+.j-book .b-small{font-size:10pt;letter-spacing:.2em;text-transform:uppercase;color:#555}
+.j-book .b-day{break-before:page}
+.j-book .b-month{font-size:22pt;font-weight:400;margin:0 0 .6em;border-bottom:1px solid #999;padding-bottom:.2em}
+.j-book h3{font-size:13pt;font-weight:400;font-style:italic;margin:0 0 .5em}
+.j-book .b-meta{font-size:9pt;color:#555;margin:0 0 .4em}
+.j-book .b-headline{font-size:14pt;font-weight:600;margin:0 0 .25em}
+.j-book .b-prompt{font-style:italic;color:#444}
+.j-book .b-entry+.b-entry{margin-top:1.2em;padding-top:.8em;border-top:1px solid #ccc}
+.j-book figure{margin:.8em 0;break-inside:avoid}
+.j-book img{max-width:100%;max-height:6.5in;display:block;margin:0 auto}
 </style>
 
 <div class="wrap">
-  <header>
+  <header id="deskHead">
     <div class="t">
       <a class="back" href="./">← Alfred's Study</a>
       <span class="eyebrow" id="date"></span>
       <h1>The Writing Desk</h1>
     </div>
-    <span class="greet voice" id="greet"></span>
+    <div class="t" style="align-items:flex-end"><a class="btn" href="#journal">The Journal</a><span class="greet voice" id="greet"></span></div>
   </header>
+
+  <header id="journalHead" hidden>
+    <div class="t">
+      <a class="back" href="#">← The Writing Desk</a>
+      <span class="eyebrow" data-today></span>
+      <h1>The Journal</h1>
+    </div>
+  </header>
+  <section id="journal" aria-label="The Journal"></section>
 
   <div class="desk">
     <div class="col">
@@ -251,6 +361,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
       <p class="rhythm"><span id="edRhythmTxt"></span> <button class="link" type="button" id="edRhythm">Reset to the rhythm</button></p>
     </div>
     <label class="tick" id="edBankedF"><input type="checkbox" id="edBanked"> This is the banked post</label>
+    <label class="tick"><input type="checkbox" id="edWufr"> Could be WUFR (it might be a radio bit instead)</label>
     <div class="f"><label class="label" for="edNotes">Notes</label><textarea id="edNotes"></textarea></div>
     <div class="foot">
       <button class="btn danger" type="button" id="edDelete">Delete</button>
@@ -259,14 +370,53 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
   </form>
 </dialog>
 
+<dialog id="wufrDlg" aria-labelledby="wsh">
+  <form class="sheet wsend" method="dialog" id="wufrForm">
+    <h2 id="wsh">Send to WUFR</h2>
+    <p class="muted">Makes an episode starter doc in the Newsroom's Inbox. The Desk never reads anything back.</p>
+    <span class="label">Ideas to send together</span>
+    <div class="picks" id="wsIdeas"></div>
+    <div class="f"><label class="label" for="wsEp">New episode, or one already in the Booth?</label><select id="wsEp"></select></div>
+    <span class="label">Songs from the crate to go with it (optional)</span>
+    <div class="picks" id="wsSongs"></div>
+    <p class="warn" id="wsAgain" hidden></p>
+    <p class="err" id="wsErr" role="alert" hidden></p>
+    <p class="muted" id="wsAcct"></p>
+    <div class="foot">
+      <button class="btn quiet" type="button" id="wsConnect" hidden>Connect the WUFR Google account</button>
+      <div class="row"><button class="btn quiet" type="button" id="wsCancel">Cancel</button><button class="btn solid" type="submit" id="wsSend">Send</button></div>
+    </div>
+  </form>
+</dialog>
+
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
-import { openStore } from "./js/sync.js";
+import { openStore, supabase } from "./js/sync.js";
+import { mergeEpisodes, openForPitch, pitchLabel } from "./js/wufr.js";
 import { writingTime, fmtMins, mirrorSoon, onAir } from "./js/rooms.js";
 import { ymd } from "./js/dates.js";
 import { isOn, moves, chime } from "./js/whimsy.js";
 mountShell("desk");
+
+// ---------- The Journal (#journal) ----------
+// Its own private, encrypted app (js/journal.js). Entering always starts at the lock; leaving locks it again.
+// While it's open the page installs as its own home-screen icon (journal.webmanifest), straight to the lock.
+{
+  const jEl = $("journal"), manifest = document.querySelector('link[rel="manifest"]');
+  let mod = null;
+  const route = async () => {
+    const on = location.hash === "#journal";
+    document.body.classList.toggle("in-journal", on);
+    $("journalHead").hidden = !on;
+    manifest.href = on ? "journal.webmanifest" : "manifest.webmanifest";
+    document.title = on ? "The Journal" : "The Writing Desk";
+    if (on) { mod ||= await import("./js/journal.js"); mod.enterJournal(jEl); window.scrollTo(0, 0); }
+    else if (mod) mod.leaveJournal();
+  };
+  window.addEventListener("hashchange", route);
+  route();
+}
 
 // A wax seal when a draft is done or a piece goes out (whimsy "seal"): pressed onto the page, then gone.
 // It never blocks: pointer events pass straight through, and it removes itself after a second and a half.
@@ -276,7 +426,7 @@ function seal(caption) {
   const el = document.createElement("div");
   el.className = "seal-press" + (moves("seal") ? "" : " still");
   el.setAttribute("role", "status");
-  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8c8 0 10 6 17 8s14-1 18 6-1 12 2 19 10 9 9 17-8 9-9 17 4 13-2 19-14 2-19 6-6 12-16 12-10-8-17-10-14 3-18-5 2-12-1-19-11-9-11-17 8-10 9-17-4-13 2-19 13-1 18-5 9-11 18-11z" fill="#9b2f24"/><circle cx="60" cy="60" r="34" fill="none" stroke="#c4574a" stroke-width="3"/><circle cx="60" cy="60" r="27" fill="none" stroke="#7a2119" stroke-width="1.5"/><text x="60" y="72" text-anchor="middle" font-family="Young Serif, Georgia, serif" font-size="34" fill="#f3d6c9">A</text></svg><span>${esc(caption)}</span>`;
+  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8c8 0 10 6 17 8s14-1 18 6-1 12 2 19 10 9 9 17-8 9-9 17 4 13-2 19-14 2-19 6-6 12-16 12-10-8-17-10-14 3-18-5 2-12-1-19-11-9-11-17 8-10 9-17-4-13 2-19 13-1 18-5 9-11 18-11z" fill="#9b2f24"/><circle cx="60" cy="60" r="34" fill="none" stroke="#c4574a" stroke-width="3"/><circle cx="60" cy="60" r="27" fill="none" stroke="#7a2119" stroke-width="1.5"/><text x="60" y="72" text-anchor="middle" font-family="Literata, Georgia, serif" font-size="34" fill="#f3d6c9">A</text></svg><span>${esc(caption)}</span>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1600);
 }
@@ -295,6 +445,13 @@ const focusStore = openStore("focus"); // writing sessions from the Focus Room, 
 const podStore = openStore("podcast"); // the Recording Booth: which pieces are ideas or link scripts for an episode
 const airTag = (p) => (onAir(podStore)[p.id] || []).map((a) =>
   `<a class="air" href="podcast.html?ep=${encodeURIComponent(a.ep)}" title="Open it in the Recording Booth">On air · ${esc(a.label)}${a.role === "link" ? " link" : ""}</a>`).join("");
+// WUFR (js/wufr.js): an idea marked "could be WUFR" sits between fiction and radio until it's sent to the Newsroom.
+const wufrEps = () => mergeEpisodes(podStore.list("episodes/"), podStore.list("prep/"));
+const wufrTag = (p) => {
+  const last = (p.pitched || []).at(-1);
+  if (last) return `<a class="wtag" href="${esc(last.doc)}" target="_blank" rel="noopener" title="Open the starter in the Drive">${esc(pitchLabel(p, wufrEps()))}</a>`;
+  return p.wufr ? `<span class="wtag">WUFR?</span>` : "";
+};
 const STAGES = {
   ilkwim: ["Idea", "Gather", "Draft", "Polish", "Scheduled", "Out"],
   fiction: ["Sketch", "Outline", "Draft", "Revise", "Done"],
@@ -488,9 +645,11 @@ function renderShelf(all) {
     if (p.link) acts.push(`<a class="link" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>`);
     if (i < st.length - 1) acts.push(`<button class="link" type="button" data-adv="${p.id}">Move to ${st[i + 1]}</button>`);
     if (p.track === "ilkwim") acts.push(`<button class="link" type="button" data-edit="${p.id}" data-slot="1">Give it a date</button>`);
+    acts.push(p.wufr ? `<button class="link" type="button" data-wufr="${p.id}">Send to WUFR</button>`
+      : `<button class="link" type="button" data-wufrmark="${p.id}">Could be WUFR</button>`);
     acts.push(`<button class="link" type="button" data-edit="${p.id}">Edit</button>`);
     const ask = !p.link && i >= st.indexOf("Draft") && p.askSnooze !== ymd(today0());
-    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span></span></div>
+    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}${wufrTag(p)}<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span></span></div>
       <span>${esc(p.title)}</span>${p.notes ? `<span class="sub">${esc(p.notes)}</span>` : ""}
       ${ask ? askHtml(p) : ""}<div class="acts">${acts.join("")}</div></div>`;
   }).join("") : `<p class="empty">The shelf is clear. Catch an idea above and it lands here.</p>`;
@@ -542,6 +701,7 @@ function renderRemedy() {
 }
 
 store.subscribe(render);
+podStore.subscribe(render);
 focusStore.subscribe(render);
 function timeLine(p) {
   const w = writingTime(focusStore, p.id);
@@ -575,6 +735,10 @@ document.addEventListener("click", (e) => {
     openEditor(get(t.dataset.edit), t.dataset.slot === "1");
   } else if (t.dataset.new) {
     openEditor(null);
+  } else if (t.dataset.wufrmark) {
+    const p = get(t.dataset.wufrmark); p.wufr = true; savePiece(p);
+  } else if (t.dataset.wufr) {
+    openWufr(t.dataset.wufr);
   } else if (t.dataset.more) {
     showAllComing = !showAllComing; render();
   }
@@ -633,6 +797,7 @@ function openEditor(p, focusDate = false) {
   $("edDue").value = editing.due || "";
   edRefresh();
   $("edBanked").checked = !!editing.banked;
+  $("edWufr").checked = !!editing.wufr;
   $("edNotes").value = editing.notes || "";
   $("edDelete").hidden = !p; $("edDelete").textContent = "Delete"; delete $("edDelete").dataset.armed;
   syncEditorFields();
@@ -700,11 +865,96 @@ $("edForm").addEventListener("submit", (e) => {
     gathers: il ? [...editing.gathers].sort() : [], gather: il ? [...editing.gathers].sort().pop() || null : null,
     auto: editing.auto,
     draft: il ? $("edDraft").value || null : null, due: il ? $("edDue").value || null : null,
-    banked: il && $("edBanked").checked, notes: $("edNotes").value.trim() || null };
+    banked: il && $("edBanked").checked, wufr: $("edWufr").checked || null, notes: $("edNotes").value.trim() || null };
   if (p.banked) pieces().filter((x) => x.banked && x.id !== p.id).forEach((x) => { x.banked = false; savePiece(x); });
   savePiece(p);
   ed.close();
 });
+// ---------- Send to WUFR (supabase/functions/wufr-pitch) ----------
+// Create-only: the function makes one Google Doc in the Inbox and hands back its link. The Desk then marks each idea
+// sent: pitched [{ at, doc, ep? }]. If the send fails, nothing is marked and the sheet says why.
+const ws = $("wufrDlg");
+const licText = (t) => t.licence === "CC0" ? "CC0 1.0" : t.licence === "PD" ? "Public domain" : t.licence === "Other" ? "Own licence"
+  : t.licence ? `CC ${t.licence} ${t.version || "4.0"}` : "";
+const podTracks = () => podStore.list("tracks/").map((x) => ({ id: x.key.slice(7), ...x.value })).filter((t) => t.title)
+  .sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+function openWufr(id) {
+  const marked = pieces().filter((p) => p.wufr && !isFinished(p) || p.id === id)
+    .sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : (b.created || "").localeCompare(a.created || "")));
+  $("wsIdeas").innerHTML = marked.map((p) => `<label><input type="checkbox" value="${p.id}" ${p.id === id ? "checked" : ""}>
+    <span>${esc(p.title)}<small>${esc(TRACK[p.track] || "")}${(p.pitched || []).length ? " · " + esc(pitchLabel(p, wufrEps())) : ""}</small></span></label>`).join("");
+  const eps = openForPitch(wufrEps());
+  $("wsEp").innerHTML = `<option value="">A new episode</option>` + eps.map((e) =>
+    `<option value="${esc(e.id)}">Ep ${esc(e.number ?? "?")}: ${esc(e.title || "Untitled")}</option>`).join("");
+  const trs = podTracks();
+  $("wsSongs").innerHTML = trs.length ? trs.map((t) => `<label><input type="checkbox" value="${t.id}">
+    <span>"${esc(t.title)}"${t.artist ? ` · ${esc(t.artist)}` : ""}<small>${t.found ? "in the crate, licence not checked" : esc(licText(t) || "licence unknown")}</small></span></label>`).join("")
+    : `<span class="muted" style="padding:6px 0">Nothing in the Booth's crate yet.</span>`;
+  $("wsErr").hidden = true; $("wsConnect").hidden = true; $("wsSend").disabled = false;
+  wsRefresh();
+  ws.showModal();
+  wsAccount();
+}
+// Which Google account sends: the WUFR one James linked for this alone, not the one Tasks and the watch use.
+async function wsAccount() {
+  $("wsAcct").textContent = navigator.onLine ? "Checking which Google account sends…" : "";
+  try {
+    const st = await callPitch({ a: "status" });
+    $("wsAcct").innerHTML = st.connected ? `Sending as <b>${esc(st.account || "the linked WUFR account")}</b>. <button class="link" type="button" id="wsSwitch">Use another account</button>`
+      : "No WUFR Google account linked yet. Link it once; it's separate from the one Tasks and the watch use.";
+    $("wsConnect").hidden = !!st.connected;
+    if (!st.inbox) { $("wsErr").hidden = false; $("wsErr").textContent = "The Inbox folder isn't set up yet (WUFR_INBOX_FOLDER)."; }
+  } catch { $("wsAcct").textContent = ""; }
+}
+$("wsAcct").addEventListener("click", (e) => { if (e.target.id === "wsSwitch") $("wsConnect").click(); });
+const wsPicked = () => [...$("wsIdeas").querySelectorAll("input:checked")].map((i) => i.value);
+function wsRefresh() {
+  const again = pieces().filter((p) => wsPicked().includes(p.id) && (p.pitched || []).length);
+  $("wsAgain").hidden = !again.length;
+  $("wsAgain").textContent = again.length ? `${again.map((p) => `"${p.title}"`).join(", ")} ${again.length > 1 ? "were" : "was"} sent before. Sending makes another doc; the old one stays.` : "";
+  $("wsSend").textContent = again.length ? "Send again" : "Send";
+}
+$("wsIdeas").addEventListener("change", wsRefresh);
+$("wsCancel").addEventListener("click", () => ws.close());
+async function callPitch(body) {
+  const { data, error } = await supabase.functions.invoke("wufr-pitch", { body });
+  if (error) {
+    let msg = error.message, status = error.context?.status;
+    try { const j = await error.context.json(); msg = j.error || msg; } catch {}
+    throw Object.assign(new Error(msg), { status });
+  }
+  return data;
+}
+$("wsConnect").addEventListener("click", async () => {
+  try { const { url } = await callPitch({ a: "start" }); location.href = url; }
+  catch (e) { $("wsErr").hidden = false; $("wsErr").textContent = `Couldn't start connecting: ${e.message}`; }
+});
+$("wufrForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ids = wsPicked();
+  if (!ids.length) { $("wsErr").hidden = false; $("wsErr").textContent = "Tick at least one idea."; return; }
+  const chosen = pieces().filter((p) => ids.includes(p.id));
+  const epId = $("wsEp").value || null;
+  const ep = epId ? wufrEps().find((x) => x.id === epId) : null;
+  const trs = podTracks(), songIds = [...$("wsSongs").querySelectorAll("input:checked")].map((i) => i.value);
+  const songs = trs.filter((t) => songIds.includes(t.id)).map((t) => ({ title: t.title, artist: t.artist || "",
+    licence: t.found ? "" : licText(t), source: t.source || "" }));
+  $("wsSend").disabled = true; $("wsSend").textContent = "Sending…"; $("wsErr").hidden = true;
+  try {
+    const out = await callPitch({ a: "pitch", ideas: chosen.map((p) => ({ id: p.id, title: p.title, notes: p.notes || "", kind: p.track })),
+      songs, ep: ep ? { id: ep.id, number: ep.number, title: ep.title } : null });
+    const at = new Date().toISOString();
+    chosen.forEach((p) => savePiece({ ...p, wufr: true, pitched: [...(p.pitched || []), { at, doc: out.doc, ...(epId ? { ep: epId } : {}) }] }));
+    ws.close();
+    seal(chosen.length > 1 ? `${chosen.length} ideas sent to the Newsroom.` : "Sent to the Newsroom.");
+  } catch (err) {
+    $("wsErr").hidden = false;
+    $("wsErr").textContent = !navigator.onLine ? "You're offline. Nothing was sent; try again once you're back." : `Not sent: ${err.message}`;
+    $("wsConnect").hidden = err.status !== 409;
+    $("wsSend").disabled = false; wsRefresh();
+  }
+});
+
 $("edDelete").addEventListener("click", () => {
   const b = $("edDelete");
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; return; }

@@ -130,7 +130,7 @@ async function dropCopy(id) {
   } catch { /* nothing to tidy */ }
 }
 
-/** Fetch and keep one piece. Returns false if the link reader couldn't be reached (try again later). */
+/** Fetch and keep one piece. Returns false if the link reader didn't answer for it (down, or that page beat it). */
 async function saveCopy(it, look) {
   const data = await look(it.url);
   if (!data) return false;
@@ -147,9 +147,12 @@ async function saveCopy(it, look) {
 }
 
 let running = null;
+export const MISSES_IN_A_ROW = 3;
 /**
  * Bring this device's copies up to date with the shelf, one piece at a time.
  * look(url) -> { html, base } | null; onStep({ done, total }) after each piece.
+ * -> { done, total, packed, skipped, stopped }: done = pieces settled (a copy, online only, or skipped); packed = new
+ *    copies; stopped when the reader went quiet (the misses in that run are left to try again).
  */
 export function syncCopies(items, look, { force = false, atticDays, onStep = () => {} } = {}) {
   if (!supported()) return Promise.resolve({ done: 0, total: 0 });
@@ -158,14 +161,33 @@ export function syncCopies(items, look, { force = false, atticDays, onStep = () 
     const plan = offlinePlan(items, saved, Date.now(), { force, pics: picsOn(), atticDays });
     for (const id of plan.drop) await dropCopy(id);
     const byId = new Map(items.map((it) => [it.id, it]));
-    let done = 0;
+    // A piece the reader can't manage is skipped and marked online only; several misses in a row means the reader
+    // itself is down, so stop rather than hammer it (and those misses aren't held against their pieces).
+    let done = 0, packed = 0, skipped = 0, stopped = false;
+    let misses = [];
+    const skip = () => {
+      const at = new Date().toISOString();
+      for (const m of misses) { saved[m.id] = { ok: false, at, url: m.url }; skipped++; }
+      if (misses.length) store(saved);
+      done += misses.length;
+      misses = [];
+    };
     for (const id of plan.fetch) {
-      if (!navigator.onLine) break;
-      const ok = await saveCopy(byId.get(id), look).catch(() => false);
-      if (!ok) break; // the link reader is unreachable: stop rather than hammer it
-      onStep({ done: ++done, total: plan.fetch.length });
+      if (!navigator.onLine) { stopped = true; break; }
+      const it = byId.get(id);
+      const ok = await saveCopy(it, look).catch(() => false);
+      if (ok) {
+        skip();
+        done++;
+        if (saved[id]?.ok) packed++;
+      } else {
+        misses.push(it);
+        if (misses.length >= MISSES_IN_A_ROW) { stopped = true; break; }
+      }
+      onStep({ done: done + misses.length, total: plan.fetch.length });
     }
-    return { done, total: plan.fetch.length };
+    if (!stopped) skip();
+    return { done, total: plan.fetch.length, packed, skipped, stopped };
   };
   const p = (running || Promise.resolve()).then(go, go).finally(() => { if (running === p) running = null; });
   running = p;

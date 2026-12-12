@@ -2,14 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111a16">
+<meta name="theme-color" content="#17140f">
 <link rel="manifest" href="console.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>Alfred's Study console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* The Study's always-on tablet console: a 10-inch tablet in landscape (1280×800 CSS px). Redesigned 28 Nov 2026:
@@ -23,8 +23,8 @@
 /* The console is dark unless the clock sets data-theme="light", so it starts from the dark palette
    whatever the system says. Shared colours come from css/base.css; these are the console's own. */
 :root:not([data-theme="light"]){
-  --bg:#111a16; --paper:#18241f; --ink:#e6ece7; --muted:#9aa9a0; --line:#2b3a33;
-  --green:#7fbf9d; --green-soft:#21352c; --on-green:#10261c;
+  --bg:#17140f; --paper:#211d17; --ink:#ece6da; --muted:#a69c8c; --line:#352e24;
+  --green:#7fbf9d; --green-soft:#253128; --on-green:#10261c;
   --brass:#d9ad55; --brass-ink:#d9ad55; --brass-soft:#3a3020; --on-brass:#2a2110; --now:#e58f75;
   color-scheme:dark;
 }
@@ -36,7 +36,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-h2{font-family:var(--display);font-weight:400;margin:0;font-size:20px}
+h2{font-family:var(--display);font-weight:var(--display-w);margin:0;font-size:20px}
 a{color:inherit}
 .clock,.dial .time,.week .big{font-variant-numeric:lining-nums tabular-nums}
 .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -48,7 +48,7 @@ a{color:inherit}
 
 /* ----- left ----- */
 .clockbox{display:flex;flex-direction:column;gap:2px}
-.clock{font-family:var(--display);font-size:72px;line-height:1;font-variant-numeric:tabular-nums}
+.clock{font-family:var(--display);font-weight:var(--display-w);font-size:72px;line-height:1;font-variant-numeric:tabular-nums}
 .greet{font-size:15px;color:var(--muted)}
 .note{background:var(--brass-soft);border-color:var(--brass);display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;flex:0 1 auto;max-height:190px}
 .note h2{color:var(--brass-ink)}
@@ -59,7 +59,7 @@ a{color:inherit}
 .trow{display:flex;align-items:center;gap:12px}
 .tring{width:44px;height:44px;flex:none;transform:rotate(-90deg)}
 .tinfo{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:0;color:inherit;text-align:left;min-width:0;flex:1}
-.tinfo .t{font-family:var(--display);font-size:32px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.tinfo .t{font-family:var(--display);font-weight:var(--display-w);font-size:32px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .tinfo .lab{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .go{flex:none;height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--green);color:var(--on-green);font-size:16px;font-weight:600}
 .tcard .chips{justify-content:flex-start}
@@ -72,7 +72,7 @@ a{color:inherit}
 .soon .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .soon .head span{color:var(--muted);font-size:13px}
 .trip{display:flex;align-items:center;gap:12px;background:var(--brass-soft);border-radius:12px;padding:9px 12px;flex:none}
-.trip .big{font-family:var(--display);font-size:22px;line-height:1;color:var(--brass-ink);white-space:nowrap}
+.trip .big{font-family:var(--display);font-weight:var(--display-w);font-size:22px;line-height:1;color:var(--brass-ink);white-space:nowrap}
 .trip b{display:block;font-size:15px}
 .trip span{font-size:12.5px;color:var(--muted)}
 .srow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;font-size:14.5px;align-items:baseline;padding:6px 0 2px;border-top:1px solid var(--line);flex:none}
@@ -91,7 +91,7 @@ a{color:inherit}
 .dial .track{stroke:var(--green-soft)}
 .dial .arc{stroke:var(--green);transition:stroke-dashoffset .9s linear}
 .dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
-.dial .time{font-family:var(--display);font-size:92px;font-size:28cqh;line-height:1;font-variant-numeric:tabular-nums}
+.dial .time{font-family:var(--display);font-weight:var(--display-w);font-size:92px;font-size:28cqh;line-height:1;font-variant-numeric:tabular-nums}
 .dial .sub{font-size:16px;color:var(--muted)}
 .dial .orb{position:absolute;inset:22%;border-radius:50%;background:var(--brass);opacity:.18;transform:scale(.55);transition:transform 4s ease-in-out}
 .dial .orb[hidden]{display:none}
@@ -125,7 +125,7 @@ a{color:inherit}
 .qbtn span{font-size:13px;color:var(--muted)}
 .qbtn[aria-pressed="true"]{border-color:var(--brass)}
 .idea{font-size:15px;text-align:center;margin:0}
-.idea b{display:block;font-family:var(--display);font-weight:400;font-size:18px;color:var(--brass-ink)}
+.idea b{display:block;font-family:var(--display);font-weight:var(--display-w);font-size:18px;color:var(--brass-ink)}
 .upnext{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid color-mix(in srgb,var(--brass) 35%,transparent);padding-top:16px;font-size:18px}
 .pill.brass{background:var(--brass-ink);border-color:var(--brass-ink);color:var(--on-brass)}
 
@@ -138,7 +138,7 @@ a{color:inherit}
 .dhead .n{color:var(--muted);font-size:14px;white-space:nowrap}
 .back{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--green);background:var(--green-soft);color:var(--green);font-size:14px;font-weight:600;white-space:nowrap}
 .next{display:flex;align-items:center;gap:14px;background:var(--green-soft);border-radius:12px;padding:8px 14px;flex:none}
-.next .in{font-family:var(--display);font-size:26px;color:var(--green);line-height:1;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.next .in{font-family:var(--display);font-weight:var(--display-w);font-size:26px;color:var(--green);line-height:1;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .next .what{font-weight:600;font-size:17px}
 .next .when{color:var(--muted);font-size:13.5px}
 .tl{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent)}
@@ -188,7 +188,7 @@ a{color:inherit}
 .outside .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .outside .head span{color:var(--muted);font-size:13px}
 .wnow{display:flex;align-items:center;gap:12px}
-.wnow .deg{font-family:var(--display);font-size:44px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.wnow .deg{font-family:var(--display);font-weight:var(--display-w);font-size:44px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .wnow .cond{font-size:14.5px;line-height:1.35}
 .wnow .cond span{color:var(--muted);font-size:13px;display:block}
 .wx svg{width:100%;height:auto;display:block;overflow:visible}
@@ -207,6 +207,13 @@ a{color:inherit}
 .blk p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.4}
 .blk p.warn{color:var(--brass-ink)}
 .wear{margin-top:auto;background:var(--green-soft);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;flex:none}
+.garage{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;flex:none;text-decoration:none;color:inherit}
+.wear + .garage{margin-top:10px}
+.garage b{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.garage .gr{display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:8px;align-items:baseline;font-size:13.5px}
+.garage .gr i{width:9px;height:9px;border-radius:50%;display:block;align-self:center}
+.garage .gr span:last-child{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.garage .gr.due span:last-child{color:var(--brass-ink)}
 .wear b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:2px}
 
 /* ----- a session running: the dial takes the centre ----- */
@@ -217,8 +224,8 @@ a{color:inherit}
 .console.timing .upnext-list{display:flex}
 
 /* ----- the rooms ----- */
-.rooms{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:12px}
-.room{height:58px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.rooms{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px}
+.room{height:58px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 4px;min-width:0;white-space:nowrap;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
 .room svg{flex:none;width:22px;height:22px;color:var(--green)}
 .room.active{background:var(--green-soft);border-color:var(--green)}
 .room:active{transform:scale(.98)}
@@ -296,12 +303,13 @@ import { mountShell } from "./js/shell.js";
 import { openStore, STATUS_TEXT } from "./js/sync.js";
 import { iconSvg } from "./js/icons.js";
 import { ROOMS, CONSOLE_ORDER } from "./js/registry.js";
+import { CARS, jobStatus, whenText } from "./js/garage.js";
 import { ymd, mondayOf, activeHabits, openTasks, todoBucket, todoTasks, openIlkwim, nextPost, radioScripts, linkWritingToLedger, mirrorSoon } from "./js/rooms.js";
 import { tickables, isTicked, cleanTitle, habitsOnCalendar } from "./js/calendar.js";
 import { tickJob, tickTask, untickTask } from "./js/calendar-ticks.js";
 import { isEveningHabit, isOutdoor, sky, hourAt, localIso, blockWeather, whatToWear, nextTrip, daysAway, nextDeskDate } from "./js/console-day.js";
 import { greeting, todaysNote, weekPlan, mins } from "./js/study.js";
-import { createAudio, IDEAS } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow, resumedRow } from "./js/focus-core.js";
 import { pad, addDays } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
 mountShell(null);
@@ -321,7 +329,7 @@ const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) +
 const fmtM = (m) => { m = Math.round(m); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} m` : `${h} h`; };
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
-const S_ = { study: "study", ledger: "ledger", focus: "focus", todo: "todo", shutdown: "shutdown", desk: "desk", wardrobe: "wardrobe", training: "training", podcast: "podcast", alfred: "alfred" };
+const S_ = { study: "study", ledger: "ledger", focus: "focus", todo: "todo", shutdown: "shutdown", desk: "desk", wardrobe: "wardrobe", training: "training", podcast: "podcast", alfred: "alfred", garage: "garage" };
 const st = Object.fromEntries(Object.entries(S_).map(([k, v]) => [k, openStore(v)]));
 
 // ---------- the sync pill: quiet when all's well, and says since when when it isn't ----------
@@ -352,7 +360,7 @@ function applyTheme() {
   const look = t === "light" ? "light" : "dark";
   if (document.documentElement.dataset.theme !== look) {
     document.documentElement.dataset.theme = look;
-    document.querySelector('meta[name="theme-color"]').content = look === "light" ? "#eef1ec" : "#111a16";
+    document.querySelector('meta[name="theme-color"]').content = look === "light" ? "#f3eee4" : "#17140f";
   }
   $("#night").hidden = !night;
   try { tank.pause(night); } catch { /* not mounted yet */ }
@@ -440,6 +448,7 @@ function enter(i, at) {
 function begin(p = S.plan, label = S.label) {
   AU.ac();
   run = { running: true, paused: false, phases: buildPhases(p), i: -1, start: 0, endAt: 0, pausedAt: 0, focusSecs: 0, label, rounds: p.rounds, done: null };
+  st.focus.set("running", runningRow(run.phases, nowMs())); // the Breather waits while a session is on
   enter(0, nowMs());
 }
 const elapsed = () => Math.min(cur().s, ((run.paused ? run.pausedAt : nowMs()) - run.start) / 1000);
@@ -459,6 +468,7 @@ function finishEarly() { // log what's done and stop, as the Focus Room's Stop d
   complete();
 }
 function complete() {
+  if (st.focus.get("running")) st.focus.remove("running");
   if (chime) { chime.cancel(true); chime = null; }
   const total = run.focusSecs, label = run.label;
   run = { running: false, paused: false, phases: [], i: -1, start: 0, endAt: 0, pausedAt: 0, focusSecs: 0, label: "", done: { m: Math.round(total / 60), label, at: nowMs() } };
@@ -467,7 +477,7 @@ function complete() {
 function togglePause() {
   AU.ac();
   if (!run.paused) { run.paused = true; run.pausedAt = nowMs(); if (chime) { chime.cancel(true); chime = null; } }
-  else { const d = nowMs() - run.pausedAt; run.paused = false; run.endAt += d; run.start += d; scheduleChime(); }
+  else { const d = nowMs() - run.pausedAt, r = resumedRow(st.focus.get("running"), d); if (r) st.focus.set("running", r); run.paused = false; run.endAt += d; run.start += d; scheduleChime(); }
   saveRun(); renderFocus(true);
 }
 
@@ -865,11 +875,18 @@ function outdoorLine(at) {
   const w = blockWeather({ start: at, hourly: wx?.hourly, sunset: sunsetOf(ymd(at)), now: now() });
   return w ? `${w.text.replace(/ \(\d+%\)/, "").toLowerCase()}, ${w.temp}°` : "";
 }
+// The Garage, at the foot of Outside: each car's next job, once anything is logged. Tap for the room.
+function garageBlock() {
+  if (!st.garage.list("log/").length) return "";
+  const t = ymd(now()), rows = CARS.map((c) => ({ c, s: jobStatus(st.garage, c.id, t).find((x) => !x.snoozed && Number.isFinite(x.away)) }));
+  return `<a class="garage" href="garage.html"><b>Garage</b>${rows.map(({ c, s }) => `<div class="gr${s?.state === "due" ? " due" : ""}"><i style="background:${c.colour}"></i><span>${esc(c.name)}</span>
+    <span>${s ? `${esc(s.job.name.replace(/ \(.+\)$/, ""))} · ${s.state === "due" ? "due now" : esc(whenText(s).split(", or")[0].split(" · ")[0])}` : "nothing due"}</span></div>`).join("")}</a>`;
+}
 function renderOutside() {
   const box = $("#outside"), loc = wxLoc(), t = ymd(now()), n = now();
   let h = `<div class="head"><h2 id="outh">Outside</h2><span>${loc ? esc(loc.name || "") : ""}</span></div>`;
-  if (!loc) { box.innerHTML = h + `<p class="empty">Choose your town in the <a href="wardrobe.html">Wardrobe</a> and the weather shows here.</p>`; return; }
-  if (!wx?.hourly || wx.key !== `${loc.lat},${loc.lon}`) { box.innerHTML = h + `<p class="empty">Fetching the forecast…</p>`; return; }
+  if (!loc) { box.innerHTML = h + `<p class="empty">Choose your town in the <a href="wardrobe.html">Wardrobe</a> and the weather shows here.</p>` + garageBlock(); return; }
+  if (!wx?.hourly || wx.key !== `${loc.lat},${loc.lon}`) { box.innerHTML = h + `<p class="empty">Fetching the forecast…</p>` + garageBlock(); return; }
   const H = wx.hourly, at = (hr) => { const d = new Date(n); d.setHours(hr, 0, 0, 0); return hourAt(H, localIso(d)); };
   const nowW = hourAt(H, localIso(n)) || {}, cur = wx.current && Date.now() - wx.at < 3 * 3600e3 ? { temp: Math.round(wx.current.temperature_2m), code: wx.current.weather_code } : nowW;
   const di = wx.daily?.time?.indexOf(t) ?? -1, hi = di >= 0 ? Math.round(wx.daily.temperature_2m_max[di]) : null, sunset = sunsetOf(t);
@@ -915,13 +932,13 @@ function renderOutside() {
   const pieces = st.wardrobe.list("pieces/").map((x) => ({ id: x.key.slice(7), ...x.value }));
   const wear = whatToWear({ outfit: st.wardrobe.get(`outfits/${t}`), pieces, temp: ref?.temp, rain: ref?.rain || 0 });
   if (wear) h += `<div class="wear"><b>Wear</b>${esc(wear.lead)}${wear.pieces.length ? ": " + esc(wear.pieces.join(", ")) : ""}.</div>`;
-  box.innerHTML = h;
+  box.innerHTML = h + garageBlock();
 }
 
 // ---------- the rooms ----------
 const BAR = [...ROOMS].sort((a, b) => ((CONSOLE_ORDER.indexOf(a.id) + 1) || 99) - ((CONSOLE_ORDER.indexOf(b.id) + 1) || 99));
 function renderRooms() {
-  const active = run.running ? "focus" : now().getDay() === 0 ? "shutdown" : "ledger";
+  const active = run.running ? "focus" : "ledger";
   $("#rooms").style.gridTemplateColumns = `repeat(${BAR.length},minmax(0,1fr))`;
   $("#rooms").innerHTML = BAR.map(({ id, short, href }) => `<a class="room${id === active ? " active" : ""}" href="${href}">${iconSvg(id)}<span>${short}</span></a>`).join("");
 }
@@ -937,6 +954,7 @@ st.todo.subscribe(() => { later(renderToday); later(renderSoon); });
 st.alfred.subscribe(() => { later(renderToday); later(renderSoon); later(renderOutside); later(renderGreet); later(renderUpNext); });
 st.desk.subscribe(() => later(renderSoon));
 st.wardrobe.subscribe(() => { later(renderOutside); later(() => loadWx()); });
+st.garage.subscribe(() => later(renderOutside));
 st.focus.subscribe(() => { loadSettings(); if (!run.running) later(() => renderFocus(true)); });
 
 // Catch up a session left running across a reload: phases that ended while away are logged as finished.

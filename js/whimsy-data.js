@@ -41,21 +41,21 @@ export const SURPRISES = [
 /** On a day with a Dolphins game on the calendar, this line wins. */
 export const GAME_DAY = { icon: "pennant", text: "Game day. A pennant is up on the bookcase. Fins up." };
 
-/** Each month's sprig in the Study's vase, and the colour of that month's postcard stamp. */
+/** Each month's sprig in the Study's vase. */
 export const MONTHS = [
   null,
-  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52", stamp: "#2b4a6b" },   // January
-  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52", stamp: "#6b2b4a" },
-  { sprig: "crocus", bloom: "#8a63b8", stem: "#4b7a52", stamp: "#5b4a8a" },
-  { sprig: "daffodil", bloom: "#f2c230", stem: "#4b7a52", stamp: "#b08a1e" },
-  { sprig: "bluebell", bloom: "#5b6fc4", stem: "#4b7a52", stamp: "#3d5aa8" },
-  { sprig: "rose", bloom: "#c4384a", stem: "#3f6a45", stamp: "#a4304a" },
-  { sprig: "lavender", bloom: "#9a7cc8", stem: "#5d7f5a", stamp: "#7a5ea8" },
-  { sprig: "sunflower", bloom: "#f0b21e", stem: "#4b7a3a", stamp: "#c47a12" },
-  { sprig: "apple", bloom: "#c8402e", stem: "#6a5236", stamp: "#8a3a2a" },
-  { sprig: "oak", bloom: "#b8622a", stem: "#6a5236", stamp: "#9a5a22" },
-  { sprig: "oak", bloom: "#8a4a22", stem: "#6a5236", stamp: "#6a4a2a" },
-  { sprig: "holly", bloom: "#b3261e", stem: "#2f5646", stamp: "#1f4d3a" },        // December
+  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52" },   // January
+  { sprig: "snowdrop", bloom: "#f4f6f2", stem: "#4b7a52" },
+  { sprig: "crocus", bloom: "#8a63b8", stem: "#4b7a52" },
+  { sprig: "daffodil", bloom: "#f2c230", stem: "#4b7a52" },
+  { sprig: "bluebell", bloom: "#5b6fc4", stem: "#4b7a52" },
+  { sprig: "rose", bloom: "#c4384a", stem: "#3f6a45" },
+  { sprig: "lavender", bloom: "#9a7cc8", stem: "#5d7f5a" },
+  { sprig: "sunflower", bloom: "#f0b21e", stem: "#4b7a3a" },
+  { sprig: "apple", bloom: "#c8402e", stem: "#6a5236" },
+  { sprig: "oak", bloom: "#b8622a", stem: "#6a5236" },
+  { sprig: "oak", bloom: "#8a4a22", stem: "#6a5236" },
+  { sprig: "holly", bloom: "#b3261e", stem: "#2f5646" },        // December
 ];
 
 /** Days since 1 Jan 2000 for a local date, so the day's pick is the same on every device. */
@@ -71,3 +71,41 @@ export function pickSurprise(date = new Date(), { gameDay = false } = {}) {
 
 /** Whether a calendar day ({ events: [{ title }] }) has a Dolphins game. All Dolphins games are James's. */
 export const isGameDay = (calDoc) => !!calDoc?.events?.some((e) => /\bdolphins\b/i.test(e.title || ""));
+
+/** The Garage's opening line (shared with the household: general, never a score). Picked by what's waiting. */
+export const GARAGE_LINES = {
+  empty: "Two cars, no history yet. Start with what the odometers say.",
+  quiet: ["Both cars in good order. Nothing needs a spanner this month.", "All quiet in the Garage. The kettle's on.", "Nothing due. The tyres are pleased with themselves."],
+  soon: ["One or two things coming up. No rush, just on the radar.", "A little something on the horizon. Plenty of time."],
+  due: ["Something's waiting on the bench. Whenever suits.", "A job or two ready when you are. The car won't mind a weekend."],
+};
+/** Stamped in the service book when a car passes a round number (js/garage.js milestone). */
+export const MILESTONE_LINES = {
+  small: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. Noted in the book.`,
+  big: (name, miles) => `${name} passed ${miles.toLocaleString("en-US")} miles. A respectable innings, and still going.`,
+};
+
+/** The Journal's prompts, shown one at a time and only when James presses "Give me a prompt" (js/journal.js).
+ *  Made in the page, never by an AI, so nothing he writes leaves the device. Plain questions, no homework. */
+export const JOURNAL_PROMPTS = [
+  "What's one thing from today you'd like to remember in a year?",
+  "What made you laugh today?",
+  "What took longer than it should have, and why?",
+  "Who did you talk to today, and what stayed with you?",
+  "What did you eat today that was worth writing down?",
+  "What are you looking forward to this week?",
+  "What's been on your mind that you haven't said out loud?",
+  "Describe the room you're sitting in, as if to a stranger.",
+  "What went better than you expected?",
+  "What would you tell yourself from this morning?",
+  "What did you notice on a walk or a drive today?",
+  "What are you reading, watching or listening to, and is it any good?",
+  "What's a small thing that went right?",
+  "What would make tomorrow a good day?",
+  "What did Mara get up to today?",
+  "What's something you changed your mind about recently?",
+  "What were you doing a year ago, as far as you can remember?",
+  "What's one thing you'd do differently today?",
+  "Write about the weather, and how it suited the day.",
+  "What are you grateful for that you usually forget?",
+];

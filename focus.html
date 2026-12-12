@@ -2,24 +2,24 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf8f2">
+<meta name="theme-color" content="#f3eee4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="js/vendor/supabase-2.45.4.js"></script>
 <title>Alfred's Focus Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
 /* Layout: one narrow column, a sibling of the Daily Ledger. The dial up top, the plan and label beneath, the sound mixer below; Breathe and Log behind tabs. */
 :root{
-  --track:#e2e8e2;
+  --track:#e6dfd1;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --done-ink:#111a16; --track:#22302a;}}
+  --done-ink:#17140f; --track:#2a251d;}}
 :root[data-theme="dark"]{
-  --done-ink:#111a16; --track:#22302a;}
+  --done-ink:#17140f; --track:#2a251d;}
 [hidden]{display:none!important}
 body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:12px 64px}
@@ -36,7 +36,7 @@ header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1
 .top .sub{color:var(--muted);font-size:13px}
 .back{display:inline-block;font-size:14px;font-weight:600;color:var(--green);text-decoration:none;margin-bottom:4px}
 .today-tally{text-align:right}
-.today-tally .amt{font-family:var(--display);font-size:30px;line-height:1;color:var(--brass-ink)}
+.today-tally .amt{font-family:var(--display);font-weight:var(--display-w);font-size:30px;line-height:1;color:var(--brass-ink)}
 
 nav.tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
 nav.tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-weight:600;color:var(--muted)}
@@ -55,7 +55,7 @@ nav.tabs button[aria-selected="true"]{background:var(--green-soft);color:var(--g
 .dial .phase{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .dial[data-k="focus"] .phase{color:var(--green)}
 .dial[data-k="break"] .phase{color:var(--brass-ink)}
-.dial .time{font-family:var(--display);font-size:56px;line-height:1}
+.dial .time{font-family:var(--display);font-weight:var(--display-w);font-size:56px;line-height:1}
 .dial .round{font-size:13px;color:var(--muted)}
 /* The brass clock face (whimsy "focus-dark"): a thin brass rim and the minute marks, inside the arc. */
 .dial .rim,.dial .hours{display:none}
@@ -108,7 +108,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px s
 .orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 40% 35%, var(--green-soft), var(--green) 140%);opacity:.9;transform:scale(.55);will-change:transform}
 .orbwrap.sm .orb{width:120px;height:120px}
 .orbtext{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
-.orbtext .cue{font-family:var(--display);font-size:20px;color:var(--ink)}
+.orbtext .cue{font-family:var(--display);font-weight:var(--display-w);font-size:20px;color:var(--ink)}
 .orbtext .cnt{font-size:13px;color:var(--muted)}
 .orbtext .cue,.orbtext .cnt{text-shadow:0 0 12px var(--paper)}
 
@@ -131,7 +131,7 @@ input[type=range]{width:auto;accent-color:var(--green)}
 /* Log */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.stat b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1}
+.stat b{font-family:var(--display);font-weight:var(--display-w);font-size:22px;line-height:1.1}
 .weekchart{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px}
 .wcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;min-width:0}
 .wcol .v{font-size:12px;color:var(--muted)}
@@ -274,7 +274,7 @@ import { esc, qs as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { openIlkwim, nextPost, linkWritingToLedger, radioScripts } from "./js/rooms.js";
-import { createAudio, IDEAS } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow, resumedRow } from "./js/focus-core.js";
 import { pad } from "./js/dates.js";
 import { mountAutomaton } from "./js/fx-automaton.js";
 import { countTo } from "./js/fx-motion.js";
@@ -408,6 +408,7 @@ function enter(i,startMs){
 }
 function begin(){
   ac(); run.phases=buildPhases(); run.running=true; run.paused=false; run.focusSecs=0;
+  focusStore.set("running", runningRow(run.phases, Date.now())); // the Breather waits while a session is on
   $("#startBtn").textContent="Pause"; $("#skipBtn").hidden=false; $("#stopBtn").hidden=false;
   enter(0,Date.now()); wake(true); renderPlan();
 }
@@ -431,7 +432,7 @@ function stop(){
   reset(); clearSlot();
   if(total>=60) say(`Stopped. ${fmtM(total/60)} logged under ${S.label||"no label"}.`);
 }
-function reset(){ run.running=false; run.paused=false; run.i=-1; setDuck(false); wake(false);
+function reset(){ run.running=false; run.paused=false; run.i=-1; setDuck(false); wake(false); if(focusStore.get("running")) focusStore.remove("running");
   $("#startBtn").textContent="Begin"; $("#skipBtn").hidden=true; $("#stopBtn").hidden=true; document.title="Alfred's Focus Room"; renderPlan(); }
 function complete(){
   const total=run.focusSecs; reset();
@@ -442,7 +443,8 @@ function togglePause(){
   ack(); if(!run.running){ begin(); return; }
   const now=Date.now();
   if(!run.paused){ run.paused=true; run.pausedAt=now; cancelChime(); $("#startBtn").textContent="Resume"; $("#alfred").textContent="Paused. Take the time you need."; }
-  else { run.paused=false; run.endAt+=now-run.pausedAt; run.start+=now-run.pausedAt; ac(); scheduleChime(); $("#startBtn").textContent="Pause"; $("#alfred").textContent=pick(LINES[cur().k==="settle"?"settle":"focus"]); if(cur().k==="break") $("#alfred").textContent=""; }
+  else { const r=resumedRow(focusStore.get("running"),now-run.pausedAt); if(r) focusStore.set("running",r);
+    run.paused=false; run.endAt+=now-run.pausedAt; run.start+=now-run.pausedAt; ac(); scheduleChime(); $("#startBtn").textContent="Pause"; $("#alfred").textContent=pick(LINES[cur().k==="settle"?"settle":"focus"]); if(cur().k==="break") $("#alfred").textContent=""; }
   renderRun();
 }
 $("#startBtn").onclick=togglePause; $("#skipBtn").onclick=skip; $("#stopBtn").onclick=stop;

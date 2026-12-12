@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="manifest" href="garage.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<script src="js/vendor/supabase-2.45.4.js"></script>
+<title>The Garage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<style>
+/* The Garage: both cars, shared with Maggie. The two cars up top, one Log button, what's coming up across both,
+   the service book, and a page per car (jobs, this year's costs, keep or replace). Logic in js/garage.js. */
+:root{--ink-stamp:#3d5a80}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink-stamp:#9fb8d8}}
+:root[data-theme="dark"]{--ink-stamp:#9fb8d8}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label.btn{cursor:pointer;position:relative}
+.busy{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.busy{animation:none}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 72px}
+button,input,select{font:inherit;color:inherit}
+:is(button,a,input,select,summary):focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.wrap{max-width:var(--w-read);margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header .t{display:flex;flex-direction:column;gap:4px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.voice{color:var(--muted)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);min-width:0}
+.pad{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2{font-size:var(--t-lg)} .card h3{font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:15px}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.btn.quiet{background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.num{font-variant-numeric:tabular-nums}
+
+/* The two cars */
+.cars{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.car{padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:var(--r-card);cursor:pointer}
+.car .name{display:flex;align-items:center;gap:8px;font-weight:700}
+.odo{font-family:var(--display);font-weight:var(--display-w);font-size:24px;line-height:1.1;display:flex;align-items:baseline;gap:5px}
+.odo small{font-family:var(--body);font-size:12px;color:var(--muted)}
+.next{font-size:13px;border-top:1px solid var(--rule);padding-top:6px;color:var(--muted)}
+.next b{display:block;font-size:14px;color:var(--ink);font-weight:600}
+.add{color:var(--green);font-weight:600;font-size:14px}
+
+/* Rolling odometer (touch "odometer"): each digit is a strip of 0–9 that slides to its place. */
+.drums{display:inline-flex;overflow:hidden;height:1.1em;line-height:1.1em}
+.drum{display:inline-block;height:1.1em;overflow:hidden}
+.drum i{display:flex;flex-direction:column;font-style:normal;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.drum i span{height:1.1em}
+@media (prefers-reduced-motion: reduce){.drum i{transition:none}}
+
+/* Lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:11px 16px;border-top:1px solid var(--rule)}
+.list li:first-child{border-top:0}
+.list li.tap{cursor:pointer}
+.what{flex:1;min-width:0}
+.what b{display:block;font-weight:600}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.due{background:var(--brass-soft);border-color:var(--brass);color:var(--brass-ink)}
+.tag.soon{background:var(--green-soft);border-color:var(--green-soft);color:var(--ink)}
+.bar{height:6px;border-radius:99px;background:var(--rule);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+.bar i.due{background:var(--brass)}
+.foot{padding:10px 16px 12px;border-top:1px solid var(--rule)}
+.x{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:4px}
+
+/* The service book. With "stamps" on, each service is an ink stamp; round-number miles get a brass one. */
+.book{display:flex;flex-direction:column;gap:0}
+.book .entry{display:flex;flex-direction:column;padding:10px 16px;border-top:1px solid var(--rule)}
+.book .entry .yr{display:none}
+.book .entry b{font-weight:600}
+.book .entry .jobs{font-size:13px;color:var(--muted)}
+html.w-stamps .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start;gap:12px;padding:6px 16px 16px}
+html.w-stamps .book .entry{border:2px solid var(--ink-stamp);outline:1px solid var(--ink-stamp);outline-offset:2px;border-radius:6px;padding:8px 10px;color:var(--ink-stamp);
+  transform:rotate(var(--tilt,0deg));display:flex;flex-direction:column;gap:2px;margin:4px;background:transparent}
+html.w-stamps .book .entry .yr{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+html.w-stamps .book .entry b{font-family:var(--display);font-weight:var(--display-w);font-size:17px;line-height:1.1}
+html.w-stamps .book .entry .jobs{font-size:12.5px;line-height:1.3;color:inherit}
+html.w-stamps .book .entry.mile{border-color:var(--brass);outline-color:var(--brass);color:var(--brass-ink);border-radius:50%;aspect-ratio:1;align-items:center;justify-content:center;text-align:center;max-width:150px}
+html.w-stamps .book .entry.fresh{animation:stamp .35s ease-out both}
+@keyframes stamp{from{opacity:0;transform:rotate(var(--tilt,0deg)) scale(1.35)}to{opacity:1;transform:rotate(var(--tilt,0deg)) scale(1)}}
+@media (prefers-reduced-motion: reduce){html.w-stamps .book .entry.fresh{animation:none}}
+
+/* Recalls */
+details.rc summary{cursor:pointer;list-style:none;display:flex;flex-direction:column}
+details.rc summary::-webkit-details-marker{display:none}
+details.rc p{margin-top:6px}
+.list li .chip{flex:none}
+a.btn{color:var(--ink);text-decoration:none}
+
+/* One car */
+.big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;line-height:1.1}
+.rows .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.kr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kr div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kr b{font-family:var(--display);font-weight:var(--display-w);font-size:22px;display:block}
+.meter{height:10px;border-radius:99px;background:var(--rule);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brass)}
+
+/* Sheets */
+dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(--ink);width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px)}
+.sheet{padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:10px;font-weight:600;display:flex;gap:8px;justify-content:center;align-items:center;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f input,.f select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.sheet .foot{display:flex;justify-content:space-between;gap:8px;padding:4px 0 0;border:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:999px;font-size:14px;z-index:50;max-width:calc(100% - 32px);text-align:center}
+/* The owner's manual (js/manual.js, js/manual-file.js) */
+.msearch{display:flex;gap:8px}
+.msearch input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.facts .r{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid var(--rule);padding:8px 0;cursor:pointer}
+.facts .r:first-child{border-top:0}
+.facts .r span:last-child{text-align:right;font-weight:600}
+.facts .r .find{color:var(--green);font-weight:600}
+/* Warning lights and roadside (js/car-help.js) */
+.lamp{width:34px;height:30px;border-radius:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;line-height:1;text-align:center;letter-spacing:.02em;color:#fff;overflow:hidden;padding:2px}
+.lamp.red{background:#c0392b}.lamp.amber{background:#d98e04}.lamp.green{background:#2e8b57}.lamp.blue{background:#2f6fd0}
+details.lt{width:100%} details.lt summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+details.lt summary::-webkit-details-marker{display:none}
+details.lt .body{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px 40px;font-size:14px}
+details.lt ol li{display:list-item;padding:0;border:0}
+details.lt ol,details.rd ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.tag.stop{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.caution{font-size:13px;border-left:3px solid var(--brass);padding-left:8px}
+details.rd{border-top:1px solid var(--rule);padding:10px 16px} details.rd summary{cursor:pointer;font-weight:600}
+details.rd .body{display:flex;flex-direction:column;gap:8px;padding-top:8px;font-size:14px}
+details.rd .body,.guide{font-size:14px}
+.guide ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+.guide ol.steps b{display:block}
+.guide .checks{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.guide ul.plain{margin:0;padding-left:18px}
+.hit .snip{font-size:13px;color:var(--muted);display:block;margin-top:2px}
+mark{background:var(--brass-soft);color:inherit;border-radius:3px;padding:0 1px}
+.pg{font-family:var(--display);font-weight:var(--display-w);font-size:18px;min-width:44px;text-align:center;flex:none}
+progress{width:100%;accent-color:var(--green)}
+dialog#pageDlg{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;margin:0}
+dialog#pageDlg[open]{display:flex;flex-direction:column}
+.pbar{display:flex;gap:6px;align-items:center;padding:10px max(12px, env(safe-area-inset-left, 0px));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pbar .t{flex:1 1 calc(100% - 64px);min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar .btn{min-height:40px;padding:0 10px}
+.pbar #pgZoom{margin-left:auto}
+.pscroll{flex:1;overflow:auto;background:var(--bg);-webkit-overflow-scrolling:touch}
+.pwrap{position:relative;margin:12px auto;box-shadow:0 1px 6px rgb(0 0 0 / .15);background:#fff;width:max-content}
+.pwrap canvas{display:block}
+.pwrap .hl{position:absolute;background:rgb(217 173 85 / .35);border-radius:2px;pointer-events:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pwrap canvas{filter:invert(.88) hue-rotate(180deg)}}
+:root[data-theme="dark"] .pwrap canvas{filter:invert(.88) hue-rotate(180deg)}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <a class="back" href="./" id="back">← Alfred's Study</a>
+      <span class="eyebrow" data-today></span>
+      <h1>The Garage</h1>
+      <p class="voice" id="line"></p>
+    </div>
+  </header>
+  <main id="main" class="wrap" style="padding:0"></main>
+</div>
+
+<dialog id="logDlg" aria-labelledby="logH">
+  <form class="sheet" method="dialog" id="logForm">
+    <div class="head"><h2 id="logH">Log</h2><button class="x" type="button" data-close>Cancel</button></div>
+    <div class="seg" id="logCar"></div>
+    <div class="chips" id="logKind" role="group" aria-label="What happened"></div>
+    <label class="btn" data-for="service" id="rcptBtn">Read it from a receipt photo <input type="file" accept="image/*" multiple class="sr" id="logReceipt"></label>
+    <p class="small muted" id="logRcpt" data-for="service" hidden></p>
+    <div class="grid2">
+      <div class="f"><label class="label" for="logDate">Date</label><input id="logDate" type="date" required></div>
+      <div class="f"><label class="label" for="logOdo">Odometer</label><input id="logOdo" inputmode="numeric" autocomplete="off" required></div>
+    </div>
+    <div class="f" data-for="service" id="minderBox"><label class="label" for="logMinder">Maintenance Minder code (optional)</label><input id="logMinder" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B13: ticks the jobs"><span class="small muted" id="minderSays"></span></div>
+    <div class="f" data-for="service"><span class="label">What was done</span><div class="chips" id="logJobs"></div></div>
+    <div class="grid2" data-for="service">
+      <div class="f"><label class="label" for="logWhere">Where</label><input id="logWhere" placeholder="Blank if you did it" autocomplete="off"></div>
+      <div class="f"><label class="label" for="logCost">Cost ($)</label><input id="logCost" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="grid2" data-for="fuel">
+      <div class="f"><label class="label" for="logGal">Gallons</label><input id="logGal" inputmode="decimal" autocomplete="off"></div>
+      <div class="f"><label class="label" for="logFuelCost">Cost ($)</label><input id="logFuelCost" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <label class="check" data-for="fuel"><input type="checkbox" id="logFull" checked> Filled to the top</label>
+    <div class="f" data-for="oil"><label class="label" for="logQt">Quarts added</label><input id="logQt" inputmode="decimal" autocomplete="off"></div>
+    <div class="f"><label class="label" for="logNote">Note</label><input id="logNote" autocomplete="off" placeholder="Anything worth remembering"></div>
+    <div class="f"><span class="label">Who</span><div class="chips" id="logWho"></div></div>
+    <p class="small muted" id="logErr" hidden></p>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</dialog>
+
+<dialog id="jobDlg" aria-labelledby="jobH">
+  <form class="sheet" method="dialog" id="jobForm">
+    <div class="head"><h2 id="jobH">Job</h2><button class="x" type="button" data-close>Close</button></div>
+    <p class="small muted" id="jobSub"></p>
+    <div class="grid2">
+      <div class="f"><label class="label" for="jobMiles">Every … miles</label><input id="jobMiles" inputmode="numeric" autocomplete="off" placeholder="none"></div>
+      <div class="f"><label class="label" for="jobMonths">or … months</label><input id="jobMonths" inputmode="numeric" autocomplete="off" placeholder="none"></div>
+    </div>
+    <div class="chips">
+      <button class="chip" type="button" id="jobLog">Log it now</button>
+      <button class="chip" type="button" id="jobGuide">How to do it</button>
+      <button class="chip" type="button" id="jobSnooze">Put off 2 weeks</button>
+      <button class="chip" type="button" id="jobUnknown">Don't know when it was last done</button>
+      <button class="chip" type="button" id="jobReset">Back to the default</button>
+    </div>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</dialog>
+<dialog id="pageDlg" aria-labelledby="pageH">
+  <div class="pbar">
+    <button class="btn quiet" type="button" data-close aria-label="Close the manual">✕</button>
+    <span class="t" id="pageH">Manual</span>
+    <button class="btn quiet" type="button" id="pgPrev" aria-label="Previous page">‹</button>
+    <span class="pg num" id="pgNo"></span>
+    <button class="btn quiet" type="button" id="pgNext" aria-label="Next page">›</button>
+    <button class="btn quiet" type="button" id="pgZoom" aria-pressed="false">Zoom</button>
+    <button class="btn" type="button" id="pgMark" aria-pressed="false">Bookmark</button>
+  </div>
+  <div class="pscroll" id="pgScroll"><div class="pwrap" id="pgWrap"><canvas id="pgCanvas"></canvas></div></div>
+</dialog>
+<dialog id="guideDlg" aria-labelledby="guideH">
+  <div class="sheet guide">
+    <div class="head"><h2 id="guideH">Guide</h2><button class="x" type="button" data-close>Close</button></div>
+    <div id="guideBody" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</dialog>
+<input type="file" id="manualFile" accept="application/pdf,.pdf" class="sr" tabindex="-1" aria-hidden="true">
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { esc, byId as $ } from "./js/ui.js";
+import { mountShell } from "./js/shell.js";
+import { openStore, currentUser, supabase } from "./js/sync.js";
+import { homeFor } from "./js/registry.js";
+import { ymd } from "./js/dates.js";
+import { moves, onWhimsy } from "./js/whimsy.js";
+import { GARAGE_LINES, MILESTONE_LINES } from "./js/whimsy-data.js";
+import { whoFrom } from "./js/clubhouse.js";
+import { CARS, car, JOBS, COMMON, jobName, entries, odometer, milesPerDay, jobStatus, whenText, comingUp, yearCosts, keepOrReplace, milestone, mpg, recalls, recallUrl, parseRecalls } from "./js/garage.js";
+import { SOURCES, FACTS, prepare, search, chapterOf, bookmarks } from "./js/manual.js";
+import { SAFETY, GUIDES, guideFor, URGENCY, findLights, ROADSIDE, ROADSIDE_EXTRA, minderItems, minderCode, minderJobs } from "./js/car-help.js";
+import * as Manual from "./js/manual-file.js";
+
+const store = openStore("garage");
+mountShell("garage");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+const UI = { view: null, logCar: "accord", kind: "service", jobs: new Set(), who: null, job: null, fresh: new Set(),
+  manuals: {}, adding: {}, index: {}, q: {}, found: {}, page: null };
+let userId = null;
+currentUser().then((u) => { userId = u?.id || null; render(); syncManuals(); }).catch(() => {});
+const savedWho = () => { try { return localStorage.getItem("clubhouse:who"); } catch { return null; } };
+const who = () => whoFrom({ userId, ownerId: store.ownerId, saved: savedWho() }) || "";
+const t = () => ymd(new Date());
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const money = (n) => "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const short = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const ago = (day) => { const d = Math.round((Date.parse(t()) - Date.parse(day)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? new Date(day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) : short(day); };
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const dot = (c) => `<span class="dot" style="background:${car(c).colour}"></span>`;
+const plain = (name) => name.replace(/ \((.+)\)$/, ", $1");
+// What a service was: its jobs by name, with "Something else" replaced by the note when there is one.
+const jobsText = (e) => (e.jobs || []).map((j) => j === "other" && e.note ? e.note : plain(jobName(e.car, j))).join(", ") || e.note || "Service";
+let toastT;
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+
+// ---------- Rolling odometer (touch "odometer") ----------
+// Shows the last reading this device saw, then rolls the digits on to today's. Only when a car has gone further.
+const seenKey = (c) => `garage:seen:${c}`;
+const seen = (c) => { try { return Number(localStorage.getItem(seenKey(c))) || null; } catch { return null; } };
+function odoHtml(c, value) {
+  if (value == null) return `<span class="add">Add the mileage</span>`;
+  const from = seen(c);
+  const roll = moves("odometer") && from && from < value && String(from).length === String(value).length;
+  const shown = fmt(roll ? from : value);
+  return `<span class="drums" data-roll="${roll ? fmt(value) : ""}" data-car="${c}" aria-label="${fmt(value)} miles">${[...shown].map((ch) => /\d/.test(ch)
+    ? `<span class="drum"><i style="transform:translateY(-${ch}0%)">${"0123456789".split("").map((d) => `<span>${d}</span>`).join("")}</i></span>` : `<span>${ch}</span>`).join("")}</span><small>mi</small>`;
+}
+function rollOdometers() {
+  for (const el of document.querySelectorAll(".drums")) {
+    const to = el.dataset.roll, c = el.dataset.car;
+    const digits = to ? [...to] : null;
+    if (digits) requestAnimationFrame(() => requestAnimationFrame(() => {
+      const strips = el.querySelectorAll(".drum i"); let k = 0;
+      digits.forEach((ch) => { if (/\d/.test(ch)) strips[k++].style.transform = `translateY(-${ch}0%)`; });
+    }));
+    const v = odometer(entries(store, c));
+    if (v) try { localStorage.setItem(seenKey(c), String(v)); } catch { /* private mode */ }
+    el.dataset.roll = "";
+  }
+}
+
+// ---------- Recalls ----------
+// Fetched from NHTSA when the kept list is a week old; whoever opens the room first keeps it fresh for both.
+const fetching = new Set();
+async function refreshRecalls(c) {
+  if (fetching.has(c) || !navigator.onLine || !recalls(store, c, t()).stale) return;
+  fetching.add(c);
+  try {
+    const res = await fetch(recallUrl(c));
+    if (res.ok) store.set(`recalls/${c}`, { at: new Date().toISOString(), items: parseRecalls(await res.json()) });
+  } catch { /* offline or NHTSA down: keep the old list */ }
+}
+const yr = (d) => d ? d.slice(0, 4) : "";
+function recallCard(c) {
+  const R = recalls(store, c, t()), cfg = store.get(`cars/${c}`) || {}, Q = car(c).full.replace(/,.*$/, "").replace(/ coupe$/, "");
+  const vinLink = `https://www.nhtsa.gov/recalls?vin=${encodeURIComponent(cfg.vin || "")}`;
+  return `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Recalls</h2><span class="small muted">${R.items.length ? `${R.open.length ? `${R.open.length} not ticked` : "all ticked"}` : ""}</span></div>
+    <p class="small muted">${R.at ? `NHTSA lists ${R.items.length} for every ${esc(Q)}. Not all of them will apply to this one: the VIN check says which do.` : "Fetching NHTSA's list…"}</p></div>
+    ${R.items.length ? `<ul class="list">${R.items.map((r) => `<li><span class="what"><details class="rc"><summary><b>${esc(r.component)}</b><span class="small muted">${esc(r.campaign)} · ${esc(yr(r.date))}${r.parkIt ? " · park outside until fixed" : ""}${r.done ? ` · done${r.done.date ? " " + esc(short(r.done.date)) : ""}` : ""}</span></summary>
+        <p class="small">${esc(r.summary)}</p>${r.remedy ? `<p class="small muted"><b style="display:inline">Remedy:</b> ${esc(r.remedy)}</p>` : ""}</details></span>
+        <button class="chip" type="button" data-recall="${c}/${esc(r.campaign)}" aria-pressed="${!!r.done}">${r.done ? "Done" : "Mark done"}</button></li>`).join("")}</ul>
+      ${R.open.length > 1 ? `<div class="foot"><button class="x" type="button" data-recall-all="${c}">Mark them all done</button></div>` : ""}` : ""}
+    <div class="pad" style="border-top:1px solid var(--rule)">
+      <div class="f"><label class="label" for="vin">VIN, for the check on nhtsa.gov (stays in your data)</label><input id="vin" autocomplete="off" spellcheck="false" value="${esc(cfg.vin || "")}" placeholder="17 letters and numbers"></div>
+      <a class="btn" href="${vinLink}" target="_blank" rel="noopener">Check this car on nhtsa.gov</a></div></section>`;
+}
+
+// ---------- The Garage ----------
+function line(all) {
+  if (!store.list("log/").length) return GARAGE_LINES.empty;
+  const pick = (xs) => xs[new Date().getDate() % xs.length];
+  return all.some((s) => s.state === "due") ? pick(GARAGE_LINES.due) : all.some((s) => s.state === "soon") ? pick(GARAGE_LINES.soon) : pick(GARAGE_LINES.quiet);
+}
+const tag = (s) => s.state === "due" ? `<span class="tag due">Due</span>` : s.state === "soon" ? `<span class="tag soon">Soon</span>`
+  : Number.isFinite(s.away) ? `<span class="tag">${s.away < 60 ? Math.max(1, Math.round(s.away / 7)) + " wk" + (s.away >= 14 ? "s" : "") : Math.round(s.away / 30) + " mo"}</span>` : "";
+
+function renderHome() {
+  const up = comingUp(store, t());
+  $("line").textContent = line(up);
+  const ask = CARS.map((c) => ({ c, xs: jobStatus(store, c.id, t()).filter((s) => s.state === "ask") })).filter((x) => x.xs.length);
+  const book = serviceBook();
+  const lately = store.list("log/").map((x) => ({ id: x.key.slice(4), ...x.value })).filter((e) => e.kind !== "service")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.odo - a.odo).slice(0, 5);
+  $("main").innerHTML = `
+    <div class="cars">${CARS.map((c) => {
+      const odo = odometer(entries(store, c.id)), next = jobStatus(store, c.id, t()).find((s) => !s.snoozed && Number.isFinite(s.away));
+      return `<button class="car" type="button" data-car="${c.id}"><span class="name">${dot(c.id)}${esc(c.name)}</span>
+        <span class="odo num">${odoHtml(c.id, odo)}</span>
+        <span class="next">${next ? `<b>${esc(plain(next.job.name))}</b>${esc(whenText(next))}` : odo == null ? "Then log the last few jobs" : "Nothing due yet"}</span></button>`; }).join("")}
+    </div>
+    <button class="btn primary" type="button" id="logBtn">+ Log something</button>
+
+    ${up.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Coming up</h2><span class="small muted">both cars</span></div></div>
+      <ul class="list">${up.slice(0, 8).map((s) => `<li class="tap" data-job="${s.car}/${s.job.id}">${dot(s.car)}<span class="what"><b>${esc(plain(s.job.name))}</b><span class="small muted">${esc(car(s.car).name)} · ${esc(whenText(s))}</span></span>${tag(s)}</li>`).join("")}</ul>
+      <div class="foot small muted">Anything marked Due or Soon is also in the Errand Book.</div></section>` : ""}
+
+    ${(() => { const rs = CARS.flatMap((c) => recalls(store, c.id, t()).open.map((r) => ({ c: c.id, r }))); return rs.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Recalls not ticked</h2><span class="small muted">from NHTSA</span></div></div>
+      <ul class="list">${rs.slice(0, 6).map(({ c, r }) => `<li class="tap" data-goto="${c}">${dot(c)}<span class="what"><b>${esc(r.component.split(": ").slice(-2).join(", "))}</b><span class="small muted">${esc(car(c).name)} · ${esc(r.campaign)} · ${esc(yr(r.date))}</span></span><span class="tag">Recall</span></li>`).join("")}</ul>
+      <div class="foot small muted">Tick the ones that are done, or don't apply, on each car's page.</div></section>` : ""; })()}
+
+    ${ask.map(({ c, xs }) => `<section class="card pad"><h3>${esc(c.name)}: when were these last done?</h3>
+      <p class="small muted">The ones that matter at this mileage. Tap one to log it, with the date and mileage if you have them.</p>
+      <div class="chips">${xs.map((s) => `<button class="chip" type="button" data-job="${c.id}/${s.job.id}">${esc(plain(s.job.name))}</button>`).join("")}</div></section>`).join("")}
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>Service book</h2><span class="small muted">both cars</span></div></div>
+      ${book.length ? `<div class="book">${book.slice(0, 12).join("")}</div>` : `<p class="pad small muted" style="padding-top:0">Every service you log goes in here.</p>`}</section>
+
+    ${lately.length ? `<section class="card"><div class="pad" style="padding-bottom:4px"><h2>Lately</h2></div><ul class="list">${lately.map(lateRow).join("")}</ul></section>` : ""}`;
+  rollOdometers();
+}
+
+// Services and round-number miles, newest first, as stamps (or plain rows with the touch off).
+function serviceBook(carId = null) {
+  const svc = store.list("log/").map((x) => ({ id: x.key.slice(4), ...x.value })).filter((e) => e.kind === "service" && (!carId || e.car === carId));
+  const miles = store.list("milestones/").map((x) => ({ ...x.value, key: x.key })).filter((m) => !carId || m.car === carId);
+  const all = [...svc.map((e) => ({ at: e.date, odo: e.odo, e })), ...miles.map((m) => ({ at: m.date, odo: m.miles, m }))]
+    .sort((a, b) => b.at.localeCompare(a.at) || b.odo - a.odo);
+  const tilt = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * 0.8; };
+  return all.map(({ e, m }) => m
+    ? `<div class="entry mile" style="--tilt:${tilt(m.key)}deg"><span class="yr">${esc(car(m.car).name)}</span><b>${fmt(m.miles)}</b><span class="jobs">miles · ${esc(short(m.date))}</span></div>`
+    : `<div class="entry${UI.fresh.has(e.id) ? " fresh" : ""}" style="--tilt:${tilt(e.id)}deg"><span class="yr">${esc(car(e.car).name)} · ${esc(e.date.slice(0, 4))}</span>
+        <b>${esc(short(e.date))} · ${fmt(e.odo)}</b><span class="jobs">${esc(jobsText(e))}${e.where ? ` · ${esc(e.where)}` : " · DIY"}${e.cost ? ` · ${money(e.cost)}` : ""}</span></div>`);
+}
+function lateRow(e) {
+  const m = e.kind === "fuel" ? mpg(entries(store, e.car))[e.id] : null;
+  const what = e.kind === "fuel" ? `Fill-up · ${e.gallons ? `${e.gallons} gal` : ""}${m ? ` · ${m.toFixed(1)} mpg` : ""}`
+    : e.kind === "oil" ? `Oil top-up · ${e.quarts} qt` : `Mileage · ${fmt(e.odo)}`;
+  return `<li>${dot(e.car)}<span class="what"><b>${esc(what)}</b><span class="small muted">${esc(car(e.car).name)} · ${esc(ago(e.date))}${e.by ? ` · ${esc(e.by)}` : ""}</span></span>${e.cost ? `<span class="num small">${money(e.cost)}</span>` : ""}</li>`;
+}
+
+// ---------- One car ----------
+function renderCar(c) {
+  const C = car(c), log = entries(store, c), odo = odometer(log), last = log[log.length - 1];
+  const jobs = jobStatus(store, c, t()), y = yearCosts(log, t()), cfg = store.get(`cars/${c}`) || {};
+  const k = keepOrReplace(log, cfg.replaceMonthly, t());
+  $("line").textContent = C.full + ".";
+  const bar = (s) => {
+    if (s.state === "ask" || s.state === "new") return "";
+    const usedM = s.miles && s.milesLeft != null ? 1 - s.milesLeft / s.miles : 0;
+    const usedT = s.months && s.dueDate ? 1 - (Date.parse(s.dueDate) - Date.parse(t())) / (s.months * 30.4 * 864e5) : 0;
+    const p = Math.max(0, Math.min(1, Math.max(usedM, usedT)));
+    return `<div class="bar"><i class="${s.state === "due" ? "due" : ""}" style="width:${Math.round(p * 100)}%"></i></div>`;
+  };
+  const every = (s) => [s.miles && `every ${fmt(s.miles)} mi`, s.months && `${s.miles ? "or " : "every "}${s.months} months`].filter(Boolean).join(" ") + (s.custom ? " (yours)" : "");
+  $("main").innerHTML = `
+    <button class="back" type="button" id="home" style="background:none;border:0;padding:0;text-align:left">← Garage</button>
+    <div class="head"><h2 style="font-size:28px">${dot(c)} ${esc(C.name)}</h2></div>
+    <section class="card pad"><span class="label">Odometer</span>
+      <span class="big num">${odo == null ? "—" : fmt(odo)}</span>
+      <span class="small muted">${last ? `About ${Math.round(milesPerDay(log, t()))} miles a day lately · last read ${esc(ago(last.date))}${last.by ? ` by ${esc(last.by)}` : ""}` : "Log a reading to start."}</span>
+      <button class="btn" type="button" data-log="${c}" data-kind="odo">Update the mileage</button></section>
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><h2>Jobs</h2></div>
+      <ul class="list">${jobs.map((s) => `<li class="tap" data-job="${c}/${s.job.id}"><span class="what"><b>${esc(plain(s.job.name))}</b>
+        <span class="small muted">${esc(every(s))}${s.last ? ` · last ${fmt(s.last.odo)}` : ""}${s.snoozed ? ` · put off to ${esc(short(s.snoozed))}` : ""}</span>${bar(s)}</span>
+        ${s.state === "ask" || s.state === "new" ? `<span class="small" style="color:var(--green);font-weight:600">Log it</span>` : tag(s)}</li>`).join("")}</ul>
+      <div class="foot small muted">Intervals are starting points to check against the manual. Tap a job to change one.</div></section>
+
+    ${lightsCard(c)}
+
+    ${roadsideCard(c, cfg)}
+
+    ${guidesCard(c)}
+
+    ${manualCard(c)}
+
+    ${recallCard(c)}
+
+    <section class="card pad"><div class="head"><h3>Last 12 months</h3></div>
+      <div class="rows"><div class="r"><span>Repairs and services</span><b class="num">${money(y.repairs)}</b></div>
+      <div class="r"><span>Fuel</span><b class="num">${money(y.fuel)}</b></div>
+      <div class="r"><span>Average</span><b class="num">${y.mpg ? y.mpg.toFixed(1) + " mpg" : "—"}</b></div></div></section>
+
+    <section class="card pad"><h3>Keep or replace?</h3>
+      ${k ? `<div class="kr"><div><span class="small muted">Repairs, a month</span><b class="num">${money(Math.round(k.perMonth))}</b><span class="small muted">${money(k.repairs)} over ${k.months} month${k.months === 1 ? "" : "s"}</span></div>
+        <div><span class="small muted">A replacement, a month</span><b class="num">${k.monthly ? money(k.monthly) : "—"}</b><span class="small muted">${k.monthly ? "your figure" : "add your figure below"}</span></div></div>
+        ${k.share != null ? `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(k.share * 100))}%"></i></div>
+        <p class="small muted">Repairs are running at ${Math.round(k.share * 100)}% of what a replacement would cost. ${k.months < 6 ? "Early days: a few more months will make this steadier." : ""}</p>` : ""}`
+      : `<p class="small muted">Once a few repairs are logged, this puts them beside what a replacement would cost each month.</p>`}
+      <div class="f"><label class="label" for="replace">A replacement would cost about ($ a month)</label><input id="replace" inputmode="decimal" value="${esc(cfg.replaceMonthly ?? "")}" placeholder="450"></div></section>
+
+    <section class="card"><div class="pad" style="padding-bottom:4px"><h2>History</h2></div>
+      ${log.length ? `<ul class="list">${[...log].reverse().slice(0, 30).map((e) => `<li><span class="what"><b>${esc(e.kind === "service" ? jobsText(e) : e.kind === "fuel" ? "Fill-up" : e.kind === "oil" ? `Oil top-up · ${e.quarts} qt` : "Mileage")}</b>
+        <span class="small muted">${esc(short(e.date))} · ${fmt(e.odo)} mi${e.by ? ` · ${esc(e.by)}` : ""}${e.note ? ` · ${esc(e.note)}` : ""}</span></span>${e.cost ? `<span class="num small">${money(e.cost)}</span>` : ""}<button class="x" type="button" data-del="${e.id}">Remove</button></li>`).join("")}</ul>`
+      : `<p class="pad small muted" style="padding-top:0">Nothing logged yet.</p>`}</section>`;
+}
+
+// ---------- The Log sheet ----------
+const KINDS = [["service", "Service"], ["fuel", "Fill-up"], ["odo", "Mileage"], ["oil", "Oil top-up"]];
+function openLog({ carId = UI.view || UI.logCar, kind = "service", job = null } = {}) {
+  UI.logCar = carId; UI.kind = kind; UI.jobs = new Set(job ? [job] : []); UI.who = who();
+  $("logDate").value = t();
+  const odo = odometer(entries(store, carId));
+  $("logOdo").value = job ? "" : odo ? String(odo) : "";
+  for (const i of ["logWhere", "logCost", "logGal", "logFuelCost", "logQt", "logNote"]) $(i).value = "";
+  $("logMinder").value = ""; $("minderSays").textContent = "";
+  $("logFull").checked = true; $("logErr").hidden = true; $("logRcpt").textContent = "";
+  paintLog();
+  $("logDlg").showModal();
+}
+function paintLog() {
+  $("logCar").innerHTML = CARS.map((c) => `<button type="button" data-lcar="${c.id}" aria-pressed="${UI.logCar === c.id}">${dot(c.id)}${esc(c.name)}</button>`).join("");
+  $("logKind").innerHTML = KINDS.map(([k, n]) => `<button class="chip" type="button" data-kind-pick="${k}" aria-pressed="${UI.kind === k}">${n}</button>`).join("");
+  const common = COMMON[UI.logCar], rest = JOBS[UI.logCar].map((j) => j.id).filter((j) => !common.includes(j));
+  const showAll = UI.allJobs || [...UI.jobs].some((j) => rest.includes(j));
+  const ids = showAll ? [...common, ...rest] : common;
+  $("logJobs").innerHTML = ids.map((j) => `<button class="chip" type="button" data-jpick="${j}" aria-pressed="${UI.jobs.has(j)}">${esc(plain(jobName(UI.logCar, j)))}</button>`).join("")
+    + (showAll ? "" : `<button class="chip" type="button" id="moreJobs">More…</button>`);
+  $("logWho").innerHTML = ["James", "Maggie"].map((n) => `<button class="chip" type="button" data-lwho="${n}" aria-pressed="${UI.who === n}">${n}</button>`).join("");
+  document.querySelectorAll("#logForm [data-for]").forEach((el) => { el.hidden = el.dataset.for !== UI.kind; });
+  if (UI.logCar !== "accord") $("minderBox").hidden = true;
+  if (!$("logRcpt").textContent) $("logRcpt").hidden = true;
+}
+const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, "")); return String(v).trim() && Number.isFinite(n) ? n : null; };
+function saveLog() {
+  const c = UI.logCar, odo = num($("logOdo").value), date = $("logDate").value;
+  const err = (m) => { $("logErr").textContent = m; $("logErr").hidden = false; };
+  if (!date || odo == null) return err("A date and the odometer, please.");
+  if (UI.kind === "service" && !UI.jobs.size) return err("Tick what was done.");
+  const before = odometer(entries(store, c));
+  const e = { car: c, kind: UI.kind, date, odo, by: UI.who || "", note: $("logNote").value.trim(), at: new Date().toISOString() };
+  if (UI.kind === "service") Object.assign(e, { jobs: [...UI.jobs], where: $("logWhere").value.trim(), cost: num($("logCost").value) });
+  if (UI.kind === "service" && c === "accord" && minderCode($("logMinder").value)) e.minder = minderCode($("logMinder").value);
+  if (UI.kind === "fuel") Object.assign(e, { gallons: num($("logGal").value), cost: num($("logFuelCost").value), full: $("logFull").checked });
+  if (UI.kind === "oil") Object.assign(e, { quarts: num($("logQt").value) || 0 });
+  const key = id();
+  store.set("log/" + key, e);
+  if (UI.kind === "service") { UI.fresh.add(key); for (const j of UI.jobs) { store.remove(`snooze/${c}/${j}`); store.remove(`unknown/${c}/${j}`); } }
+  $("logDlg").close();
+  const m = milestone(before, odo);
+  if (m && !store.get(`milestones/${c}/${m.miles}`)) {
+    store.set(`milestones/${c}/${m.miles}`, { car: c, miles: m.miles, date, by: e.by });
+    return toast(MILESTONE_LINES[m.big ? "big" : "small"](car(c).name, m.miles));
+  }
+  toast(UI.kind === "service" ? "In the book." : UI.kind === "fuel" ? "Fill-up logged." : "Logged.");
+}
+
+// ---------- Reading a receipt ----------
+// Up to 3 photos of a service invoice or a parts receipt, read by Claude (larder-ai, g_receipt; the household's
+// shared monthly budget). It only fills the fields in: nothing is saved until someone taps Save.
+async function photoPayload(file, longEdge = 2000) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) throw new Error("That photo wouldn't open.");
+  const scale = Math.min(1, longEdge / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { image: c.toDataURL("image/jpeg", 0.82).split(",")[1], media_type: "image/jpeg" };
+}
+async function ai(action, body) {
+  if (!navigator.onLine) throw new Error("You're offline. Reading a receipt needs a connection.");
+  if (!(await currentUser().catch(() => null))) throw new Error("Sign in first (tap the status pill at the bottom).");
+  const { data, error } = await supabase.functions.invoke("larder-ai", { body: { action, ...body } });
+  if (error) {
+    let msg = "The receipt reader couldn't be reached. Try again in a moment.";
+    try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* keep the plain message */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function readReceipt(files) {
+  const note = $("logRcpt"), c = UI.logCar;
+  note.hidden = false; note.innerHTML = `<span class="busy"></span>Reading the receipt…`;
+  try {
+    const res = await ai("g_receipt", {
+      images: await Promise.all(files.map((f) => photoPayload(f))),
+      car: car(c).full,
+      jobs: JOBS[c].filter((j) => j.id !== "other").map((j) => ({ id: j.id, name: j.name })),
+    });
+    if (res.date) $("logDate").value = res.date;
+    if (res.odometer) $("logOdo").value = String(res.odometer);
+    if (res.shop) $("logWhere").value = res.shop;
+    if (res.total != null) $("logCost").value = String(res.total);
+    UI.jobs = new Set([...UI.jobs, ...(res.jobs || [])]);
+    if (res.other) UI.jobs.add("other");
+    const extra = [res.other, res.parts].filter(Boolean).join(" · ");
+    if (extra && !$("logNote").value) $("logNote").value = extra.slice(0, 140);
+    paintLog();
+    const missing = [!res.date && "the date", !res.odometer && "the mileage"].filter(Boolean);
+    note.hidden = false;
+    note.textContent = `Filled in from the receipt: check it before saving.${missing.length ? ` It didn't show ${missing.join(" or ")}.` : ""}${res.cost ? ` (${money(res.cost)} of this month's $${Number(res.cap || 0).toFixed(0)} reading budget)` : ""}`;
+  } catch (err) { note.hidden = false; note.textContent = err.message; }
+}
+
+// ---------- A job: interval, put off, don't know ----------
+function openJob(ref) {
+  const [c, j] = ref.split("/"); UI.job = { c, j };
+  const s = jobStatus(store, c, t()).find((x) => x.job.id === j);
+  $("jobH").textContent = plain(jobName(c, j));
+  $("jobSub").textContent = `${car(c).name} · ${s ? whenText(s) : ""}`;
+  $("jobMiles").value = s?.miles ?? ""; $("jobMonths").value = s?.months ?? "";
+  $("jobUnknown").hidden = !(s && s.state === "ask");
+  $("jobReset").hidden = !s?.custom;
+  $("jobGuide").hidden = !guideFor(c, j);
+  $("jobSnooze").hidden = !(s && (s.state === "due" || s.state === "soon"));
+  $("jobDlg").showModal();
+}
+
+
+// ---------- The owner's manual ----------
+// The PDF stays on this device (js/manual-file.js); the search is js/manual.js; bookmarks are shared (manual/<car>/<page>).
+const hl = (text, words) => {
+  let out = esc(text);
+  for (const w of [...words].sort((a, b) => b.length - a.length)) {
+    out = out.replace(new RegExp(`(^|[^a-z0-9>])(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[a-z0-9]*)`, "gi"), "$1<mark>$2</mark>");
+  }
+  return out;
+};
+async function loadManuals() {
+  if (!Manual.supported()) return;
+  UI.manuals = await Manual.summary(CARS.map((c) => c.id));
+  render();
+  syncManuals();
+}
+async function indexFor(c) {
+  if (!UI.index[c]) { const m = await Manual.get(c); UI.index[c] = m ? prepare(m.pages, m.sections) : null; }
+  return UI.index[c];
+}
+async function runSearch(c, q) {
+  UI.q[c] = q;
+  const idx = await indexFor(c);
+  UI.found[c] = q.trim() && idx ? { ...search(idx, q), sections: idx.sections } : null;
+  render();
+}
+function manualCard(c) {
+  const S = SOURCES[c], kept = UI.manuals[c], adding = UI.adding[c], marks = bookmarks(store, c), F = UI.found[c];
+  const get = S.pdf ? `<a class="btn" href="${S.pdf}" target="_blank" rel="noopener">Get Honda's PDF</a>` : `<a class="btn" href="${S.page}" target="_blank" rel="noopener">Open subaru.com</a>`;
+  // The file input lives outside the page that re-renders (#manualFile): on Android the page re-draws when the picker
+  // closes, before the input's change event fires, and an input taken out of the page never reports the file.
+  const addBtn = (txt, cls = "btn primary") => `<label class="${cls}" for="manualFile" data-manual-add="${c}">${txt}</label>`;
+  const facts = FACTS[c].map((f) => `<div class="r" role="button" tabindex="0" data-fact="${c}" data-q="${esc(f.q)}"><span>${esc(f.label)}${f.src ? ` <span class="small muted">${esc(f.src)}</span>` : ""}</span>
+    <span>${f.value ? esc(f.value) : `<span class="find">${kept ? "Find it" : "In the manual"}</span>`}</span></div>`).join("");
+  const results = F ? (F.hits.length
+    ? `${F.corrected ? `<p class="small muted">Searched for “${esc(F.corrected)}”.</p>` : ""}<ul class="list" style="margin:0 -16px">${F.hits.slice(0, 12).map((h) => `<li class="tap hit" data-page="${c}/${h.page}"><span class="pg num">${h.page}</span>
+        <span class="what"><b>${esc(h.heading || chapterOf(F.sections, h.page) || "Page " + h.page)}</b><span class="snip">${hl(h.snippet, F.words)}</span></span></li>`).join("")}</ul>`
+    : `<p class="small muted">Nothing in the manual for that. Try fewer words, or the manual's own (“tire” rather than “tyre” works too).</p>`) : "";
+  return `<section class="card"><div class="pad">
+    <div class="head"><h2>Owner's manual</h2><span class="small muted">${kept ? `${kept.count} pages${store.get(`manual-file/${c}`) ? ", in the Study" : ", on this device"}` : ""}</span></div>
+    ${UI.addErr?.[c] && !adding ? `<p class="small caution">Couldn't add it: ${esc(UI.addErr[c])}</p>` : ""}
+    ${adding ? `<p class="small">${adding.up ? `<span class="busy"></span>Putting it in the Study for your other devices…` : adding.done ? `Reading page ${adding.done} of ${adding.total}…` : `<span class="busy"></span>${adding.from ? "Fetching it from the Study…" : "Opening the PDF…"}`}</p>${adding.total ? `<progress max="${adding.total}" value="${adding.done}"></progress>` : ""}`
+    : kept ? `<form class="msearch" data-msearch="${c}" role="search"><input id="mq" type="search" enterkeyhint="search" placeholder="Ask it: check engine light, fuses…" value="${esc(UI.q[c] || "")}" aria-label="Search the manual"><button class="btn" type="submit">Search</button></form>${results}`
+    : `${UI.fetchErr?.[c] && store.get(`manual-file/${c}`) ? `<p class="small">${esc(UI.fetchErr[c])}</p><button class="btn" type="button" data-manual-fetch="${c}">Try again</button>` : ""}
+       <p class="small muted">${esc(S.how)} Add it once: it goes in the Study's private storage, every device that signs in gets a copy, and search works with no signal.</p>
+       <div class="chips">${get}${Manual.supported() ? addBtn("Add the PDF") : ""}</div>`}
+    </div>
+    ${marks.length ? `<div class="pad" style="border-top:1px solid var(--rule);gap:4px"><h3>Bookmarks</h3><ul class="list" style="margin:0 -16px">${marks.map((b) => `<li class="tap" data-page="${c}/${b.page}"><span class="pg num">${b.page}</span><span class="what"><b>${esc(b.label || "Page " + b.page)}</b><span class="small muted">${esc(b.by || "")}</span></span></li>`).join("")}</ul></div>` : ""}
+    <div class="pad facts" style="border-top:1px solid var(--rule);gap:0"><h3 style="margin-bottom:6px">Quick facts</h3>${facts}</div>
+    ${kept && !adding ? `<div class="foot small muted">${esc(S.title)}. ${get.replace('class="btn"', 'class="x"')} · ${addBtn("Replace", "x")} · <button class="x" type="button" data-manual-del="${c}">${store.get(`manual-file/${c}`) ? "Remove from the Study" : "Remove"}</button></div>` : ""}
+  </section>`;
+}
+// Adding a PDF reads it here, then puts one copy in the Study's Storage and says so in `manual-file/<car>`; every other
+// signed-in device in the household sees that row and fetches the copy (syncManuals).
+const owner = () => store.ownerId; // the household's owner once sync has worked it out; null when signed out
+async function addManual(c, file) {
+  UI.adding[c] = { done: 0, total: 0 }; UI.addErr = { ...UI.addErr, [c]: null }; render();
+  const at = new Date().toISOString();
+  try {
+    const r = await Manual.add(c, file, (done, total) => { UI.adding[c] = { done, total }; render(); }, at);
+    UI.adding[c] = { up: true }; render();
+    let shared = false, why = "";
+    if (!owner() || !navigator.onLine) why = !owner() ? "Sign in to share it with your other devices." : "It'll need a signal to reach your other devices: add it again then.";
+    else {
+      try { await Manual.upload(owner(), c, file); shared = true; }
+      catch (err) { why = err.message; }
+    }
+    if (shared) store.set(`manual-file/${c}`, { name: file.name, size: file.size, count: r.count, at, by: who() });
+    delete UI.adding[c]; UI.index[c] = null; UI.found[c] = null;
+    await loadManuals();
+    toast(r.empty > r.count / 2 ? "Kept, but most pages have no words to search: it may be a scan."
+      : shared ? `In the Study: ${r.count} pages, on every device that signs in.` : `On this device only. ${why}`);
+  } catch (err) {
+    console.error("[garage manual]", err);
+    delete UI.adding[c]; UI.addErr = { ...UI.addErr, [c]: err?.message || String(err) }; render();
+  }
+}
+// Fetch a manual the Study has and this device doesn't (or has an older copy of). One car at a time.
+let syncing = false;
+async function syncManuals() {
+  if (syncing || !Manual.supported() || !navigator.onLine || !owner()) return;
+  syncing = true;
+  try {
+    for (const C of CARS) {
+      const c = C.id, row = store.get(`manual-file/${c}`), mine = UI.manuals[c];
+      if (!row?.at || UI.adding[c] || UI.fetchErr?.[c] || (mine && mine.remoteAt === row.at)) continue;
+      UI.adding[c] = { done: 0, total: 0, from: true }; render();
+      try {
+        await Manual.fetchShared(owner(), c, row.name, row.at, (done, total) => { UI.adding[c] = { done, total, from: true }; render(); });
+        UI.index[c] = null; UI.found[c] = null; delete UI.adding[c];
+        UI.manuals = await Manual.summary(CARS.map((x) => x.id)); render();
+      } catch (err) { delete UI.adding[c]; UI.fetchErr = { ...UI.fetchErr, [c]: err.message }; render(); }
+    }
+  } finally { syncing = false; }
+}
+
+// The page viewer: one page at a time, the search words highlighted, Prev/Next and a shared bookmark.
+async function showPage(c, n) {
+  const kept = UI.manuals[c];
+  if (!kept) return toast("Add the PDF on this device to open its pages.");
+  UI.page = { c, n: Math.max(1, Math.min(n, kept.count)), zoom: UI.page?.c === c ? UI.page.zoom : false };
+  const dlg = $("pageDlg");
+  if (!dlg.open) dlg.showModal();
+  paintPage();
+}
+async function paintPage() {
+  const { c, n, zoom } = UI.page, kept = UI.manuals[c], mark = store.get(`manual/${c}/${n}`);
+  const idx = UI.index[c], chapter = idx ? chapterOf(idx.sections, n) : null;
+  $("pageH").textContent = chapter || `${car(c).name} manual`;
+  $("pgNo").textContent = n;
+  $("pgPrev").disabled = n <= 1; $("pgNext").disabled = n >= kept.count;
+  $("pgMark").setAttribute("aria-pressed", String(!!mark)); $("pgMark").textContent = mark ? "Bookmarked" : "Bookmark";
+  $("pgZoom").setAttribute("aria-pressed", String(zoom));
+  const wrap = $("pgWrap"), width = Math.min($("pgScroll").clientWidth - 24, 900) * (zoom ? 2 : 1);
+  wrap.querySelectorAll(".hl").forEach((x) => x.remove());
+  try {
+    await Manual.draw(c, n, $("pgCanvas"), Math.max(200, width));
+    const words = UI.found[c]?.words || [];
+    for (const b of await Manual.boxes(c, n, words)) {
+      const el = document.createElement("i"); el.className = "hl";
+      Object.assign(el.style, { left: b.left * 100 + "%", top: b.top * 100 + "%", width: b.width * 100 + "%", height: b.height * 100 + "%" });
+      wrap.append(el);
+    }
+  } catch (err) { toast(err.message || "That page wouldn't draw."); }
+}
+
+
+// ---------- Warning lights and roadside ----------
+// js/car-help.js holds the words. Lights are filtered by what you can see ("red battery"); the urgent ones show first.
+function lightsCard(c) {
+  const q = UI.lq?.[c] || "", all = findLights(c, q), open = q || UI.lightsAll?.[c];
+  const shown = open ? all : all.filter((l) => l.urgency !== "info"), rest = all.length - shown.length;
+  const row = (l) => `<li><details class="lt"><summary><span class="lamp ${l.colour}" aria-hidden="true">${l.word ? esc(l.word.split(" ")[0].slice(0, 6)) : ""}</span>
+      <span class="what"><b>${esc(l.name)}</b><span class="small muted">${esc(l.looks || "")}</span></span><span class="tag ${l.urgency === "stop" ? "stop" : l.urgency === "check" ? "due" : ""}">${URGENCY[l.urgency]}</span></summary>
+    <div class="body"><p>${esc(l.meaning)}</p>${l.normal ? `<p class="small muted">Normal: ${esc(l.normal)}</p>` : ""}
+      <ol>${l.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${l.caution ? `<p class="caution">${esc(l.caution)}</p>` : ""}
+      <p class="small muted">${l.pages ? `Manual ${esc(l.pages)} · ` : ""}<button class="x" type="button" data-fact="${c}" data-q="${esc(l.q || l.name)}">Find it in the manual</button></p></div></details></li>`;
+  return `<section class="card" id="lights"><div class="pad" style="padding-bottom:6px"><div class="head"><h2>Warning lights</h2><span class="small muted">tap one for what to do</span></div>
+      <input id="lq" type="search" class="msearch-in" placeholder="red battery, skid, AWD…" value="${esc(q)}" aria-label="Find a warning light" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px">
+      ${c === "forester" ? `<p class="small muted">Find one by colour or shape. Written from Subaru's usual meanings for this model. "Find it in the manual" opens the exact page.</p>` : ""}</div>
+    ${shown.length ? `<ul class="list">${shown.map(row).join("")}</ul>` : `<p class="pad small muted" style="padding-top:0">No light matches that. Try its colour or one word.</p>`}
+    ${rest ? `<div class="foot"><button class="x" type="button" data-lights-all="${c}">Show the ${rest} reminder lights too</button></div>` : ""}</section>`;
+}
+function roadsideCard(c, cfg) {
+  const extra = ROADSIDE_EXTRA[c] || {}, tel = String(cfg.roadside || "").replace(/[^0-9+]/g, "");
+  return `<section class="card"><div class="pad" style="padding-bottom:8px"><div class="head"><h2>Roadside</h2><span class="small muted">works with no signal</span></div>
+      ${tel ? `<a class="btn primary" href="tel:${esc(tel)}">Call roadside assistance</a>` : ""}</div>
+    ${ROADSIDE.map((g) => `<details class="rd"><summary>${esc(g.title)}</summary><div class="body"><ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      ${extra[g.id] ? `<p class="small"><b style="display:inline">${esc(car(c).name)}:</b> ${esc(extra[g.id])}</p>` : ""}${g.caution ? `<p class="caution">${esc(g.caution)}</p>` : ""}</div></details>`).join("")}
+    <div class="pad" style="border-top:1px solid var(--rule)"><div class="f"><label class="label" for="roadside">Roadside assistance number (stays in your data)</label>
+      <input id="roadside" inputmode="tel" autocomplete="off" value="${esc(cfg.roadside || "")}" placeholder="From the insurance card"></div></div></section>`;
+}
+function paintMinder() {
+  const items = minderItems($("logMinder").value);
+  $("minderSays").textContent = items.length ? items.map((m) => `${m.code}: ${m.title.toLowerCase()}`).join(" · ") : "";
+}
+
+
+// ---------- How-to guides ----------
+const mins = (m) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : `${m} min`;
+const stars = (d) => "●".repeat(d) + "○".repeat(Math.max(0, 4 - d));
+function guidesCard(c) {
+  const gs = GUIDES[c] || [];
+  return `<section class="card"><div class="pad" style="padding-bottom:4px"><div class="head"><h2>How-to guides</h2><span class="small muted">${gs.length} jobs you can do</span></div></div>
+    <ul class="list">${gs.map((g) => `<li class="tap" data-guide="${c}/${g.id}"><span class="what"><b>${esc(g.title)}</b><span class="small muted">${mins(g.minutes)} · <span aria-label="difficulty ${g.difficulty} of 4">${stars(g.difficulty)}</span></span></span>
+      <span class="tag ${g.safety === "amber" ? "due" : g.safety === "red" ? "stop" : ""}">${SAFETY[g.safety]}</span></li>`).join("")}</ul></section>`;
+}
+function openGuide(c, id) {
+  const g = (GUIDES[c] || []).find((x) => x.id === id); if (!g) return;
+  UI.guide = { c, g };
+  const loggable = g.jobIds.filter((j) => JOBS[c].some((x) => x.id === j));
+  $("guideH").textContent = g.title;
+  $("guideBody").innerHTML = `<p class="small muted">${esc(car(c).name)} · ${mins(g.minutes)} · ${SAFETY[g.safety]}</p><p>${esc(g.summary)}</p>
+    ${g.tools?.length ? `<div><span class="label">Tools</span><ul class="plain">${g.tools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${g.parts?.length ? `<div><span class="label">Parts</span><ul class="plain">${g.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <ol class="steps">${g.steps.map((st) => `<li><b>${esc(st.title)}</b>${esc(st.body)}
+      ${st.substeps?.length ? `<ul class="plain small muted">${st.substeps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${st.checks?.length ? `<div class="checks">${st.checks.map((x) => `<label class="check"><input type="checkbox"> ${esc(x)}</label>`).join("")}</div>` : ""}
+      ${st.caution ? `<p class="caution" style="margin-top:6px">${esc(st.caution)}</p>` : ""}
+      ${st.manualQuery ? `<button class="x" type="button" data-guide-q="${esc(st.manualQuery)}">Find it in the manual</button>` : ""}
+      ${(st.videos || []).map((v) => `<a class="x" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.label)}</a>`).join(" ")}</li>`).join("")}</ol>
+    ${loggable.length ? `<button class="btn primary" type="button" id="guideLog">Done: log it</button>` : ""}`;
+  $("guideDlg").showModal(); $("guideBody").scrollTop = 0;
+}
+
+// ---------- Wiring ----------
+function showBack() { const h = homeFor(userId, store.ownerId), a = $("back"); if (h) { a.href = h.href; a.textContent = h.label; } }
+function route() { const m = location.hash.match(/^#car=(\w+)/); UI.view = m && car(m[1]) ? m[1] : null; }
+function render() { showBack(); route(); UI.view ? renderCar(UI.view) : renderHome(); CARS.forEach((c) => refreshRecalls(c.id)); }
+window.addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button, li.tap, [data-fact]"); if (!b) return;
+  if (b.dataset.fact) {
+    const c = b.dataset.fact;
+    if (!UI.manuals[c]) return toast("Add the PDF to search it.");
+    return runSearch(c, b.dataset.q).then(() => document.querySelector("[data-msearch]")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  if (b.dataset.guide) { const [c, id] = b.dataset.guide.split("/"); return openGuide(c, id); }
+  if (b.id === "jobGuide") { $("jobDlg").close(); const gd = guideFor(UI.job.c, UI.job.j); return gd && openGuide(UI.job.c, gd.id); }
+  if (b.id === "guideLog" && UI.guide) {
+    const { c, g } = UI.guide; $("guideDlg").close();
+    openLog({ carId: c }); g.jobIds.filter((j) => JOBS[c].some((x) => x.id === j)).forEach((j) => UI.jobs.add(j)); return paintLog();
+  }
+  if (b.dataset.guideQ && UI.guide) {
+    const c = UI.guide.c; $("guideDlg").close();
+    if (!UI.manuals[c]) return toast("Add the manual's PDF on this car's page to search it.");
+    return runSearch(c, b.dataset.guideQ).then(() => document.querySelector("[data-msearch]")?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  if (b.dataset.lightsAll) { UI.lightsAll = { ...UI.lightsAll, [b.dataset.lightsAll]: true }; return render(); }
+  if (b.dataset.close != null) return b.closest("dialog").close();
+  if (b.dataset.car) return (location.hash = "car=" + b.dataset.car);
+  if (b.dataset.goto) return (location.hash = "car=" + b.dataset.goto);
+  if (b.dataset.recall) {
+    const k = "recall-done/" + b.dataset.recall;
+    if (store.get(k)) { store.remove(k); return toast("Unticked."); }
+    store.set(k, { date: t(), by: who() }); return toast("Ticked. One less thing.");
+  }
+  if (b.dataset.recallAll) {
+    const c = b.dataset.recallAll;
+    for (const r of recalls(store, c, t()).open) store.set(`recall-done/${c}/${r.campaign}`, { date: t(), by: who() });
+    return toast("All ticked.");
+  }
+  if (b.id === "home") return (location.hash = "");
+  if (b.dataset.page) { const [c, n] = b.dataset.page.split("/"); return showPage(c, Number(n)); }
+  if (b.id === "pgPrev" && UI.page) { UI.page.n--; $("pgScroll").scrollTo(0, 0); return paintPage(); }
+  if (b.id === "pgNext" && UI.page) { UI.page.n++; $("pgScroll").scrollTo(0, 0); return paintPage(); }
+  if (b.id === "pgZoom" && UI.page) { UI.page.zoom = !UI.page.zoom; return paintPage(); }
+  if (b.id === "pgMark" && UI.page) {
+    const { c, n } = UI.page, k = `manual/${c}/${n}`;
+    if (store.get(k)) { store.remove(k); toast("Bookmark taken out."); }
+    else { const label = $("pageH").textContent; store.set(k, { label: label.endsWith(" manual") ? "" : label, by: who(), at: new Date().toISOString() }); toast("Bookmarked, for both of you."); }
+    return paintPage();
+  }
+  if (b.dataset.manualDel) {
+    const c = b.dataset.manualDel;
+    const shared = !!store.get(`manual-file/${c}`);
+    if (shared && !navigator.onLine) return toast("Removing it from the Study needs a signal.");
+    return (shared ? Manual.removeShared(owner(), c) : Promise.resolve())
+      .then(() => { if (shared) store.remove(`manual-file/${c}`); return Manual.remove(c); })
+      .then(() => { UI.index[c] = null; UI.found[c] = null; return loadManuals(); })
+      .then(() => toast(shared ? "Taken out of the Study and off this device. Bookmarks stay." : "Taken off this device. Bookmarks stay."))
+      .catch(() => toast("Couldn't remove it just now. Try again in a moment."));
+  }
+  if (b.dataset.manualFetch) { UI.fetchErr = { ...UI.fetchErr, [b.dataset.manualFetch]: null }; return syncManuals(); }
+  if (b.id === "logBtn") return openLog();
+  if (b.dataset.log) return openLog({ carId: b.dataset.log, kind: b.dataset.kind });
+  if (b.dataset.job) {
+    const [c, j] = b.dataset.job.split("/"), s = jobStatus(store, c, t()).find((x) => x.job.id === j);
+    return s && (s.state === "ask" || s.state === "new") && b.tagName === "BUTTON" ? openLog({ carId: c, job: j }) : openJob(b.dataset.job);
+  }
+  if (b.dataset.lcar) { UI.logCar = b.dataset.lcar; UI.jobs.clear(); UI.allJobs = false; const o = odometer(entries(store, UI.logCar)); $("logOdo").value = o ? String(o) : ""; return paintLog(); }
+  if (b.dataset.kindPick) { UI.kind = b.dataset.kindPick; return paintLog(); }
+  if (b.dataset.jpick) { UI.jobs.has(b.dataset.jpick) ? UI.jobs.delete(b.dataset.jpick) : UI.jobs.add(b.dataset.jpick); return paintLog(); }
+  if (b.id === "moreJobs") { UI.allJobs = true; return paintLog(); }
+  if (b.dataset.lwho) {
+    UI.who = b.dataset.lwho;
+    try { localStorage.setItem("clubhouse:who", UI.who); } catch { /* private mode */ }
+    return paintLog();
+  }
+  if (b.dataset.del) {
+    store.remove("log/" + b.dataset.del);
+    return toast("Removed.");
+  }
+  const J = UI.job;
+  if (b.id === "jobLog") { $("jobDlg").close(); return openLog({ carId: J.c, job: J.j }); }
+  if (b.id === "jobSnooze") { const d = new Date(); d.setDate(d.getDate() + 14); store.set(`snooze/${J.c}/${J.j}`, { until: ymd(d), by: who() }); $("jobDlg").close(); return toast("Put off for a fortnight."); }
+  if (b.id === "jobUnknown") { store.set(`unknown/${J.c}/${J.j}`, { at: t() }); $("jobDlg").close(); return toast("Noted. It'll wait until you log one."); }
+  if (b.id === "jobReset") { store.remove(`intervals/${J.c}/${J.j}`); $("jobDlg").close(); return toast("Back to the default."); }
+});
+$("logForm").addEventListener("submit", (ev) => { ev.preventDefault(); saveLog(); });
+document.addEventListener("submit", (ev) => {
+  const f = ev.target.closest("[data-msearch]"); if (!f) return;
+  ev.preventDefault(); $("mq").blur(); runSearch(f.dataset.msearch, $("mq").value);
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.dataset?.fact) ev.target.click(); });
+document.addEventListener("click", (ev) => { const l = ev.target.closest("label[data-manual-add]"); if (l) UI.addFor = l.dataset.manualAdd; });
+$("manualFile").addEventListener("change", (ev) => {
+  const file = ev.target.files?.[0], c = UI.addFor || UI.view; ev.target.value = "";
+  if (file && c) addManual(c, file);
+});
+$("pageDlg").addEventListener("close", () => { UI.page = null; });
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "lq" && UI.view) {
+    UI.lq = { ...UI.lq, [UI.view]: ev.target.value };
+    const at = ev.target.selectionStart; render();
+    const el = $("lq"); if (el) { el.focus(); el.setSelectionRange(at, at); }
+  }
+  if (ev.target.id === "logMinder") {
+    for (const j of minderJobs(ev.target.value)) UI.jobs.add(j);
+    paintLog(); paintMinder();
+  }
+});
+$("logReceipt").addEventListener("change", (ev) => { const files = [...ev.target.files].slice(0, 3); ev.target.value = ""; if (files.length) readReceipt(files); });
+$("jobForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const { c, j } = UI.job, def = JOBS[c].find((x) => x.id === j);
+  const miles = num($("jobMiles").value), months = num($("jobMonths").value);
+  if (miles === def.miles && months === def.months) store.remove(`intervals/${c}/${j}`);
+  else store.set(`intervals/${c}/${j}`, { miles, months });
+  $("jobDlg").close(); toast("Saved.");
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "vin" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, vin: ev.target.value.trim().toUpperCase() });
+  }
+  if (ev.target.id === "roadside" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, roadside: ev.target.value.trim() });
+  }
+  if (ev.target.id === "replace" && UI.view) {
+    const cfg = store.get(`cars/${UI.view}`) || {};
+    store.set(`cars/${UI.view}`, { ...cfg, replaceMonthly: num(ev.target.value) });
+  }
+});
+store.onStatus(() => showBack());
+store.subscribe(() => { if (!document.querySelector("dialog[open]") && !["replace", "vin", "mq", "lq", "roadside"].includes(document.activeElement?.id)) render(); });
+loadManuals();
+store.subscribe(() => syncManuals());
+window.addEventListener("online", () => syncManuals());
+onWhimsy(() => render());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+</script>
