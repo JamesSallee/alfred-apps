@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #TBD2 · WUFR: Send to WUFR from the Writing Desk
+## 2026-12-12 · PR #160 · WUFR: Send to WUFR from the Writing Desk
 - For Alfred: ideas in the Writing Desk can be marked "could be WUFR" (`wufr`), and once sent to the Newsroom they carry
   `pitched` marks with the starter doc's link and, when sent to an existing episode, its id. Read them only as context
   (an idea already pitched is the WUFR side's now). Never write `wufr` or `pitched`, and never write to the Drive. The
