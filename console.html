@@ -309,7 +309,7 @@ import { tickables, isTicked, cleanTitle, habitsOnCalendar } from "./js/calendar
 import { tickJob, tickTask, untickTask } from "./js/calendar-ticks.js";
 import { isEveningHabit, isOutdoor, sky, hourAt, localIso, blockWeather, whatToWear, nextTrip, daysAway, nextDeskDate } from "./js/console-day.js";
 import { greeting, todaysNote, weekPlan, mins } from "./js/study.js";
-import { createAudio, IDEAS } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow } from "./js/focus-core.js";
 import { pad, addDays } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
 mountShell(null);
@@ -448,6 +448,7 @@ function enter(i, at) {
 function begin(p = S.plan, label = S.label) {
   AU.ac();
   run = { running: true, paused: false, phases: buildPhases(p), i: -1, start: 0, endAt: 0, pausedAt: 0, focusSecs: 0, label, rounds: p.rounds, done: null };
+  st.focus.set("running", runningRow(run.phases, nowMs())); // the Breather waits while a session is on
   enter(0, nowMs());
 }
 const elapsed = () => Math.min(cur().s, ((run.paused ? run.pausedAt : nowMs()) - run.start) / 1000);
@@ -467,6 +468,7 @@ function finishEarly() { // log what's done and stop, as the Focus Room's Stop d
   complete();
 }
 function complete() {
+  if (st.focus.get("running")) st.focus.remove("running");
   if (chime) { chime.cancel(true); chime = null; }
   const total = run.focusSecs, label = run.label;
   run = { running: false, paused: false, phases: [], i: -1, start: 0, endAt: 0, pausedAt: 0, focusSecs: 0, label: "", done: { m: Math.round(total / 60), label, at: nowMs() } };

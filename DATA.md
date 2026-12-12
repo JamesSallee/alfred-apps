@@ -75,6 +75,7 @@ The Ledger reads `training` `goals/*` (never writes it): a reached goal's `rewar
 | --- | --- | --- |
 | `log/<epoch ms>` | `{ t, m, k, label, piece? }` | A finished session: start time, minutes, kind, label. A Writing session carries `piece` (the Desk piece) and ticks the Ledger's Write habit once (`ticked/<t>` mark stops a re-tick). |
 | `settings` | timer, sound and alert settings (`plan`, `labels`, `levels`, `alert*`, ...) | Device-facing preferences. |
+| `running` | `{ start, minutes }` | Only while a session is on (written at Begin by the Focus Room or the console, removed when it ends; treated as over 15 minutes after `start + minutes`). The Breather's server check never taps during it. |
 
 **Alfred:** read to see real focus and writing time. Point James to the room when a long block starts.
 

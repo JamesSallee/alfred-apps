@@ -274,7 +274,7 @@ import { esc, qs as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { openIlkwim, nextPost, linkWritingToLedger, radioScripts } from "./js/rooms.js";
-import { createAudio, IDEAS } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow } from "./js/focus-core.js";
 import { pad } from "./js/dates.js";
 import { mountAutomaton } from "./js/fx-automaton.js";
 import { countTo } from "./js/fx-motion.js";
@@ -408,6 +408,7 @@ function enter(i,startMs){
 }
 function begin(){
   ac(); run.phases=buildPhases(); run.running=true; run.paused=false; run.focusSecs=0;
+  focusStore.set("running", runningRow(run.phases, Date.now())); // the Breather waits while a session is on
   $("#startBtn").textContent="Pause"; $("#skipBtn").hidden=false; $("#stopBtn").hidden=false;
   enter(0,Date.now()); wake(true); renderPlan();
 }
@@ -431,7 +432,7 @@ function stop(){
   reset(); clearSlot();
   if(total>=60) say(`Stopped. ${fmtM(total/60)} logged under ${S.label||"no label"}.`);
 }
-function reset(){ run.running=false; run.paused=false; run.i=-1; setDuck(false); wake(false);
+function reset(){ run.running=false; run.paused=false; run.i=-1; setDuck(false); wake(false); if(focusStore.get("running")) focusStore.remove("running");
   $("#startBtn").textContent="Begin"; $("#skipBtn").hidden=true; $("#stopBtn").hidden=true; document.title="Alfred's Focus Room"; renderPlan(); }
 function complete(){
   const total=run.focusSecs; reset();

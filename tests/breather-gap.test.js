@@ -84,3 +84,11 @@ test("nyClock gives New York's date, weekday and minutes", () => {
   assert.deepEqual(nyClock(new Date("2026-12-10T16:42:00Z")), { day: "2026-12-10", weekday: 4, nowMin: m("11:42") });
   assert.deepEqual(nyClock(new Date("2026-07-10T15:42:00Z")), { day: "2026-07-10", weekday: 5, nowMin: m("11:42") });
 });
+
+import { runningRow } from "../js/focus-core.js";
+
+test("runningRow says when a Focus session started and how long the whole plan runs", () => {
+  const phases = [{ k: "settle", s: 120 }, { k: "focus", s: 1500 }, { k: "break", s: 300 }, { k: "focus", s: 1500 }];
+  assert.deepEqual(runningRow(phases, Date.parse("2026-12-10T16:00:00Z")), { start: "2026-12-10T16:00:00.000Z", minutes: 57 });
+  assert.deepEqual(runningRow([], 0), { start: "1970-01-01T00:00:00.000Z", minutes: 0 });
+});
