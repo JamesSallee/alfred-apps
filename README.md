@@ -338,6 +338,9 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
 - **Checks.** Songs in the running order play whole, so ND and SA are fine there. Theme, stings and beds are changes: ND tracks
   can't be used that way, SA tracks make the episode share-alike (two different SA licences can't be mixed), and NC tracks are
   flagged while the show might earn money (`settings.paid`, on by default).
+- **On air already** (`js/booth-played.js`): every out episode with its date, published link (`url`) and songs. A song
+  played in the last year, or an artist from the last three episodes (or one already planned), is flagged in the running
+  order, the song sheet and the crate.
 - **Output.** Show notes (plain for Substack, or HTML), a cue sheet with start times and a back-announcement after each song,
   and a credits roll for the sign-off.
 - **Soundboard** (`js/booth-board.js`, at the top; it folds away per device). Twelve house pads made in the page with Web
