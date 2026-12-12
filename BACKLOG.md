@@ -25,7 +25,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 ## Open
 
 ### WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status
-- Status: approved (12 Dec 2026, by James)
+- Status: building (PR #159: Booth side; Desk side next)
 - Why: WUFR (James's podcast, a radio station that doesn't exist) is really made in a shared Google Drive folder, "the Newsroom",
   where James, his ChatGPT producer and a separate WUFR Claude project write scripts, keep clips and plan episodes. Full
   scripts don't belong in the Study, which has no real text editing. What the Study is good at: catching ideas (the Writing

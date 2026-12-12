@@ -252,9 +252,9 @@ details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;co
       <article class="card" id="current" aria-labelledby="curh"></article>
 
       <article class="card" aria-labelledby="eph">
-        <div class="head"><h2 id="eph">Episodes</h2><button class="btn sm" type="button" id="newEp">New episode</button></div>
+        <div class="head"><h2 id="eph">Episodes</h2></div>
         <ul class="mini" id="episodes"></ul>
-        <p class="muted">Ideas live in the <a href="desk.html">Writing Desk</a>. Link one to an episode when you plan it.</p>
+        <p class="muted"><span id="syncLine"></span> Episodes, stages and dates come from the Newsroom's Production Board each night. Ideas go the other way, from the <a href="desk.html">Writing Desk</a>.</p>
       </article>
 
       <article class="card" aria-labelledby="airh">
@@ -320,16 +320,9 @@ details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;co
 
 <dialog id="epDlg" aria-labelledby="epdh">
   <form class="sheet" method="dialog" id="epForm">
-    <h2 id="epdh">Episode</h2>
+    <h2 id="epdh">Show notes and music</h2>
+    <p class="muted" id="epFrom"></p>
     <div class="grid2">
-      <div class="f"><label class="label" for="epNum">Number</label><input id="epNum" type="number" min="0" step="1"></div>
-      <div class="f"><label class="label" for="epStage">Stage</label><select id="epStage"></select></div>
-    </div>
-    <div class="f"><label class="label" for="epTitle">Title</label><input id="epTitle" required placeholder="A title with a hook"></div>
-    <div class="f"><label class="label" for="epPiece">Idea from the Writing Desk</label><select id="epPiece"></select></div>
-    <div class="grid2">
-      <div class="f"><label class="label" for="epRec">Record on</label><input id="epRec" type="date"></div>
-      <div class="f"><label class="label" for="epPub">Publish on</label><input id="epPub" type="date"></div>
       <div class="f"><label class="label" for="epLen">Running time (min)</label><input id="epLen" type="number" min="1" step="1" placeholder="30"></div>
       <div class="f"><label class="label" for="epGuest">Guest(s)</label><input id="epGuest" placeholder="Solo"></div>
     </div>
@@ -345,7 +338,7 @@ details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;co
     </div>
     <div class="f"><label class="label" for="epNotes">Notes</label><textarea id="epNotes" placeholder="Outline, cold open, things to cut"></textarea></div>
     <div class="foot">
-      <button class="btn danger" type="button" id="epDelete">Delete</button>
+      <span></span>
       <div class="row"><button class="btn quiet" type="button" id="epCancel">Cancel</button><button class="btn solid" type="submit">Save</button></div>
     </div>
   </form>
@@ -388,7 +381,7 @@ details.cv-how summary{font-size:15px;font-family:var(--body);font-weight:600;co
     <label class="check"><input type="checkbox" id="shPaid"> The show may earn money (ads, sponsors, a paid tier)</label>
     <p class="muted">While this is ticked, NC music is flagged. When unsure, leave it ticked.</p>
     <div class="f"><label class="label" for="shSign">Sign-off for the spoken credits</label><input id="shSign" placeholder="Links are in the show notes."></div>
-    <span class="label">Checklists, one item per line</span>
+    <span class="label">Checklist, one item per line</span>
     <div id="shLists" class="col"></div>
     <div class="foot">
       <button class="btn quiet" type="button" id="shReset">Restore the default checklists</button>
@@ -422,24 +415,28 @@ import { openStore } from "./js/sync.js";
 import { ymd, writingTime, fmtMins, mirrorSoon } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { mountBoard, boardOpen, setBoardOpen } from "./js/booth-board.js";
-import { openRunSheet } from "./js/booth-runsheet.js";
+import { openRunSheet, jotsText } from "./js/booth-runsheet.js";
 import { backCatalogue, playedBefore } from "./js/booth-played.js";
 import { fillCover } from "./js/booth-cover.js";
+import { mergeEpisodes, prepOf, isOut, songAsTrack, lastSync, syncLine, pitchedTo } from "./js/wufr.js";
 mountShell("podcast");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // ---------- Data ----------
 // Store "podcast":
-//   episodes/<id> { number, title, piece (Writing Desk piece id), stage: plan|record|edit|publish|out,
-//                   record, publish (dates), length (min), guest, release, summary, links, notes,
+//   episodes/<WUFR id> written ONLY by the WUFR sync (supabase/functions/wufr-sync, js/wufr.js): { number, title,
+//                   stage: plan|record|edit|publish|out, record, publish, publishFirm, aired, songs, doc, by, syncedAt }.
+//                   The Booth never writes these: stage and dates are set in the Newsroom's Production Board.
+//   prep/<WUFR id>  the Booth's own half of an episode (BOOTH_FIELDS in js/wufr.js): length (min), guest, release,
+//                   summary, links, url (where it's published), notes,
 //                   slots: [{ id, kind: song|bit, track, piece (Desk piece id, bits), title, mins, notes }]
-//                          the running order: songs play whole; bits are the spoken links between them,
+//                          the running order for recording day: songs play whole; bits are the spoken links,
 //                   uses: [{ track, use: theme|bed|segment|sting|full, changes }] (music under or around the talking),
-//                   checks: { <stage>: { <item text>: true } }, created, outAt, url (where it's published),
-//                   takes: { <slot id>: { done, secs, at } } (the run sheet: which cues have a take) }
+//                   checks: { record: { <item text>: true } } (the run sheet's "Ready to record?"),
+//                   takes: { <slot id>: { done, secs, at } }, jots: [{ at, cue, text }] (the run sheet), cover
 //   tracks/<id>   { title, artist, artistUrl, source, licence: CC0|PD|BY|BY-SA|BY-NC|BY-ND|BY-NC-SA|BY-NC-ND|Other,
 //                   version, other (credit wording for non-CC), secs (length), downloaded, proof, notes, created }
-//   settings      { show, host, paid, signoff, checklists: { plan: [..], record: [..], edit: [..], publish: [..] } }
+//   settings      { show, host, paid, signoff, coverFrame, checklists: { record: [..] } } (older lists for other stages are ignored)
 // Ideas and the links' scripts live in the Writing Desk ("desk" / pieces/<id>). The Booth reads them, and adds a
 // comedy piece there when a new link is written from the running order; the Desk shows which episode uses a piece.
 // Personal content lives in the database, never in this public file.
@@ -452,17 +449,9 @@ const STAGE_NAME = Object.fromEntries(STAGES);
 const USES = [["theme", "Theme (intro)"], ["bed", "Bed under talking"], ["segment", "Between segments"], ["sting", "Sting or outro"], ["full", "Played whole, untouched"]];
 const USE_NAME = Object.fromEntries(USES);
 const DEFAULT_LISTS = {
-  plan: ["Pick the month's idea from the Writing Desk", "Choose four songs and log each one", "Check every song can be played whole",
-    "Running order: cold open, song, link, song, link, song, link, song, sign-off", "Write the links in the Writing Desk",
-    "Running order adds up to about 30 minutes", "Book the recording slot"],
   record: ["Phone on silent, notifications off", "Door shut, something soft on the walls", "Water within reach",
     "Mic check: 30 seconds, peaks near -12 dB", "Record each link as its own take, WAV, 48 kHz",
     "Record the back-announcements", "Back up the raw files straight after"],
-  edit: ["Assemble the links and songs in running order", "Songs untouched: no fades, no talking over intros or endings",
-    "Clean up the links: long pauses, ums, mouth noise", "Theme and stings in", "Loudness to -16 LUFS, peaks under -1 dB",
-    "Export MP3, 128 kbps", "One full listen at 1x"],
-  publish: ["Title and episode number", "Post it in the show's section of ILKWIM", "Show notes and music credits pasted",
-    "Cover art", "Schedule it", "A Substack Note with one funny line"],
 };
 const LICENCES = {
   "BY": "Attribution", "BY-SA": "Attribution-ShareAlike", "BY-NC": "Attribution-NonCommercial", "BY-ND": "Attribution-NoDerivatives",
@@ -477,7 +466,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const settings = () => store.get("settings") || {};
 const lists = () => ({ ...DEFAULT_LISTS, ...(settings().checklists || {}) });
 const paid = () => settings().paid !== false;
-const episodes = () => store.list("episodes/").map((x) => ({ id: x.key.slice(9), ...x.value }))
+const episodes = () => mergeEpisodes(store.list("episodes/"), store.list("prep/"))
   .sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9) || (a.created || "").localeCompare(b.created || ""));
 const allTracks = () => store.list("tracks/").map((x) => ({ id: x.key.slice(7), ...x.value }));
 const crate = () => allTracks().filter((t) => t.found).sort((a, b) => (b.created || "").localeCompare(a.created || ""));
@@ -487,7 +476,8 @@ const pieces = () => desk.list("pieces/").map((x) => ({ id: x.key.slice(7), ...x
   .sort((a, b) => a.title.localeCompare(b.title));
 const findEp = (id) => episodes().find((e) => e.id === id);
 const findTr = (id) => allTracks().find((t) => t.id === id);
-const saveEp = (e) => { const { id, ...v } = e; store.set("episodes/" + id, v); };
+// Only the Booth's half is ever saved (prep/<id>); the synced half stays the sync's.
+const saveEp = (e) => store.set("prep/" + e.id, prepOf(e));
 const saveTr = (t) => { const { id, ...v } = t; store.set("tracks/" + id, v); };
 const mmss = (secs) => { const t = Math.round(secs || 0); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 const parseLen = (v) => { const m = String(v || "").trim().match(/^(\d{1,2}):([0-5]\d)$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -530,20 +520,24 @@ function useIssues(t, u) {
 /** Everything to say about an episode's music, plus the licence the episode itself must carry. */
 function epMusic(e) {
   const all = tracks();
-  const songs = (e.slots || []).filter((x) => x.kind === "song").map((x) => ({ track: x.track, use: "full", changes: "" }));
-  const listed = [...songs, ...(e.uses || [])];
-  const uses = listed.map((u) => ({ ...u, t: all.find((t) => t.id === u.track) })).filter((u) => u.t);
+  // The songs played: the synced list from the Production Board when there is one (checked against the licence log),
+  // else the running order's songs.
   const notes = [];
+  const synced = (e.songs || []).map((g) => { const r = songAsTrack(g, all); notes.push(...r.notes); return { track: r.t.id, use: "full", changes: "", t: r.t }; });
+  const songs = synced.length ? [] : (e.slots || []).filter((x) => x.kind === "song").map((x) => ({ track: x.track, use: "full", changes: "" }));
+  const listed = [...songs, ...(e.uses || [])];
+  const uses = [...synced, ...listed.map((u) => ({ ...u, t: all.find((t) => t.id === u.track) })).filter((u) => u.t)];
   const seen = new Set();
   uses.forEach((u) => {
-    if (!seen.has(u.t.id)) { seen.add(u.t.id); trackIssues(u.t).forEach((n) => notes.push({ ...n, text: `"${u.t.title}": ${n.text}` })); }
+    const k = u.t.id || u.t.title;
+    if (!seen.has(k) && !u.t.synced) { seen.add(k); trackIssues(u.t).forEach((n) => notes.push({ ...n, text: `"${u.t.title}": ${n.text}` })); }
     notes.push(...useIssues(u.t, u));
   });
   const sa = [...new Set(uses.filter((u) => has(u.t.licence, "SA") && (u.use !== "full" || (u.changes || "").trim())).map((u) => `${u.t.licence} ${u.t.version || "4.0"}`))];
   if (sa.length > 1) notes.push({ level: "bad", text: `These share-alike licences can't be combined in one episode: ${sa.map((s) => "CC " + s).join(", ")}. Drop one.` });
-  const missing = listed.length - uses.length;
+  const missing = listed.length - (uses.length - synced.length);
   if (missing > 0) notes.push({ level: "warn", text: `${missing} track${missing > 1 ? "s were" : " was"} removed from the licence log but still listed here.` });
-  if (e.stage !== "out") (e.slots || []).filter((x) => x.kind === "song").map((x) => all.find((t) => t.id === x.track)).filter(Boolean).forEach((t) =>
+  if (!isOut(e)) uses.filter((u) => u.use === "full").map((u) => u.t).forEach((t) =>
     playedBefore({ track: t.id, title: t.title, artist: t.artist }, e.id, episodes(), allTracks(), today()).forEach((n) => notes.push({ ...n, text: `"${t.title}": ${n.text}` })));
   return { uses, notes: dedupe(notes), epLicence: sa.length === 1 ? sa[0] : null };
 }
@@ -554,9 +548,10 @@ function credited(e) {
   const { uses } = epMusic(e);
   const byTrack = new Map();
   uses.forEach((u) => {
-    const c = byTrack.get(u.t.id) || { t: u.t, changes: new Set() };
+    const k = u.t.id || u.t.title;
+    const c = byTrack.get(k) || { t: u.t, changes: new Set() };
     if ((u.changes || "").trim()) c.changes.add(u.changes.trim().replace(/\.$/, ""));
-    byTrack.set(u.t.id, c);
+    byTrack.set(k, c);
   });
   return [...byTrack.values()];
 }
@@ -644,6 +639,7 @@ function runSheet(id) {
   const e = findEp(id); if (!e) return;
   openRunSheet({ label: epLabel(e), cues: runCues(e), ep: e,
     saveTakes: (takes) => saveEp({ ...(findEp(id) || e), takes }),
+    saveJots: (jots) => saveEp({ ...(findEp(id) || e), jots }),
     tickReady: (text, on) => {
       const x = findEp(id) || e;
       const rec = { ...(x.checks?.record || {}) }; if (on) rec[text] = true; else delete rec[text];
@@ -651,13 +647,15 @@ function runSheet(id) {
     } });
 }
 
+const jotText = (e) => jotsText(e.jots || [], epLabel(e));
+
 // ---------- Render ----------
 let selected = null;   // the episode open on the desk; null = the next one due
 let outTab = "plain";
 const current = () => {
   const all = episodes();
   if (selected) { const e = all.find((x) => x.id === selected); if (e) return e; selected = null; }
-  const open = all.filter((e) => e.stage !== "out");
+  const open = all.filter((e) => !isOut(e));
   return open.sort((a, b) => (a.publish || "9999").localeCompare(b.publish || "9999") || (a.number ?? 1e9) - (b.number ?? 1e9))[0] || null;
 };
 
@@ -694,49 +692,41 @@ function render() {
   const t = today();
   const s = settings();
 
-  // Greeting
-  const open = all.filter((x) => x.stage !== "out");
+  // Greeting: the Production Board's dates, said plainly. Nothing here moves a date; that's done in the Newsroom.
+  const open = all.filter((x) => !isOut(x));
   const nextPub = open.filter((x) => x.publish).sort((a, b) => a.publish.localeCompare(b.publish))[0];
-  const banked = open.filter((x) => x.stage === "publish").length;
-  $("greet").textContent = !all.length ? "Quiet in here. Shall we plan the first one?"
-    : nextPub && nextPub.publish < t ? `${epLabel(nextPub)} was due out ${short(nextPub.publish)}. Publish the banked one, or move the date.`
-    : nextPub ? `Next out ${days(t, nextPub.publish) === 0 ? "today" : short(nextPub.publish)}.${banked > 1 ? ` ${banked - 1} banked behind it.` : ""}`
-    : open.length ? "Nothing dated yet. Give the next one a publish date." : "Every episode is out. Time for the next idea.";
+  $("greet").textContent = !all.length ? "No episodes yet. They arrive from the Newsroom's Production Board each night."
+    : nextPub && nextPub.publish < t ? `${epLabel(nextPub)} was down for ${short(nextPub.publish)}. The Board will say when it's moved.`
+    : nextPub ? `Next out ${days(t, nextPub.publish) === 0 ? "today" : short(nextPub.publish)}${nextPub.publishFirm ? "" : ", pencilled in"}.`
+    : open.length ? "Nothing dated on the Board yet." : "Every episode is out. Time for the next idea.";
+  $("syncLine").textContent = syncLine(lastSync(all));
 
   // The episode on the desk
   if (!e) {
-    $("current").innerHTML = `<h2 id="curh">On the desk</h2><p class="empty">No episode in progress. Start one from an idea in the Writing Desk.</p>
-      <div class="row"><button class="btn solid" type="button" data-new>Plan an episode</button></div>`;
+    $("current").innerHTML = `<h2 id="curh">On the desk</h2><p class="empty">No episode in progress. Pitch an idea from the <a href="desk.html">Writing Desk</a>; it arrives here once the Board has it.</p>`;
   } else {
-    const si = STAGES.findIndex(([k]) => k === (e.stage || "plan"));
-    const stage = STAGES[si]?.[0] || "plan";
-    const items = stage === "out" ? [] : (lists()[stage] || []);
-    const ticks = e.checks?.[stage] || {};
-    const done = items.filter((i) => ticks[i]).length;
-    const piece = e.piece && desk.get("pieces/" + e.piece);
+    const si = Math.max(0, STAGES.findIndex(([k]) => k === (isOut(e) ? "out" : e.stage || "plan")));
     const { uses, notes } = epMusic(e);
-    const extra = uses.slice((e.slots || []).filter((x) => x.kind === "song" && findTr(x.track)).length);
+    const songsShown = (e.songs || []).length ? uses.filter((u) => u.use === "full" && !(e.uses || []).includes(u)) : [];
+    const extra = uses.filter((u) => (e.uses || []).some((x) => x.track === u.t.id && x.use === u.use));
+    const ideas = pitchedTo(pieces(), e.id);
     const meta = [];
     if (e.record) meta.push(`<span class="tag">recording ${short(e.record)}</span>`);
-    if (e.publish) meta.push(`<span class="tag ${e.publish < t && stage !== "out" ? "bad" : ""}">out ${short(e.publish)}</span>`);
+    if (e.aired) meta.push(`<span class="tag ok">aired ${short(e.aired)}</span>`);
+    else if (e.publish) meta.push(`<span class="tag">out ${short(e.publish)}</span><span>${e.publishFirm ? "committed" : "tentative"}</span>`);
     if (e.guest) meta.push(`<span>with ${esc(e.guest)}</span>`);
     if (e.guest && !e.release) meta.push(`<span class="tag warn">no release yet</span>`);
-    if (piece) meta.push(`<a href="desk.html">idea: ${esc(piece.title)}</a>`);
-    const nag = stage === "record" && e.record && e.record < t ? "The recording date has passed. Recorded, or shall we find another slot?"
-      : stage !== "out" && e.publish && e.publish < t ? "This was due out already. Ship what's there, or move the date and say no more about it."
-      : null;
     $("current").innerHTML = `
       <div class="head"><div><span class="eyebrow">${selected ? "On the desk" : "Next up"}</span><h2 id="curh">${esc(epLabel(e))}</h2></div>
-        <div class="row">${(e.slots || []).length ? `<button class="btn sm brass" type="button" data-runsheet="${e.id}">Run sheet</button>` : ""}<button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button>${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
+        <div class="row">${(e.slots || []).length ? `<button class="btn sm brass" type="button" data-runsheet="${e.id}">Run sheet</button>` : ""}${e.doc ? `<a class="btn sm" href="${esc(e.doc)}" target="_blank" rel="noopener">Open in the Drive</a>` : ""}${selected ? `<button class="btn sm quiet" type="button" data-unselect>Back to next up</button>` : ""}</div></div>
       <div class="meta">${meta.join("")}</div>
-      <ol class="steps" aria-label="Stage">${STAGES.map(([k, n], i) => `<li class="${i < si ? "done" : i === si ? "now" : ""}"${i === si ? ' aria-current="step"' : ""}>${n}</li>`).join("")}</ol>
-      ${nag ? `<div class="alfred"><span class="who">Alfred</span>${nag}</div>` : ""}
-      ${items.length ? `<div class="head"><h3>${STAGE_NAME[stage]}</h3><span class="eyebrow">${done} of ${items.length}</span></div>
-        <ul class="checks">${items.map((i) => `<li><label><input class="tick" type="checkbox" data-check="${esc(i)}" ${ticks[i] ? "checked" : ""}><span>${esc(i)}</span></label></li>`).join("")}</ul>` : ""}
-      <div class="row">
-        ${si > 0 ? `<button class="btn sm quiet" type="button" data-stage="-1">← ${STAGE_NAME[STAGES[si - 1][0]]}</button>` : ""}
-        ${si < STAGES.length - 1 ? `<button class="btn sm ${done === items.length ? "solid" : ""}" type="button" data-stage="1">On to ${STAGE_NAME[STAGES[si + 1][0]]} →</button>` : ""}
-      </div>
+      <ol class="steps" aria-label="Stage, from the Production Board">${STAGES.map(([k, n], i) => `<li class="${i < si ? "done" : i === si ? "now" : ""}"${i === si ? ' aria-current="step"' : ""}>${n}</li>`).join("")}</ol>
+      <p class="muted">Stage and dates come from the Production Board.</p>
+      ${ideas.length ? `<div class="head"><h3>From the Writing Desk</h3></div>
+        <ul class="mini">${ideas.map((x) => `<li><span><a class="title" href="desk.html">${esc(x.title)}</a><span class="sub"><span>sent ${esc(new Date(x.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</span></span></span></li>`).join("")}</ul>` : ""}
+      ${songsShown.length ? `<div class="head"><h3>Songs played</h3></div>
+        <ul class="mini">${songsShown.map((u) => `<li><span><span class="title">"${esc(u.t.title)}" · ${esc(u.t.artist || "Unknown")}</span>
+          <span class="sub"><span class="tag ${u.t.id ? "" : "warn"}">${esc(u.t.licence ? licName(u.t) : "Licence unknown")}</span>${u.t.id ? "" : "<span>not in the licence log</span>"}</span></span></li>`).join("")}</ul>` : ""}
       <div class="head"><h3>Running order</h3><div class="row"><button class="btn sm" type="button" data-addslot="song">Add a song</button><button class="btn sm" type="button" data-addslot="bit">Add a link</button></div></div>
       ${runningOrder(e)}
       ${extra.length ? `<div class="head"><h3>Theme, stings and beds</h3><button class="btn sm quiet" type="button" data-edit="${e.id}">Change</button></div>
@@ -746,27 +736,30 @@ function render() {
         : uses.length ? `<p class="muted"><span class="tag ok">All clear</span> Every track's licence fits how it's used.</p>` : ""}
       <div class="head"><h3>Cover</h3></div>
       <div id="coverBox" class="col" style="gap:8px"></div>
-      <div class="head"><h3>Credits and show notes</h3><button class="btn sm" type="button" data-copy>Copy</button></div>
+      <div class="head"><h3>Credits and show notes</h3><div class="row"><button class="btn sm quiet" type="button" data-edit="${e.id}">Edit</button><button class="btn sm" type="button" data-copy>Copy</button></div></div>
       <div class="tabs" role="group" aria-label="Format">${[["plain", "Show notes"], ["html", "Show notes (HTML)"], ["cue", "Cue sheet"], ["spoken", "Credits roll"]]
         .map(([k, n]) => `<button class="chip" type="button" data-tab="${k}" aria-pressed="${outTab === k}">${n}</button>`).join("")}</div>
       <pre class="out" id="outText">${esc(outTab === "spoken" ? spoken(e) : outTab === "cue" ? cueSheet(e) : showNotes(e, outTab === "html"))}</pre>
       ${outTab === "plain" ? `<p class="muted">Paste this into the Substack post. The addresses become links on their own.</p>`
         : outTab === "cue" ? `<p class="muted">The running order with start times and a back-announcement after each song. Print it, or keep it beside the mic.</p>`
         : outTab === "spoken" ? `<p class="muted">Every credit in one go, for the sign-off. Handy if you skip a back-announcement.</p>` : ""}
-      ${e.notes ? `<details><summary style="font-size:16px">Notes</summary><p class="muted" style="white-space:pre-wrap;margin-top:6px">${esc(e.notes)}</p></details>` : ""}`;
+      ${e.notes ? `<details><summary style="font-size:16px">Notes</summary><p class="muted" style="white-space:pre-wrap;margin-top:6px">${esc(e.notes)}</p></details>` : ""}
+      ${(e.jots || []).length ? `<details><summary style="font-size:16px">Notes from recording day (${e.jots.length})</summary><pre class="out" style="margin-top:6px">${esc(jotText(e))}</pre>
+        <div class="row"><button class="btn sm" type="button" data-copyjots="${e.id}">Copy notes</button></div></details>` : ""}`;
     fillCover($("coverBox"), { ep: e, show: s.show || "", toast,
-      songs: (e.slots || []).filter((x) => x.kind === "song").map((x) => findTr(x.track)?.title).filter(Boolean),
+      songs: uses.filter((u) => u.use === "full").map((u) => u.t.title).filter(Boolean),
       save: (cover) => saveEp({ ...(findEp(e.id) || e), cover }),
       frame: s.coverFrame || "tape", setFrame: (coverFrame) => store.set("settings", { ...settings(), coverFrame }) });
   }
 
   // Episode list
   $("episodes").innerHTML = all.length ? all.map((x) => {
-    const tagCls = x.stage === "out" ? "ok" : x.publish && x.publish < t ? "bad" : "";
+    const out = isOut(x);
     const bad = epMusic(x).notes.some((n) => n.level === "bad");
+    const when = out ? (x.aired || x.publish) : x.publish;
     return `<li class="${e && x.id === e.id ? "sel" : ""}"><button class="body" type="button" data-open="${x.id}"><span class="title">${esc(epLabel(x))}</span>
-      <span class="sub"><span class="tag ${tagCls}">${STAGE_NAME[x.stage || "plan"]}</span>${x.publish ? `<span>${x.stage === "out" ? "out" : "due"} ${short(x.publish)}</span>` : ""}${bad ? `<span class="tag bad">music problem</span>` : ""}</span></button>
-      <button class="btn sm quiet" type="button" data-edit="${x.id}" aria-label="Edit ${esc(epLabel(x))}">Edit</button></li>`;
+      <span class="sub"><span class="tag ${out ? "ok" : ""}">${STAGE_NAME[out ? "out" : x.stage || "plan"]}</span>${when ? `<span>${out ? "out" : "due"} ${short(when)}${!out && !x.publishFirm ? " (tentative)" : ""}</span>` : ""}${bad ? `<span class="tag bad">music problem</span>` : ""}</span></button>
+      ${x.doc ? `<a class="btn sm quiet" href="${esc(x.doc)}" target="_blank" rel="noopener" aria-label="Open ${esc(epLabel(x))} in the Drive">Drive</a>` : "<span></span>"}</li>`;
   }).join("") : `<li><span class="muted">None yet.</span></li>`;
 
   // The back catalogue
@@ -779,8 +772,9 @@ function render() {
 
   // Licence log
   const usedIn = {};
-  all.forEach((x) => [...(x.uses || []), ...(x.slots || [])].forEach((u) => { if (u.track) (usedIn[u.track] ||= new Set()).add(x.number ?? "?"); }));
   const trs = tracks();
+  all.forEach((x) => [...(x.uses || []), ...(x.slots || []), ...(x.songs || []).map((g) => ({ track: songAsTrack(g, trs).t.id }))]
+    .forEach((u) => { if (u.track) (usedIn[u.track] ||= new Set()).add(x.number ?? "?"); }));
   $("tracks").innerHTML = trs.length ? trs.map((x) => {
     const iss = trackIssues(x);
     const worst = iss.some((i) => i.level === "bad") ? "bad" : iss.length ? "warn" : "ok";
@@ -801,7 +795,7 @@ function render() {
   const bits = [s.show ? `<b>${esc(s.show)}</b>` : `<span>No name yet</span>`];
   if (s.host) bits.push(`<span>hosted by ${esc(s.host)}</span>`);
   bits.push(`<span class="tag ${paid() ? "warn" : ""}">${paid() ? "may earn money: NC music flagged" : "non-commercial"}</span>`);
-  bits.push(`<span>${all.filter((x) => x.stage === "out").length} out, ${open.length} in progress</span>`);
+  bits.push(`<span>${all.filter(isOut).length} out, ${open.length} in progress</span>`);
   $("showInfo").innerHTML = bits.join("");
 }
 
@@ -817,7 +811,6 @@ function toast(msg, undo) {
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if ("new" in d) { openEpisode(null); return; }
   if (d.runsheet) { runSheet(d.runsheet); return; }
   if (d.edit) { openEpisode(d.edit); return; }
   if (d.open) { selected = d.open; render(); $("current").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
@@ -835,30 +828,16 @@ document.addEventListener("click", async (ev) => {
     [slots[i], slots[j]] = [slots[j], slots[i]];
     selected = e.id; saveEp({ ...e, slots }); return;
   }
+  if (d.copyjots) {
+    const x = findEp(d.copyjots); if (!x) return;
+    try { await navigator.clipboard.writeText(jotText(x)); toast("Copied. Paste them into the episode's doc."); } catch { toast("Couldn't copy. Select the notes and copy them."); }
+    return;
+  }
   if ("copy" in d) {
     try { await navigator.clipboard.writeText($("outText").textContent); toast("Copied."); }
     catch { const r = document.createRange(); r.selectNodeContents($("outText")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Copy it from here."); }
     return;
   }
-  if (d.stage) {
-    const e = current(); if (!e) return;
-    const si = STAGES.findIndex(([k]) => k === (e.stage || "plan"));
-    const next = STAGES[Math.min(STAGES.length - 1, Math.max(0, si + Number(d.stage)))][0];
-    const before = { ...e };
-    saveEp({ ...e, stage: next, outAt: next === "out" ? (e.outAt || new Date().toISOString()) : null });
-    if (next === "out") { selected = null; toast(`${epLabel(e)} is out. Well done.`, () => saveEp(before)); }
-    else selected = e.id;
-    render();
-    return;
-  }
-});
-document.addEventListener("change", (ev) => {
-  const c = ev.target.dataset?.check; if (c === undefined) return;
-  const e = current(); if (!e) return;
-  const stage = e.stage || "plan";
-  const checks = { ...(e.checks || {}), [stage]: { ...(e.checks?.[stage] || {}) } };
-  if (ev.target.checked) checks[stage][c] = true; else delete checks[stage][c];
-  saveEp({ ...e, checks });
 });
 $("crateForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
@@ -870,13 +849,11 @@ $("crateForm").addEventListener("submit", (ev) => {
   $("crateUrl").value = ""; $("crateWhat").value = "";
   toast("In the crate.");
 });
-$("newEp").onclick = () => openEpisode(null);
 $("newTrack").onclick = () => openTrack(null);
 $("editShow").onclick = openShow;
 
 // ---------- Episode sheet ----------
 let editing = null;
-$("epStage").innerHTML = STAGES.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
 function useRow(u = {}) {
   const opts = tracks().map((t) => `<option value="${t.id}" ${t.id === u.track ? "selected" : ""}>${esc(t.title)} · ${esc(t.artist || "Unknown")} (${esc(licName(t))})</option>`).join("");
   const el = document.createElement("div");
@@ -889,16 +866,10 @@ function useRow(u = {}) {
   $("epUses").appendChild(el);
 }
 function openEpisode(id) {
-  const e = id ? findEp(id) : null;
-  const all = episodes();
-  editing = e || { id: newId(), number: all.length ? Math.max(...all.map((x) => Number(x.number) || 0)) + 1 : 1, stage: "plan", created: new Date().toISOString() };
-  $("epdh").textContent = e ? "Edit episode" : "New episode";
-  $("epNum").value = editing.number ?? "";
-  $("epStage").value = editing.stage || "plan";
-  $("epTitle").value = editing.title || "";
-  $("epPiece").innerHTML = `<option value="">None</option>` + pieces().map((p) => `<option value="${p.id}" ${p.id === editing.piece ? "selected" : ""}>${esc(p.title)}</option>`).join("");
-  $("epRec").value = editing.record || "";
-  $("epPub").value = editing.publish || "";
+  const e = id && findEp(id);
+  if (!e) return; // episodes are made in the Newsroom; the Booth only adds its half
+  editing = { ...e };
+  $("epFrom").textContent = `${epLabel(e)}. Stage, dates and songs played come from the Production Board; this is the Booth's half.`;
   $("epLen").value = editing.length || "";
   $("epGuest").value = editing.guest || "";
   $("epRelease").checked = !!editing.release;
@@ -910,16 +881,11 @@ function openEpisode(id) {
   (editing.uses || []).forEach(useRow);
   const none = !tracks().length;
   $("epAddUse").hidden = none; $("epNoTracks").hidden = !none;
-  $("epDelete").hidden = !e;
   syncRelease();
   $("epDlg").showModal();
 }
 function syncRelease() { $("epReleaseRow").hidden = !$("epGuest").value.trim(); }
 $("epGuest").addEventListener("input", syncRelease);
-$("epPiece").addEventListener("change", () => {
-  const p = $("epPiece").value && desk.get("pieces/" + $("epPiece").value);
-  if (p && !$("epTitle").value.trim()) $("epTitle").value = p.title;
-});
 $("epAddUse").onclick = () => useRow();
 $("epForm").addEventListener("submit", () => {
   if (!editing) return;
@@ -927,30 +893,16 @@ $("epForm").addEventListener("submit", () => {
     track: el.querySelector('[data-u="track"]').value, use: el.querySelector('[data-u="use"]').value,
     changes: el.querySelector('[data-u="changes"]').value.trim(),
   })).filter((u) => u.track);
-  const num = $("epNum").value;
-  const stage = $("epStage").value;
   saveEp({ ...editing,
-    number: num === "" ? null : Number(num), stage, title: $("epTitle").value.trim() || editing.title,
-    piece: $("epPiece").value || null, record: $("epRec").value || null, publish: $("epPub").value || null,
     length: $("epLen").value ? Number($("epLen").value) : null, guest: $("epGuest").value.trim(),
     release: !!$("epGuest").value.trim() && $("epRelease").checked, summary: $("epSummary").value.trim(),
     links: $("epLinks").value.trim(), url: $("epUrl").value.trim(), notes: $("epNotes").value.trim(), uses,
-    outAt: stage === "out" ? (editing.outAt || new Date().toISOString()) : null,
   });
-  if (stage !== "out") selected = editing.id;
+  selected = editing.id;
   editing = null;
   render();
 });
 $("epCancel").onclick = () => { editing = null; $("epDlg").close(); };
-$("epDelete").onclick = () => {
-  if (!editing) return;
-  const before = { ...editing };
-  store.remove("episodes/" + editing.id);
-  if (selected === editing.id) selected = null;
-  editing = null; $("epDlg").close();
-  toast("Episode deleted.", () => saveEp(before));
-};
-
 // ---------- Track sheet ----------
 let trEditing = null;
 $("trLic").innerHTML = `<option value="">Not sure yet</option>` + Object.entries(LICENCES).map(([k, n]) => `<option value="${k}">${isCC(k) ? "CC " + k + ": " : ""}${n}</option>`).join("");
@@ -1080,17 +1032,15 @@ function openShow() {
   $("shHost").value = s.host || "";
   $("shPaid").checked = paid();
   $("shSign").value = s.signoff || "";
-  $("shLists").innerHTML = STAGES.filter(([k]) => k !== "out").map(([k, n]) =>
-    `<div class="f"><label class="label" for="sl-${k}">${n}</label><textarea id="sl-${k}" rows="5">${esc(l[k].join("\n"))}</textarea></div>`).join("");
+  $("shLists").innerHTML = `<div class="f"><label class="label" for="sl-record">Ready to record (the run sheet's first cue)</label><textarea id="sl-record" rows="6">${esc(l.record.join("\n"))}</textarea></div>`;
   $("showDlg").showModal();
 }
 $("showForm").addEventListener("submit", () => {
-  const checklists = {};
-  STAGES.filter(([k]) => k !== "out").forEach(([k]) => { checklists[k] = linesOf($("sl-" + k).value); });
+  const checklists = { ...(settings().checklists || {}), record: linesOf($("sl-record").value) };
   store.set("settings", { ...settings(), show: $("shName").value.trim(), host: $("shHost").value.trim(), paid: $("shPaid").checked,
     signoff: $("shSign").value.trim(), checklists });
 });
-$("shReset").onclick = () => { STAGES.filter(([k]) => k !== "out").forEach(([k]) => { $("sl-" + k).value = DEFAULT_LISTS[k].join("\n"); }); };
+$("shReset").onclick = () => { $("sl-record").value = DEFAULT_LISTS.record.join("\n"); };
 $("shCancel").onclick = () => $("showDlg").close();
 
 // ---------- Go ----------

@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-12 · PR #159 · WUFR: the Booth shows the Newsroom's episode status
+- For Alfred: episodes in the Recording Booth now come from the WUFR project's nightly sync of the Production Board, keyed by
+  a permanent episode id. Read `podcast` `episodes/*` for `stage`, `record`, `publish` and `aired`. Book firm writing and
+  recording blocks back from a committed release (`publishFirm: true`); only pencil in work for a tentative one. Treat an
+  episode as released only when `aired` is set. Never write episodes or anything in the Drive; the Booth itself no longer
+  moves stages or dates either.
+- Data: `podcast` `episodes/<WUFR id>` is now the synced record (written only by `wufr-sync`); the Booth's own running
+  order, takes, cover and show-notes fields move to `prep/<WUFR id>`, plus run-sheet `jots`. See DATA.md.
+
 ## 2026-12-12 · PR #151 · The morning note taps the phone and watch
 - For Alfred: once `alfred-mail` is deployed, sending the morning note also taps James's phone and watch once (if he has switched it on), with your `preheader` as the words: keep it one short sentence that reads well on a watch. The tap opens the note in the Study, which shows your greeting, sections and sign-off, with Done / In 3 days / Drop on each follow-up, as in the email. An answer there writes `followups/<id>` just as the email's links do, but with `settledBy: "study"`: treat it the same. Nothing changes in how you write or send the note. `pushedAt` on `outbox/<date>` is the function's, not yours.
 - Data: `alfred` `outbox/<date>` gains `pushedAt`; `study` `push/<device>` `kinds` gains `morning`; `followups/<id>` `settledBy` may be `"study"` (DATA.md).
