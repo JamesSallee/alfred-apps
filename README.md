@@ -342,6 +342,9 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
   The Record checklist, then each cue in turn: a song with its back-announcement to read, a link with its notes and its
   script's link from the Writing Desk. A stopwatch per take (space starts and stops), "Take done" saves `takes`, arrows or
   the dots move between cues, and the screen stays awake.
+- **On air already** (`js/booth-played.js`): every out episode with its date, published link (`url`) and songs. A song
+  played in the last year, or an artist from the last three episodes (or one already planned), is flagged in the running
+  order, the song sheet and the crate.
 - **Output.** Show notes (plain for Substack, or HTML), a cue sheet with start times and a back-announcement after each song,
   and a credits roll for the sign-off.
 - **Soundboard** (`js/booth-board.js`, at the top; it folds away per device). Twelve house pads made in the page with Web
