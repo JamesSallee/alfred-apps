@@ -201,7 +201,12 @@ details summary{cursor:pointer;color:var(--green);font-weight:600;font-size:13px
 .ftrack span{display:block;height:100%;background:var(--green);border-radius:0 4px 4px 0}
 .fv{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 .fweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
-.fday{display:flex;flex-direction:column;gap:2px;align-items:center}
+.fday{display:flex;flex-direction:column;gap:2px;align-items:center;font:inherit;color:inherit;background:none;border:0;padding:2px 0;border-radius:8px;cursor:pointer}
+.fday:hover,.fday:focus-visible{background:var(--rule)}
+.daypick{position:relative;cursor:pointer;min-width:0}
+.daypick h2{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1px}
+.daypick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.fon{margin:-4px 0 10px;font-size:13px;color:var(--brass-ink);font-weight:600}
 .fcol{position:relative;width:100%;max-width:34px;height:56px;border-radius:6px;background:var(--bg);display:flex;align-items:flex-end;overflow:hidden}
 .fcol b{display:block;width:100%;background:var(--t-light);border-radius:4px 4px 0 0}
 .fday.today .fcol b{background:var(--green)}
