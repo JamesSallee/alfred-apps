@@ -129,6 +129,13 @@ details.all[open] summary{margin-bottom:10px}
 .kind.ilkwim{color:var(--brass-ink)} .kind.fiction{color:var(--green)} .kind.comedy{color:var(--rust)}
 .idea .ser{color:var(--muted)}
 .air{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--rust-soft);color:var(--rust);text-decoration:none;font-weight:600}
+.wtag{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--brass-soft,rgba(176,132,40,.14));color:var(--brass-ink);font-weight:600;text-decoration:none}
+.wsend .picks{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.wsend .picks label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+.wsend .picks label:first-child{border-top:0}
+.wsend .picks small{display:block;color:var(--muted);font-size:12.5px}
+.wsend .warn{font-size:13.5px;border-radius:10px;padding:8px 11px;background:var(--brass-soft,rgba(176,132,40,.14))}
+.wsend .err{font-size:13.5px;border-radius:10px;padding:8px 11px;border:1px solid var(--line)}
 .stg{border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap}
 .idea .acts{display:flex;gap:14px;flex-wrap:wrap}
 .empty{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
@@ -354,6 +361,7 @@ body.in-journal #journal{display:flex}
       <p class="rhythm"><span id="edRhythmTxt"></span> <button class="link" type="button" id="edRhythm">Reset to the rhythm</button></p>
     </div>
     <label class="tick" id="edBankedF"><input type="checkbox" id="edBanked"> This is the banked post</label>
+    <label class="tick"><input type="checkbox" id="edWufr"> Could be WUFR (it might be a radio bit instead)</label>
     <div class="f"><label class="label" for="edNotes">Notes</label><textarea id="edNotes"></textarea></div>
     <div class="foot">
       <button class="btn danger" type="button" id="edDelete">Delete</button>
@@ -362,10 +370,30 @@ body.in-journal #journal{display:flex}
   </form>
 </dialog>
 
+<dialog id="wufrDlg" aria-labelledby="wsh">
+  <form class="sheet wsend" method="dialog" id="wufrForm">
+    <h2 id="wsh">Send to WUFR</h2>
+    <p class="muted">Makes an episode starter doc in the Newsroom's Inbox. The Desk never reads anything back.</p>
+    <span class="label">Ideas to send together</span>
+    <div class="picks" id="wsIdeas"></div>
+    <div class="f"><label class="label" for="wsEp">New episode, or one already in the Booth?</label><select id="wsEp"></select></div>
+    <span class="label">Songs from the crate to go with it (optional)</span>
+    <div class="picks" id="wsSongs"></div>
+    <p class="warn" id="wsAgain" hidden></p>
+    <p class="err" id="wsErr" role="alert" hidden></p>
+    <p class="muted" id="wsAcct"></p>
+    <div class="foot">
+      <button class="btn quiet" type="button" id="wsConnect" hidden>Connect the WUFR Google account</button>
+      <div class="row"><button class="btn quiet" type="button" id="wsCancel">Cancel</button><button class="btn solid" type="submit" id="wsSend">Send</button></div>
+    </div>
+  </form>
+</dialog>
+
 <script type="module">
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
-import { openStore } from "./js/sync.js";
+import { openStore, supabase } from "./js/sync.js";
+import { mergeEpisodes, openForPitch, pitchLabel } from "./js/wufr.js";
 import { writingTime, fmtMins, mirrorSoon, onAir } from "./js/rooms.js";
 import { ymd } from "./js/dates.js";
 import { isOn, moves, chime } from "./js/whimsy.js";
@@ -417,6 +445,13 @@ const focusStore = openStore("focus"); // writing sessions from the Focus Room, 
 const podStore = openStore("podcast"); // the Recording Booth: which pieces are ideas or link scripts for an episode
 const airTag = (p) => (onAir(podStore)[p.id] || []).map((a) =>
   `<a class="air" href="podcast.html?ep=${encodeURIComponent(a.ep)}" title="Open it in the Recording Booth">On air · ${esc(a.label)}${a.role === "link" ? " link" : ""}</a>`).join("");
+// WUFR (js/wufr.js): an idea marked "could be WUFR" sits between fiction and radio until it's sent to the Newsroom.
+const wufrEps = () => mergeEpisodes(podStore.list("episodes/"), podStore.list("prep/"));
+const wufrTag = (p) => {
+  const last = (p.pitched || []).at(-1);
+  if (last) return `<a class="wtag" href="${esc(last.doc)}" target="_blank" rel="noopener" title="Open the starter in the Drive">${esc(pitchLabel(p, wufrEps()))}</a>`;
+  return p.wufr ? `<span class="wtag">WUFR?</span>` : "";
+};
 const STAGES = {
   ilkwim: ["Idea", "Gather", "Draft", "Polish", "Scheduled", "Out"],
   fiction: ["Sketch", "Outline", "Draft", "Revise", "Done"],
@@ -610,9 +645,11 @@ function renderShelf(all) {
     if (p.link) acts.push(`<a class="link" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>`);
     if (i < st.length - 1) acts.push(`<button class="link" type="button" data-adv="${p.id}">Move to ${st[i + 1]}</button>`);
     if (p.track === "ilkwim") acts.push(`<button class="link" type="button" data-edit="${p.id}" data-slot="1">Give it a date</button>`);
+    acts.push(p.wufr ? `<button class="link" type="button" data-wufr="${p.id}">Send to WUFR</button>`
+      : `<button class="link" type="button" data-wufrmark="${p.id}">Could be WUFR</button>`);
     acts.push(`<button class="link" type="button" data-edit="${p.id}">Edit</button>`);
     const ask = !p.link && i >= st.indexOf("Draft") && p.askSnooze !== ymd(today0());
-    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span></span></div>
+    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}${wufrTag(p)}<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span></span></div>
       <span>${esc(p.title)}</span>${p.notes ? `<span class="sub">${esc(p.notes)}</span>` : ""}
       ${ask ? askHtml(p) : ""}<div class="acts">${acts.join("")}</div></div>`;
   }).join("") : `<p class="empty">The shelf is clear. Catch an idea above and it lands here.</p>`;
@@ -664,6 +701,7 @@ function renderRemedy() {
 }
 
 store.subscribe(render);
+podStore.subscribe(render);
 focusStore.subscribe(render);
 function timeLine(p) {
   const w = writingTime(focusStore, p.id);
@@ -697,6 +735,10 @@ document.addEventListener("click", (e) => {
     openEditor(get(t.dataset.edit), t.dataset.slot === "1");
   } else if (t.dataset.new) {
     openEditor(null);
+  } else if (t.dataset.wufrmark) {
+    const p = get(t.dataset.wufrmark); p.wufr = true; savePiece(p);
+  } else if (t.dataset.wufr) {
+    openWufr(t.dataset.wufr);
   } else if (t.dataset.more) {
     showAllComing = !showAllComing; render();
   }
@@ -755,6 +797,7 @@ function openEditor(p, focusDate = false) {
   $("edDue").value = editing.due || "";
   edRefresh();
   $("edBanked").checked = !!editing.banked;
+  $("edWufr").checked = !!editing.wufr;
   $("edNotes").value = editing.notes || "";
   $("edDelete").hidden = !p; $("edDelete").textContent = "Delete"; delete $("edDelete").dataset.armed;
   syncEditorFields();
@@ -822,11 +865,96 @@ $("edForm").addEventListener("submit", (e) => {
     gathers: il ? [...editing.gathers].sort() : [], gather: il ? [...editing.gathers].sort().pop() || null : null,
     auto: editing.auto,
     draft: il ? $("edDraft").value || null : null, due: il ? $("edDue").value || null : null,
-    banked: il && $("edBanked").checked, notes: $("edNotes").value.trim() || null };
+    banked: il && $("edBanked").checked, wufr: $("edWufr").checked || null, notes: $("edNotes").value.trim() || null };
   if (p.banked) pieces().filter((x) => x.banked && x.id !== p.id).forEach((x) => { x.banked = false; savePiece(x); });
   savePiece(p);
   ed.close();
 });
+// ---------- Send to WUFR (supabase/functions/wufr-pitch) ----------
+// Create-only: the function makes one Google Doc in the Inbox and hands back its link. The Desk then marks each idea
+// sent: pitched [{ at, doc, ep? }]. If the send fails, nothing is marked and the sheet says why.
+const ws = $("wufrDlg");
+const licText = (t) => t.licence === "CC0" ? "CC0 1.0" : t.licence === "PD" ? "Public domain" : t.licence === "Other" ? "Own licence"
+  : t.licence ? `CC ${t.licence} ${t.version || "4.0"}` : "";
+const podTracks = () => podStore.list("tracks/").map((x) => ({ id: x.key.slice(7), ...x.value })).filter((t) => t.title)
+  .sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+function openWufr(id) {
+  const marked = pieces().filter((p) => p.wufr && !isFinished(p) || p.id === id)
+    .sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : (b.created || "").localeCompare(a.created || "")));
+  $("wsIdeas").innerHTML = marked.map((p) => `<label><input type="checkbox" value="${p.id}" ${p.id === id ? "checked" : ""}>
+    <span>${esc(p.title)}<small>${esc(TRACK[p.track] || "")}${(p.pitched || []).length ? " · " + esc(pitchLabel(p, wufrEps())) : ""}</small></span></label>`).join("");
+  const eps = openForPitch(wufrEps());
+  $("wsEp").innerHTML = `<option value="">A new episode</option>` + eps.map((e) =>
+    `<option value="${esc(e.id)}">Ep ${esc(e.number ?? "?")}: ${esc(e.title || "Untitled")}</option>`).join("");
+  const trs = podTracks();
+  $("wsSongs").innerHTML = trs.length ? trs.map((t) => `<label><input type="checkbox" value="${t.id}">
+    <span>"${esc(t.title)}"${t.artist ? ` · ${esc(t.artist)}` : ""}<small>${t.found ? "in the crate, licence not checked" : esc(licText(t) || "licence unknown")}</small></span></label>`).join("")
+    : `<span class="muted" style="padding:6px 0">Nothing in the Booth's crate yet.</span>`;
+  $("wsErr").hidden = true; $("wsConnect").hidden = true; $("wsSend").disabled = false;
+  wsRefresh();
+  ws.showModal();
+  wsAccount();
+}
+// Which Google account sends: the WUFR one James linked for this alone, not the one Tasks and the watch use.
+async function wsAccount() {
+  $("wsAcct").textContent = navigator.onLine ? "Checking which Google account sends…" : "";
+  try {
+    const st = await callPitch({ a: "status" });
+    $("wsAcct").innerHTML = st.connected ? `Sending as <b>${esc(st.account || "the linked WUFR account")}</b>. <button class="link" type="button" id="wsSwitch">Use another account</button>`
+      : "No WUFR Google account linked yet. Link it once; it's separate from the one Tasks and the watch use.";
+    $("wsConnect").hidden = !!st.connected;
+    if (!st.inbox) { $("wsErr").hidden = false; $("wsErr").textContent = "The Inbox folder isn't set up yet (WUFR_INBOX_FOLDER)."; }
+  } catch { $("wsAcct").textContent = ""; }
+}
+$("wsAcct").addEventListener("click", (e) => { if (e.target.id === "wsSwitch") $("wsConnect").click(); });
+const wsPicked = () => [...$("wsIdeas").querySelectorAll("input:checked")].map((i) => i.value);
+function wsRefresh() {
+  const again = pieces().filter((p) => wsPicked().includes(p.id) && (p.pitched || []).length);
+  $("wsAgain").hidden = !again.length;
+  $("wsAgain").textContent = again.length ? `${again.map((p) => `"${p.title}"`).join(", ")} ${again.length > 1 ? "were" : "was"} sent before. Sending makes another doc; the old one stays.` : "";
+  $("wsSend").textContent = again.length ? "Send again" : "Send";
+}
+$("wsIdeas").addEventListener("change", wsRefresh);
+$("wsCancel").addEventListener("click", () => ws.close());
+async function callPitch(body) {
+  const { data, error } = await supabase.functions.invoke("wufr-pitch", { body });
+  if (error) {
+    let msg = error.message, status = error.context?.status;
+    try { const j = await error.context.json(); msg = j.error || msg; } catch {}
+    throw Object.assign(new Error(msg), { status });
+  }
+  return data;
+}
+$("wsConnect").addEventListener("click", async () => {
+  try { const { url } = await callPitch({ a: "start" }); location.href = url; }
+  catch (e) { $("wsErr").hidden = false; $("wsErr").textContent = `Couldn't start connecting: ${e.message}`; }
+});
+$("wufrForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ids = wsPicked();
+  if (!ids.length) { $("wsErr").hidden = false; $("wsErr").textContent = "Tick at least one idea."; return; }
+  const chosen = pieces().filter((p) => ids.includes(p.id));
+  const epId = $("wsEp").value || null;
+  const ep = epId ? wufrEps().find((x) => x.id === epId) : null;
+  const trs = podTracks(), songIds = [...$("wsSongs").querySelectorAll("input:checked")].map((i) => i.value);
+  const songs = trs.filter((t) => songIds.includes(t.id)).map((t) => ({ title: t.title, artist: t.artist || "",
+    licence: t.found ? "" : licText(t), source: t.source || "" }));
+  $("wsSend").disabled = true; $("wsSend").textContent = "Sending…"; $("wsErr").hidden = true;
+  try {
+    const out = await callPitch({ a: "pitch", ideas: chosen.map((p) => ({ id: p.id, title: p.title, notes: p.notes || "", kind: p.track })),
+      songs, ep: ep ? { id: ep.id, number: ep.number, title: ep.title } : null });
+    const at = new Date().toISOString();
+    chosen.forEach((p) => savePiece({ ...p, wufr: true, pitched: [...(p.pitched || []), { at, doc: out.doc, ...(epId ? { ep: epId } : {}) }] }));
+    ws.close();
+    seal(chosen.length > 1 ? `${chosen.length} ideas sent to the Newsroom.` : "Sent to the Newsroom.");
+  } catch (err) {
+    $("wsErr").hidden = false;
+    $("wsErr").textContent = !navigator.onLine ? "You're offline. Nothing was sent; try again once you're back." : `Not sent: ${err.message}`;
+    $("wsConnect").hidden = err.status !== 409;
+    $("wsSend").disabled = false; wsRefresh();
+  }
+});
+
 $("edDelete").addEventListener("click", () => {
   const b = $("edDelete");
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; return; }
