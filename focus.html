@@ -274,7 +274,7 @@ import { esc, qs as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { openIlkwim, nextPost, linkWritingToLedger, radioScripts } from "./js/rooms.js";
-import { createAudio, IDEAS, runningRow } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow, resumedRow } from "./js/focus-core.js";
 import { pad } from "./js/dates.js";
 import { mountAutomaton } from "./js/fx-automaton.js";
 import { countTo } from "./js/fx-motion.js";
@@ -443,7 +443,8 @@ function togglePause(){
   ack(); if(!run.running){ begin(); return; }
   const now=Date.now();
   if(!run.paused){ run.paused=true; run.pausedAt=now; cancelChime(); $("#startBtn").textContent="Resume"; $("#alfred").textContent="Paused. Take the time you need."; }
-  else { run.paused=false; run.endAt+=now-run.pausedAt; run.start+=now-run.pausedAt; ac(); scheduleChime(); $("#startBtn").textContent="Pause"; $("#alfred").textContent=pick(LINES[cur().k==="settle"?"settle":"focus"]); if(cur().k==="break") $("#alfred").textContent=""; }
+  else { const r=resumedRow(focusStore.get("running"),now-run.pausedAt); if(r) focusStore.set("running",r);
+    run.paused=false; run.endAt+=now-run.pausedAt; run.start+=now-run.pausedAt; ac(); scheduleChime(); $("#startBtn").textContent="Pause"; $("#alfred").textContent=pick(LINES[cur().k==="settle"?"settle":"focus"]); if(cur().k==="break") $("#alfred").textContent=""; }
   renderRun();
 }
 $("#startBtn").onclick=togglePause; $("#skipBtn").onclick=skip; $("#stopBtn").onclick=stop;

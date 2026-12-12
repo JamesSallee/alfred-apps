@@ -369,6 +369,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     const on = !!st.study.get(pushKey)?.kinds?.breather;
     tapsBtn.textContent = on ? "Taps are on for this device. Turn them off" : "Tap me after meetings, on this device";
     if (!canPush) { tapsBtn.disabled = true; tapsNote.textContent = "This device can't take taps. The page still works by hand."; }
+    else if (!on && Notification.permission === "denied") tapsNote.textContent = "Notifications are blocked for the Study on this device, so no taps. Allow them in the browser's site settings to try again.";
   };
   st.study.subscribe(paintTaps);
   tapsBtn.addEventListener("click", async () => {

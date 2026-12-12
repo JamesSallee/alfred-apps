@@ -1,6 +1,6 @@
 // Offline support: always fetch the latest pages when online, fall back to the cache when not.
 // Database traffic (supabase.co) is never cached; the sync layer handles offline edits.
-const CACHE = "alfred-v128";
+const CACHE = "alfred-v129";
 // The Reading Room keeps offline copies in its own caches (js/reading-offline.js), and the Journal keeps its sealed
 // photos in "alfred-journal-photos" (js/journal.js); a new version mustn't wipe them.
 const PICS = "alfred-reading-pics";
@@ -68,8 +68,9 @@ self.addEventListener("notificationclick", (e) => {
   const url = new URL((e.action === "not-today" && d.notToday) || d.open || "index.html", self.registration.scope).href;
   e.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const tab = tabs.find((t) => new URL(t.url).pathname === new URL(url).pathname);
-    if (tab) { await tab.focus(); return tab.navigate(url); }
+    const page = (u) => new URL(u).pathname.replace(/\/$/, "/index.html");
+    const tab = tabs.find((t) => page(t.url) === page(url));
+    if (tab) { try { await tab.focus(); return await tab.navigate(url); } catch {} }
     return self.clients.openWindow(url);
   })());
 });

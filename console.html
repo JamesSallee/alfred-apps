@@ -309,7 +309,7 @@ import { tickables, isTicked, cleanTitle, habitsOnCalendar } from "./js/calendar
 import { tickJob, tickTask, untickTask } from "./js/calendar-ticks.js";
 import { isEveningHabit, isOutdoor, sky, hourAt, localIso, blockWeather, whatToWear, nextTrip, daysAway, nextDeskDate } from "./js/console-day.js";
 import { greeting, todaysNote, weekPlan, mins } from "./js/study.js";
-import { createAudio, IDEAS, runningRow } from "./js/focus-core.js";
+import { createAudio, IDEAS, runningRow, resumedRow } from "./js/focus-core.js";
 import { pad, addDays } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
 mountShell(null);
@@ -477,7 +477,7 @@ function complete() {
 function togglePause() {
   AU.ac();
   if (!run.paused) { run.paused = true; run.pausedAt = nowMs(); if (chime) { chime.cancel(true); chime = null; } }
-  else { const d = nowMs() - run.pausedAt; run.paused = false; run.endAt += d; run.start += d; scheduleChime(); }
+  else { const d = nowMs() - run.pausedAt, r = resumedRow(st.focus.get("running"), d); if (r) st.focus.set("running", r); run.paused = false; run.endAt += d; run.start += d; scheduleChime(); }
   saveRun(); renderFocus(true);
 }
 

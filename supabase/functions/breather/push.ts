@@ -16,7 +16,9 @@ export async function vapidKeys(db: SupabaseClient) {
   const keys = await webpush.generateVapidKeys({ extractable: true });
   const { error } = await db.rpc("alfred_secret_set", { secret_name: VAULT, secret_value: JSON.stringify(await webpush.exportVapidKeys(keys)) });
   if (error) throw error;
-  return keys;
+  // Two first requests at once could each make a pair; whatever the vault kept is the one to use.
+  const { data: kept } = await db.rpc("alfred_secret_get", { secret_name: VAULT });
+  return kept ? await webpush.importVapidKeys(JSON.parse(kept), { extractable: false }) : keys;
 }
 
 /** The public half, for pushManager.subscribe on the page. */
@@ -39,7 +41,7 @@ export async function sendPush(db: SupabaseClient, owner: string, kind: string, 
       await server.subscribe({ endpoint: r.value.endpoint, keys: r.value.keys }).pushTextMessage(notice, { ttl: 15 * 60 });
       sent++;
     } catch (e) {
-      if (e instanceof webpush.PushMessageError && e.isGone()) {
+      if (e instanceof webpush.PushMessageError && (e.isGone() || e.response.status === 403)) { // gone, or made with an old key
         await db.from("app_data").update({ deleted: true, value: null }).eq("user_id", owner).eq("app", "study").eq("key", r.key);
         removed++;
       } else console.error("push failed", r.key, String(e));

@@ -1,4 +1,4 @@
-// The Breather's gap rule (js/breather-gap.js): tap only just after a meeting ends, with ten free minutes ahead.
+// The Breather's gap rule (supabase/functions/breather/gap.js): tap only just after a meeting ends, with ten free minutes ahead.
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -91,4 +91,19 @@ test("runningRow says when a Focus session started and how long the whole plan r
   const phases = [{ k: "settle", s: 120 }, { k: "focus", s: 1500 }, { k: "break", s: 300 }, { k: "focus", s: 1500 }];
   assert.deepEqual(runningRow(phases, Date.parse("2026-12-10T16:00:00Z")), { start: "2026-12-10T16:00:00.000Z", minutes: 57 });
   assert.deepEqual(runningRow([], 0), { start: "1970-01-01T00:00:00.000Z", minutes: 0 });
+});
+
+// ---------- Final review fixes ----------
+
+test("a day off that started earlier in the week still counts", () => {
+  const away = { allDay: true, title: "Away", start: "2026-12-08", end: "2026-12-12" }; // Tue to Fri, end is exclusive
+  assert.equal(isDayOff([away], "2026-12-10"), true);
+  assert.equal(isDayOff([away], "2026-12-12"), false);
+  assert.equal(at("11:42", { planBlocks: [meet("11:00", "11:35")], events: [], allDay: [away] }), null);
+});
+
+test("the day-off words: holidays, PTO and OOO count; a kick-off or an away game doesn't", () => {
+  const off = (title) => isDayOff([{ allDay: true, title, start: DAY, end: "2026-12-11" }], DAY);
+  for (const t of ["Holidays", "PTO", "OOO", "Day off", "Annual leave", "On vacation"]) assert.equal(off(t), true, t);
+  for (const t of ["Season kick-off", "Dolphins away game", "Bins"]) assert.equal(off(t), false, t);
 });

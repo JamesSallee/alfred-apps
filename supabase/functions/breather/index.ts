@@ -40,15 +40,20 @@ const daysAgo = (day: string, n: number) => { const d = new Date(day + "T12:00:0
 
 async function tick(c: Ctx, now = new Date()) {
   const { day, weekday, nowMin } = nyClock(now);
+  // All-day events are filed under their first day, so a week away is found in the last fortnight's rows.
+  const { data: recent } = await c.db.from("app_data").select("value").eq("user_id", c.owner).eq("app", "alfred")
+    .like("key", "calendar/%").gte("key", "calendar/" + daysAgo(day, 14)).lte("key", "calendar/" + day).eq("deleted", false);
+  const allDay = (recent || []).flatMap((r) => (r.value?.events || []).filter((e: { allDay?: boolean }) => e.allDay));
   const [plan, cal, running, settings, page, taps] = await Promise.all([
     row(c, "shutdown", "plans/" + mondayOf(day)), row(c, "alfred", "calendar/" + day), row(c, "focus", "running"),
     row(c, "study", "breather/settings"), row(c, "study", "breather/day/" + day), row(c, "study", "breather/taps/" + day),
   ]);
   const tap = shouldTap({ nowMin, weekday, day, nowMs: now.getTime(), planBlocks: plan?.blocks || [], events: cal?.events || [],
-    running, settings: settings || {}, taps: taps?.taps || [], notToday: !!page?.notToday });
+    allDay, running, settings: settings || {}, taps: taps?.taps || [], notToday: !!page?.notToday });
   if (!tap) return { tapped: false };
-  const out = await sendPush(c.db, c.owner, "breather", { title: "Ten minutes", body: tapBody(tap.minutes), minutes: tap.minutes });
+  // Record first: if sending fails, the window still won't tap twice.
   await put(c, "study", "breather/taps/" + day, { taps: [...(taps?.taps || []), { window: tap.window, at: now.toISOString(), minutes: tap.minutes }] });
+  const out = await sendPush(c.db, c.owner, "breather", { title: "Ten minutes", body: tapBody(tap.minutes), minutes: tap.minutes });
   // Old tap records go after 30 days.
   const { data: old } = await c.db.from("app_data").select("key").eq("user_id", c.owner).eq("app", "study")
     .like("key", "breather/taps/%").lt("key", "breather/taps/" + daysAgo(day, KEEP_DAYS)).eq("deleted", false);

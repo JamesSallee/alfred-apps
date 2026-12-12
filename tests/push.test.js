@@ -47,3 +47,10 @@ test("tapBody says how long in words, and offers ten minutes of a long gap", () 
   assert.equal(tapBody(27), "Twenty-seven minutes before your next thing. Want them?");
   assert.equal(tapBody(30), "Half an hour before anything else. Want ten minutes of it?");
 });
+
+import { resumedRow } from "../js/focus-core.js";
+
+test("resuming a paused Focus session pushes its end on by the pause", () => {
+  assert.deepEqual(resumedRow({ start: "2026-12-10T16:00:00.000Z", minutes: 57 }, 20 * 60000), { start: "2026-12-10T16:20:00.000Z", minutes: 57 });
+  assert.equal(resumedRow(null, 60000), null);
+});

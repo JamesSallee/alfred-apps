@@ -9,7 +9,8 @@ export const MIN_MINUTES = 10;
 const JUST_ENDED = 10;   // a meeting that ended this many minutes ago or less counts as "just"
 const CAP = 30;          // never promise more than half an hour
 const STALE = 15;        // a Focus Room session this long past its end is forgotten
-const OFF = /\b(off|holiday|away|vacation|leave)\b/i;
+const OFF = /\b(day[- ]?off|holidays?|vacation|leave|pto|ooo|away)\b/i;
+const NOT_OFF = /\b(kick-?off|away game|away match)\b/i;
 
 const mins = (hhmm) => { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + (m || 0); };
 
@@ -41,15 +42,21 @@ export function busyBlocks({ planBlocks = [], events = [], day }) {
   return out;
 }
 
-/** A day off: an all-day event called Off, Holiday, Away, Vacation or Leave. */
-export const isDayOff = (events = []) => events.some((e) => e?.allDay && OFF.test(e.title || ""));
+/** A day off: an all-day event covering `day` called Day off, Holiday(s), Away, Vacation, Leave, PTO or OOO.
+ *  All-day events are filed under their first day only, so pass the last fortnight's (`allDay` in shouldTap);
+ *  their `end` date is exclusive, as Google gives it. With no `day`, every event passed counts. */
+export const isDayOff = (events = [], day = null) => events.some((e) => e?.allDay && OFF.test(e.title || "") && !NOT_OFF.test(e.title || "")
+  && (!day || !e.start || (String(e.start).slice(0, 10) <= day && (e.end ? day < String(e.end).slice(0, 10) : String(e.start).slice(0, 10) === day))));
 
 /**
  * Whether to tap now: { window, minutes } or null. `windows` and `minMinutes` come from `study` breather/settings.
+ * `allDay` holds all-day events from the last fortnight's calendar rows (a week away began earlier).
  * `running` is the Focus Room's `running` row; `taps` today's taps from breather/taps/<date>.
+ * @param {{ nowMin: number, weekday: number, day: string, planBlocks?: object[], events?: object[], allDay?: object[],
+ *   running?: { start: string, minutes: number } | null, nowMs?: number, settings?: object, taps?: { window: number }[], notToday?: boolean }} o
  */
-export function shouldTap({ nowMin, weekday, day, planBlocks = [], events = [], running = null, nowMs = Date.now(), settings = {}, taps = [], notToday = false }) {
-  if (notToday || weekday > 5 || isDayOff(events)) return null;
+export function shouldTap({ nowMin, weekday, day, planBlocks = [], events = [], allDay = [], running = null, nowMs = Date.now(), settings = {}, taps = [], notToday = false }) {
+  if (notToday || weekday > 5 || isDayOff([...events, ...allDay], day)) return null;
   const windows = settings.windows?.length ? settings.windows : WINDOWS;
   const min = Number(settings.minMinutes) || MIN_MINUTES;
   const window = windows.findIndex((w) => nowMin >= mins(w.from) && nowMin <= mins(w.to));
