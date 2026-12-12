@@ -49,6 +49,12 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
     idea, "Send to WUFR" creates an *episode starter* Google Doc in the Newsroom's Inbox folder (title, the idea, its
     notes, any crate songs James picks to go with it) and marks the idea "pitched" with the doc's link and date. Sending
     again asks first. The Desk never reads anything back. If the send fails, the idea stays unpitched and says why.
+    - **Several ideas, one episode, at any time.** Tick several ideas and send them together as one starter. A send also
+      asks "New episode, or one already in the Booth?" (the list comes from the Booth's synced `episodes/*`, so the Desk
+      still never reads the Drive). Sending to an existing episode creates another doc in the Inbox, titled
+      "For Ep N · idea title" and carrying the episode ID, which the WUFR side files into that episode. Create-only, always.
+    - The idea shows "Pitched to Ep N · date"; the Booth's episode card lists the Desk ideas sent to it (a join inside the
+      Study, from the pitched marks). An episode with no ID yet (a fresh starter) can only be sent as new.
   - **Recording Booth:** keeps the crate (songs and links, licence log), the soundboard and the run sheet. Its own episode
     planning (stages, ticks, dates typed in the Booth) gives way to status written by the WUFR sync: the Booth shows each
     episode read-only (stage, record and release dates, tentative or committed, aired), with "Open in the Drive" if the
@@ -64,7 +70,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
   - **WUFR project → Booth:** a write path scoped to the synced episode fields only (an edge function with its own secret,
     or a narrow RLS policy), never the general app key. It can't touch the crate, pads, the Desk or any other room. Every
     write carries `by: "wufr"` and `syncedAt`.
-- Data: `desk` `pieces/<id>` gains `wufr` (the "could be WUFR" mark) and `pitched { at, doc }`. `podcast` `episodes/<id>`
+- Data: `desk` `pieces/<id>` gains `wufr` (the "could be WUFR" mark) and `pitched: [{ at, doc, ep? }]` (one entry per send; `ep` is the WUFR episode ID when sent to an existing episode). `podcast` `episodes/<id>`
   becomes the synced record, keyed by the WUFR permanent episode ID: `{ number, title, stage (plan|record|edit|publish|out),
   record, publish, publishFirm (true = committed, false = tentative), aired, songs: [{ title, artist, licence, track? }],
   doc?, by, syncedAt }`;
