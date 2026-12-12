@@ -181,3 +181,38 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
 
 /** Minutes from midnight for "HH:MM". */
 export const mins = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+
+// ---------- Alfred's morning note, read in the Study (index.html#morning) ----------
+// The note is Alfred's own `alfred` outbox/<date> row, the same one alfred-mail emails. Its push tap opens it here.
+
+/** The patch for a follow-up answered in the Study (the same as the email's links, settledBy "study"). */
+export function settleFollowup(a, today) {
+  return a === "done" ? { status: "done", settledAt: today, settledBy: "study" }
+    : a === "drop" ? { status: "dropped", settledAt: today, settledBy: "study" }
+    : { status: "open", checkOn: addDays(today, 3) };
+}
+
+const SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+/** A follow-up's answer line: buttons while it's open and due, or what was settled. */
+function followupHtml(id, fu, today) {
+  if (fu?.status === "done") return `<span class="m-said voice">Done. I'll stop asking.</span>`;
+  if (fu?.status === "dropped") return `<span class="m-said voice">Dropped. I'll stop asking.</span>`;
+  if (fu?.checkOn && fu.checkOn > today) return `<span class="m-said voice">I'll ask again on ${esc(SHORT.format(new Date(fu.checkOn + "T12:00")))}.</span>`;
+  if (!fu) return "";
+  const b = (a, label, solid) => `<button type="button" class="m-fu${solid ? " solid" : ""}" data-f="${esc(id)}" data-a="${a}">${label}</button>`;
+  return `<span class="m-acts">${b("done", "Done", true)}${b("later", "In 3 days")}${b("drop", "Drop")}</span>`;
+}
+
+/** The morning note as HTML for the sheet: greeting, sections, sign-off. An outfit section links to the Wardrobe;
+ *  a follow-up gets Done / In 3 days / Drop (`followup(id)` returns its `alfred` followups/<id> row). */
+export function morningNoteHtml(n, { followup = () => null, today = ymd(new Date()) } = {}) {
+  if (!n?.subject) return "";
+  const text = (it) => esc(typeof it === "string" ? it : it?.text || "");
+  const fu = (it) => typeof it === "object" && it?.followup ? followupHtml(it.followup, followup(it.followup), today) : "";
+  const secs = (n.sections || []).filter((s) => s?.items?.length).map((s) => `
+    <section class="m-sec"><span class="label">${esc(s.heading || "")}</span>
+      <ul>${s.items.map((it) => `<li>${text(it)}${fu(it)}</li>`).join("")}</ul>
+      ${Array.isArray(s.pieces) && s.pieces.length ? `<a class="m-link" href="wardrobe.html#looks">See the pieces</a>` : ""}
+    </section>`).join("");
+  return `${n.greeting ? `<p class="m-greet">${esc(n.greeting)}</p>` : ""}${secs}${n.signoff ? `<p class="m-off voice">${esc(n.signoff)}</p>` : ""}`;
+}

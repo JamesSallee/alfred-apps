@@ -204,6 +204,15 @@ and nor does a running Focus Room session, a weekend, or a day with an all-day "
 3. On the phone, open the Breather and tap "Tap me after meetings, on this device", then allow notifications.
 4. To check a device, POST `{ "a": "test" }` to the function with the cron secret.
 
+## The morning note on the phone
+
+Alfred's morning note (his `alfred` `outbox/<date>`, the one `alfred-mail` emails) can also tap the phone and watch
+once, when it is sent, and the tap opens the note in the Study (`index.html#morning?d=<date>`). "Alfred's morning
+note" at the bottom of Today's note opens it by hand; its own switch, "Tell me when it's ready, on this device", sits
+at the bottom of that sheet, separate from the Breather's. The tap goes through the Breather's wiring (`push.ts`,
+same VAPID key); `alfred-mail/tap.js` has the words. Set up: deploy `alfred-mail` (`--no-verify-jwt`, it bundles
+`../breather/push.ts`), then turn the switch on.
+
 ## The Wardrobe
 
 Private to its owner, like every room except the Larder. Built for a changing size: measurements once a month,
