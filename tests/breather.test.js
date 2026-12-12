@@ -171,3 +171,10 @@ test("every kind of errand, and a curio, has its drawing", () => {
     assert.match(BREATHER_ART[kind] || "", /<path|<circle|<rect/, kind);
   }
 });
+
+import { curioLink } from "../js/breather.js";
+
+test("a wonder from the cabinet links to that piece in the Reading Room", () => {
+  assert.equal(curioLink("curio:abc 1"), "reading.html?curio=abc%201");
+  assert.equal(curioLink("venus"), null);
+});

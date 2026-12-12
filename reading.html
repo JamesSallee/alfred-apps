@@ -1652,5 +1652,18 @@ takeShare();
 }
 
 store.subscribe(render);
+// From the Breather (index.html#breather): reading.html?curio=<id> opens that curiosity's drawer, once it has synced.
+{
+  const want = params.get("curio");
+  if (want) {
+    const stop = store.subscribe(() => {
+      const it = get(want);
+      if (!it || it.kind !== "curio" || !it.drawer || $("drawerDlg").open) return;
+      queueMicrotask(() => stop());
+      drawerOpen = it.drawer; fillWho(); fillDrawer(); $("drawerDlg").showModal();
+      history.replaceState(null, "", location.pathname);
+    });
+  }
+}
 todo.subscribe(() => { if (openId) render(); });
 </script>

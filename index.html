@@ -144,6 +144,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .breather .carry{display:flex;flex-direction:column;gap:6px}
 .breather .carry .row{display:flex;gap:12px;align-items:center}
 .breather .carry .art{width:66px;height:44px;flex:none}
+.breather .curio-link{color:inherit;text-decoration-color:var(--brass);text-underline-offset:3px}
 .breather .art[hidden],.breather [hidden]{display:none}
 .breather .carry .voice{font-size:17px;line-height:1.45}
 .breather .acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -224,7 +225,7 @@ import { ymd, daysBetween } from "./js/dates.js";
 import { BREATHER_ART } from "./js/fx-breather.js";
 import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./js/push.js";
 import { SUPABASE_URL } from "./js/config.js";
-import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame } from "./js/breather.js";
+import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame, curioLink } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
 import { greeting, todaysNote, weekFigures } from "./js/study.js";
@@ -336,7 +337,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
       mara: maraGame(today, st.clubhouse.get("settings") || {}),
     });
     document.getElementById("br-errand").textContent = p.errand.text;
-    document.getElementById("br-wonder").textContent = p.wonder.text;
+    const wonderEl = document.getElementById("br-wonder"), link = curioLink(p.wonder.id);
+    wonderEl.textContent = link ? "" : p.wonder.text;
+    if (link) { const a = document.createElement("a"); a.href = link; a.textContent = p.wonder.text; a.className = "curio-link"; wonderEl.append(a); }
     document.getElementById("br-art").innerHTML = BREATHER_ART[p.errand.kind] || "";
     const curio = document.getElementById("br-curio");
     curio.toggleAttribute("hidden", !p.wonder.curio); curio.innerHTML = p.wonder.curio ? BREATHER_ART.curio : "";

@@ -112,3 +112,6 @@ export function maraGame(day, settings = {}, rand = Math.random) {
   const names = (weekOf(day, settings).focus || []).map((id) => game(id)?.name).filter(Boolean);
   return names.length ? choose(names, rand) : null;
 }
+
+/** Where a wonder from the cabinet leads: its drawer in the Reading Room (reading.html?curio=<id>), or null. */
+export const curioLink = (wonderId) => String(wonderId || "").startsWith("curio:") ? `reading.html?curio=${encodeURIComponent(wonderId.slice(6))}` : null;
