@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #TBD · WUFR: the Booth shows the Newsroom's episode status
+## 2026-12-12 · PR #159 · WUFR: the Booth shows the Newsroom's episode status
 - For Alfred: episodes in the Recording Booth now come from the WUFR project's nightly sync of the Production Board, keyed by
   a permanent episode id. Read `podcast` `episodes/*` for `stage`, `record`, `publish` and `aired`. Book firm writing and
   recording blocks back from a committed release (`publishFirm: true`); only pencil in work for a tentative one. Treat an
