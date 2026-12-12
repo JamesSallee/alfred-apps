@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-12 · PR #??? · A run sheet for recording day
+## 2026-12-12 · PR #156 · A run sheet for recording day
 - For Alfred: the Booth has a full-screen run sheet for recording: the Record checklist, then each song and link with a stopwatch and "Take done". You may read `episodes/<id>` `takes` to see how far a recording got (say, to plan a second session for the rest); never write it, and don't count takes or comment on their lengths.
 - Data: `podcast` `episodes/<id>` `takes` (DATA.md).
 
