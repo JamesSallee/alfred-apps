@@ -113,3 +113,20 @@ test("the Desk still sees which pieces are links in an episode's running order, 
   assert.deepEqual(air.p1, [{ ep: "W-7", label: "Ep 7", role: "link" }]);
   assert.equal(air.p2, undefined, "an aired episode is done with its scripts");
 });
+
+test("the episode starter: title, episode id for an existing episode, ideas, songs, and nothing unescaped", async () => {
+  const { cleanPitch, starterTitle, starterHtml } = await import("../supabase/functions/wufr-pitch/starter.js");
+  assert.throws(() => cleanPitch({ ideas: [{ title: "" }] }), /at least one idea/);
+  const p = cleanPitch({ ideas: [{ id: "i1", title: "A kettle <b>", notes: "Line one\nline two\n\nPara two", kind: "comedy" }, { id: "i2", title: "Payphone", kind: "fiction" }],
+    songs: [{ title: "Low Tide", artist: "Mira Kell", licence: "CC0", source: "https://example.org/b" }, { title: "Found one" }],
+    ep: { id: "WUFR-0007", number: 7, title: "Seven" } });
+  assert.equal(starterTitle(p), "For Ep 7 · A kettle <b> (+1)");
+  assert.equal(starterTitle({ ...p, ep: null, ideas: p.ideas.slice(0, 1) }), "Starter · A kettle <b>");
+  const html = starterHtml(p, new Date("2026-12-12T15:00:00Z"));
+  assert.match(html, /<b>Episode ID:<\/b> WUFR-0007/);
+  assert.match(html, /A kettle &lt;b&gt;/);
+  assert.match(html, /Line one<br>line two<\/p>\n<p>Para two/);
+  assert.match(html, /"Found one". Licence: not checked yet/);
+  assert.match(html, /12 December 2026/);
+  assert.equal(cleanPitch({ ideas: [{ title: "x" }], ep: { id: "../bad" } }).ep, null);
+});

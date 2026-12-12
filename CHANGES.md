@@ -18,6 +18,13 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-12 · PR #TBD2 · WUFR: Send to WUFR from the Writing Desk
+- For Alfred: ideas in the Writing Desk can be marked "could be WUFR" (`wufr`), and once sent to the Newsroom they carry
+  `pitched` marks with the starter doc's link and, when sent to an existing episode, its id. Read them only as context
+  (an idea already pitched is the WUFR side's now). Never write `wufr` or `pitched`, and never write to the Drive. The
+  WUFR brief in BACKLOG is done.
+- Data: `desk` `pieces/<id>` gain `wufr` and `pitched: [{ at, doc, ep? }]`. See DATA.md.
+
 ## 2026-12-12 · PR #159 · WUFR: the Booth shows the Newsroom's episode status
 - For Alfred: episodes in the Recording Booth now come from the WUFR project's nightly sync of the Production Board, keyed by
   a permanent episode id. Read `podcast` `episodes/*` for `stage`, `record`, `publish` and `aired`. Book firm writing and

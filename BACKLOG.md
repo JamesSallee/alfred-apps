@@ -24,71 +24,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 
 ## Open
 
-### WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status
-- Status: building (PR #159: Booth side; Desk side next)
-- Why: WUFR (James's podcast, a radio station that doesn't exist) is really made in a shared Google Drive folder, "the Newsroom",
-  where James, his ChatGPT producer and a separate WUFR Claude project write scripts, keep clips and plan episodes. Full
-  scripts don't belong in the Study, which has no real text editing. What the Study is good at: catching ideas (the Writing
-  Desk, where a story idea might turn into a radio bit instead), keeping songs and links (the Booth's crate) and the
-  soundboard. James wants the rooms and the Drive to stay in line without him being the one copying things across.
-- The flow and its rules:
-  - **Each piece of data has one writer, and data moves in fixed directions.** Ideas go Study → Drive. Episode status goes
-    Drive → Booth. Nothing travels in a circle.
-  - **The Drive is the studio.** Scripts, episodes, clips and strategy live there. Episode production data lives in one
-    Google Sheet (the Production Board), one row per episode, separate from the station's other planning.
-  - **The WUFR project is the clerk.** It is the only thing that reads the Drive. A nightly scheduled sync writes each
-    episode's status (number, title, stage, record and release dates, whether the release date is committed, aired,
-    songs played with their licences) into the Booth, matched by the episode's permanent ID, never by its number.
-  - **Licences start in the Booth.** The crate's licence log stays the first record of each song's licence. Songs sent
-    with a starter carry their licence; the Sheet keeps it per song through production; the Booth re-checks the synced
-    songs (share-alike clashes, missing licences) before release.
-  - **The Study never reads the Drive.** It only creates files in one Inbox folder.
-  - **Alfred** reads the Booth's episode status and plans blocks backwards from release dates. He is not in the handoff loop.
-- What:
-  - **Writing Desk:** a "could be WUFR" mark on an idea, so it can sit undecided between fiction and radio. On a marked
-    idea, "Send to WUFR" creates an *episode starter* Google Doc in the Newsroom's Inbox folder (title, the idea, its
-    notes, any crate songs James picks to go with it) and marks the idea "pitched" with the doc's link and date. Sending
-    again asks first. The Desk never reads anything back. If the send fails, the idea stays unpitched and says why.
-    - **Several ideas, one episode, at any time.** Tick several ideas and send them together as one starter. A send also
-      asks "New episode, or one already in the Booth?" (the list comes from the Booth's synced `episodes/*`, so the Desk
-      still never reads the Drive). Sending to an existing episode creates another doc in the Inbox, titled
-      "For Ep N · idea title" and carrying the episode ID, which the WUFR side files into that episode. Create-only, always.
-    - The idea shows "Pitched to Ep N · date"; the Booth's episode card lists the Desk ideas sent to it (a join inside the
-      Study, from the pitched marks). An episode with no ID yet (a fresh starter) can only be sent as new.
-  - **Recording Booth:** keeps the crate (songs and links, licence log), the soundboard and the run sheet. Its own episode
-    planning (stages, ticks, dates typed in the Booth) gives way to status written by the WUFR sync: the Booth shows each
-    episode read-only (stage, record and release dates, tentative or committed, aired), with "Open in the Drive" if the
-    sync supplies a link, and the usual licence notes on its songs.
-    "On air already" and the repeat warnings run from the synced songs played, matched to crate tracks by title and artist
-    where they can be.
-  - **Optional (James to say):** keep the run sheet and running order for recording day, with a jot box that stamps a note
-    with the cue it was written on, and a "Copy notes" button to paste them into the episode's doc.
-- Plumbing:
-  - **Study → Drive:** a Supabase edge function using a Google service account that is shared only on the Newsroom's Inbox
-    folder (Editor). The folder id and the account's key are Supabase secrets, never in the repo. Create-only: it never
-    lists, reads, edits or deletes Drive files.
-  - **WUFR project → Booth:** a write path scoped to the synced episode fields only (an edge function with its own secret,
-    or a narrow RLS policy), never the general app key. It can't touch the crate, pads, the Desk or any other room. Every
-    write carries `by: "wufr"` and `syncedAt`.
-- Data: `desk` `pieces/<id>` gains `wufr` (the "could be WUFR" mark) and `pitched: [{ at, doc, ep? }]` (one entry per send; `ep` is the WUFR episode ID when sent to an existing episode). `podcast` `episodes/<id>`
-  becomes the synced record, keyed by the WUFR permanent episode ID: `{ number, title, stage (plan|record|edit|publish|out),
-  record, publish, publishFirm (true = committed, false = tentative), aired, songs: [{ title, artist, licence, track? }],
-  doc?, by, syncedAt }`;
-  decide what happens to the existing episode-planning fields and any rows already there (none were stored as of 12 Dec).
-  DATA.md must name the WUFR sync as the only writer of those episode fields.
-- For Alfred: read `podcast` `episodes/*` for stage and dates; plan firm writing and recording blocks back from a
-  committed `publish` (`publishFirm`), and only pencil in work for a tentative one;
-  treat an episode as moved on only when its stage says so, and as released only when `aired` is set. Never write episodes,
-  pitched marks or anything in the Drive. Read `desk` ideas marked `wufr` only as context.
-- Settled (12 Dec, with the producer): permanent episode IDs; the five stages Plan, Record, Edit, Publish, Out;
-  tentative vs committed release dates; a Sheet for episode data; licences carried through production.
-- Open questions:
-  - Keep the run sheet and running order (with the jot box), or drop them now scripts live in the Drive?
-  - Which crate songs travel with a starter: picked by hand per pitch, or none?
-  - Does the Ledger tick anything when an episode airs?
-  - The WUFR project needs a scheduled task for the nightly sync, set up on its side; until then the Booth shows the last
-    sync's date so stale status is obvious.
-
 ### Receipt prices in the Larder
 - Status: idea (prices are read from receipt photos since PR #94 but not stored, pending James's call)
 - Why: see what groceries cost over time.
@@ -147,6 +82,7 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - What: sleep and workouts into the Ledger via the Google Health API.
 
 ## Done
+- **WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status** (PRs #159 and #TBD2, 12 Dec 2026). The Booth shows each episode read-only from the WUFR project's nightly sync of the Production Board (`wufr-sync`, its own secret, episodes only), with the Booth's running order, takes, cover and show notes kept apart in `prep/<id>`, synced songs re-checked against the licence log, and a jot box on the run sheet with "Copy notes". The Writing Desk marks ideas "could be WUFR" and sends one or several as a starter doc to the Newsroom's Inbox, for a new episode or an existing one (`wufr-pitch`, James's own Google account with full Drive scope, his choice; create-only in code). Open questions settled on the suggested defaults: run sheet kept; crate songs picked by hand per send; no Ledger tick on airing. Needs: deploys of both functions, the secrets `WUFR_SYNC_KEY` and `WUFR_INBOX_FOLDER`, the Drive API and scope on the Google Cloud project, and the WUFR project's scheduled sync.
 - **The morning note on the phone and watch** (PR #151, 12 Dec 2026). One tap when Alfred sends the note, through the Breather's push wiring with its own switch ("Tell me when it's ready, on this device"), opening the note in the Study (`index.html#morning`), also reachable from "Alfred's morning note" under Today's note. Needs the `alfred-mail` deploy.
 - **The Breather: ten minutes away from the desk** (PRs #147 and #149 (reviewed as #148), 11 Dec 2026). James's "healthy dopamine" for the late-morning and 3pm dips: a page in the Study with one errand on his feet (his own lifts, outside, Mara, the piano, a weekly treat) and one wonder (sometimes from his own cabinet of curiosities), each with a small drawing; and a tap on the phone and watch only just after a meeting ends with ten free minutes ahead (James's choice), never during a Focus session, at weekends or on days off, with "Not today". Web Push wiring shared by any future kind of tap. Needs the `breather` deploy and `breather.sql`.
 - **Bug: the link reader ran out of CPU** (PR #146, 11 Dec 2026). `reading-peek`'s parsing moved to `page.js`, one linear pass at a time (a made-up 3 MB page: 7.5 s before, under 10 ms after); shorteners followed by their Location header before any HTML is read; the body read as a stream and capped at 2 MB, with 600 KB parsed once scripts are cut out; what's known (title, url) goes back if parsing runs long. "Pack for the trip" skips a piece the reader can't manage (online only) and stops only after three misses in a row, saying how many it packed and skipped. Pieces titled "t.co" get one quiet retry, counted only once the reader answers. Needs the `reading-peek` deploy.

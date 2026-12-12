@@ -377,7 +377,12 @@ The podcast's workbench: a monthly radio half hour (four songs played whole, spo
 
 ## How the Booth and the Desk connect
 
-- **Ideas** stay in the Writing Desk; an episode links to one (`piece`).
+- **Ideas** stay in the Writing Desk. "Could be WUFR" marks one that might be a radio bit (`wufr`). "Send to WUFR" sends one
+  or several together, to a new episode or one already in the Booth, as an *episode starter* Google Doc in the Newsroom's
+  Inbox (`supabase/functions/wufr-pitch`, acting as James's own Google account; create-only). The ideas are then marked
+  `pitched` with the doc's link, and the Booth lists them on the episode they were sent to. The Desk never reads the Drive.
+  Setup: Drive API enabled and the drive scope and the function's address added to the Google Cloud project alfred-gtasks
+  uses, the secret `WUFR_INBOX_FOLDER`, then "Connect Google Drive" in the send sheet once.
 - **Link scripts** are Desk pieces too. Adding a link in the running order can create a comedy piece in the Desk, and the
   running order shows its stage and writing time.
 - **The Desk** tags any piece an unfinished episode uses ("On air · Ep 3 link"), linking to `podcast.html?ep=<id>`.

@@ -114,10 +114,16 @@ Receipt prices are read but not stored (pending James).
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `pieces/<id>` | `{ title, series, stage, publish, due, draft, link, notes, gather, gathers, banked, track, from, auto, created }` | Posts, ideas (stage Idea) and podcast link scripts. Ids are readable (`p-…` posts, `i-…` ideas). The ILKWIM schedule lives here and copies one way to Notion. |
+| `pieces/<id>` | `{ title, series, stage, publish, due, draft, link, notes, gather, gathers, banked, track, from, auto, created, wufr?, pitched? }` | Posts, ideas (stage Idea) and podcast link scripts. Ids are readable (`p-…` posts, `i-…` ideas). The ILKWIM schedule lives here and copies one way to Notion. |
 | `settings` | `{ checklist, remedies, tips }` | Stage checklist and stuck-remedies. |
 
+`wufr: true` marks an idea that "could be WUFR" (a radio bit for the podcast rather than a post or story; undecided).
+`pitched: [{ at, doc, ep? }]` has one entry per "Send to WUFR": `at` ISO time, `doc` the starter Google Doc's link in the
+Newsroom's Inbox, `ep` the WUFR episode id when it was sent to an existing episode (none = a new episode). Both are
+written only by the Desk; the doc is made by the `wufr-pitch` edge function, which only ever creates files.
+
 **Alfred:** read every Sunday for posts due. Change posts, dates and walks here (never in Notion), after James approves.
+Read ideas marked `wufr` and their `pitched` marks only as context; never write `wufr` or `pitched`.
 
 ### `training`: the Training Room
 
@@ -344,4 +350,5 @@ doesn't nudge James to write.
 - Storage bucket `wardrobe`: piece thumbnails.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
+- Vault secret `alfred_wufr_drive_refresh`: James's Google sign-in for `wufr-pitch` (Drive, create-only in code).
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
