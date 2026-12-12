@@ -1,6 +1,6 @@
 # The Breather: ten minutes away from the desk
 
-Status: draft for James's approval (11 Dec 2026). Nothing is built until he approves it.
+Status: approved by James, 11 Dec 2026.
 
 ## Why
 
@@ -127,7 +127,8 @@ All in the existing `study` app; no new tables.
 |---|---|---|
 | `breather/settings` | `{ on, windows: [{ from, to }], minMinutes }` | James's switch and windows. Defaults: off until he turns it on; 11:15 to 12:30 and 14:30 to 15:45; 10 minutes. |
 | `breather/push/<device>` | `{ endpoint, keys, ua, at }` | The device's push subscription. Written by the page, read by `breather`. |
-| `breather/day/<date>` | `{ taps: [{ window, at, minutes }], seen: { errand, wonder }[] }` | What was sent and shown today, so a window taps once and picks don't repeat. Cleared after 30 days. |
+| `breather/day/<date>` | `{ seen: { errand, wonder, kind, at }[], notToday? }` | Written by the page: what was shown, so picks don't repeat, and "Not today". Cleared after 30 days. |
+| `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written by the server only, so a window taps once. Kept apart from the page's row so the two never overwrite each other. |
 
 Plus, in `focus`: `running` `{ start, minutes }` while a session is on (see above).
 
