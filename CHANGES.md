@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-11 · PR #148 · The Breather taps the phone and watch
+## 2026-12-11 · PR #149 · The Breather taps the phone and watch
 - For Alfred: once deployed, the Study taps James's phone and watch just after a meeting ends, when ten free minutes follow inside 11:15–12:30 or 14:30–15:45. Your ◆ blocks count as busy, and one that ends counts as "a meeting ends", so a block that finishes right before a dip can earn him a breather. The Focus Room now keeps `focus` `running` while a session is on: you may read it (he's heads down), never write it. You may read `study` `breather/taps/*` to see a tap was sent; never comment on whether he took it. `breather/settings` and `push/*` are not yours to write.
 - Data: `study` `breather/taps/<date>`, `breather/settings`, `push/<device>`; `focus` `running` (DATA.md).
 
