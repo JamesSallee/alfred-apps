@@ -130,3 +130,19 @@ test("the episode starter: title, episode id for an existing episode, ideas, son
   assert.match(html, /12 December 2026/);
   assert.equal(cleanPitch({ ideas: [{ title: "x" }], ep: { id: "../bad" } }).ep, null);
 });
+
+test("a long quick-capture pitch arrives whole: short doc name, full text in the body", async () => {
+  const { cleanPitch, starterTitle, starterHtml, shortTitle } = await import("../supabase/functions/wufr-pitch/starter.js");
+  const pitch = "A late-night call-in show where the only caller is a lighthouse keeper who insists the fog has opinions. "
+    .repeat(5) + "And the last line lands here.";
+  const p = cleanPitch({ ideas: [{ id: "i1", title: pitch, notes: "N".repeat(12000), kind: "comedy" }] });
+  assert.equal(p.ideas[0].title, pitch.trim());
+  assert.equal(p.ideas[0].notes.length, 12000);
+  const name = starterTitle(p);
+  assert.ok(name.startsWith("Starter · A late-night call-in show") && name.endsWith("…") && name.length < 110, name);
+  const html = starterHtml(p);
+  assert.match(html, /And the last line lands here\./);
+  assert.match(html, /N{12000}/);
+  assert.equal(shortTitle("Payphone"), "Payphone");
+  assert.equal(shortTitle("First line\nsecond line"), "First line");
+});

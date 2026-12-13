@@ -4,11 +4,23 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy" };
+// Generous caps: they stop abuse, not pitches. A quick capture keeps the whole idea in its title, so a title is
+// never cut to fit a heading here; the doc gets a short name (shortTitle) and the full text goes in its body.
+const TITLE_MAX = 8000, NOTES_MAX = 60000, NAME_MAX = 90;
+
+/** A heading-sized version of an idea's title: its first line, cut at a word with "…" if it runs long. */
+export function shortTitle(title, max = NAME_MAX) {
+  const line = String(title || "").split(/\n/)[0].trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max - 1);
+  const at = cut.lastIndexOf(" ");
+  return (at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,;:.\u2013\u2014-]+$/, "") + "…";
+}
 
 /** The send, checked and trimmed: { ideas: [{ id, title, notes, kind }], songs: [{ title, artist, licence, source }], ep: { id, number, title } | null }. */
 export function cleanPitch(body) {
   const ideas = (Array.isArray(body?.ideas) ? body.ideas : []).slice(0, 12)
-    .map((x) => ({ id: str(x?.id, 60), title: str(x?.title, 200), notes: str(x?.notes, 8000), kind: KINDS[x?.kind] || "" }))
+    .map((x) => ({ id: str(x?.id, 60), title: str(x?.title, TITLE_MAX), notes: str(x?.notes, NOTES_MAX), kind: KINDS[x?.kind] || "" }))
     .filter((x) => x.title);
   if (!ideas.length) throw new Error("Pick at least one idea to send.");
   const songs = (Array.isArray(body?.songs) ? body.songs : []).slice(0, 20)
@@ -20,9 +32,11 @@ export function cleanPitch(body) {
   return { ideas, songs, ep };
 }
 
+const paras = (text) => text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`);
+
 /** "For Ep 7 · A kettle that won't boil" for an existing episode; "Starter · A kettle that won't boil (+1)" for a new one. */
 export function starterTitle({ ideas, ep }) {
-  const first = ideas[0].title + (ideas.length > 1 ? ` (+${ideas.length - 1})` : "");
+  const first = shortTitle(ideas[0].title) + (ideas.length > 1 ? ` (+${ideas.length - 1})` : "");
   return ep ? `For Ep ${ep.number ?? "?"} · ${first}` : `Starter · ${first}`;
 }
 
@@ -33,9 +47,12 @@ export function starterHtml({ ideas, songs, ep }, at = new Date()) {
     `<p><i>Sent from the Writing Desk on ${esc(day)}. ${ep ? `For episode ${esc(ep.number ?? "?")}${ep.title ? ` (${esc(ep.title)})` : ""}.` : "A new episode."}</i></p>`];
   if (ep) parts.push(`<p><b>Episode ID:</b> ${esc(ep.id)}</p>`);
   for (const x of ideas) {
-    parts.push(`<h2>${esc(x.title)}</h2>`);
+    const head = shortTitle(x.title);
+    parts.push(`<h2>${esc(head)}</h2>`);
     if (x.kind) parts.push(`<p><i>On the Desk as ${esc(x.kind)}.</i></p>`);
-    if (x.notes) parts.push(...x.notes.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`));
+    // The whole title whenever the heading had to shorten it: a long capture is the pitch itself.
+    if (head !== x.title) parts.push(...paras(x.title));
+    if (x.notes) parts.push(...paras(x.notes));
   }
   if (songs.length) {
     parts.push("<h2>Songs from the crate</h2><ul>");
