@@ -315,6 +315,7 @@ body.in-journal #journal{display:flex}
           <button class="chip" type="button" aria-pressed="false" data-f="ilkwim">ILKWIM</button>
           <button class="chip" type="button" aria-pressed="false" data-f="fiction">Fiction</button>
           <button class="chip" type="button" aria-pressed="false" data-f="comedy">Comedy</button>
+          <button class="chip" type="button" aria-pressed="false" data-f="wufr" title="Ideas marked could be WUFR, sent or not">Radio</button>
         </div>
         <div class="ideas" id="shelf"></div>
       </article>
@@ -634,8 +635,10 @@ function renderBank(all) {
   else el.innerHTML = `<span class="light" aria-hidden="true"></span><div class="txt"><span><b>Bank: empty.</b></span><span class="muted">Tick "This is the banked post" on any piece to fill it.</span></div>`;
 }
 
+// "Radio" is a filter on the WUFR mark, not a kind: a Fiction idea can be a possible radio bit too.
+const shelfShows = (p) => shelfFilter === "all" || (shelfFilter === "wufr" ? !!p.wufr || !!(p.pitched || []).length : p.track === shelfFilter);
 function renderShelf(all) {
-  const shelf = all.filter((p) => !p.publish && !isFinished(p) && (shelfFilter === "all" || p.track === shelfFilter))
+  const shelf = all.filter((p) => !p.publish && !isFinished(p) && shelfShows(p))
     .sort((a, b) => (b.created || "").localeCompare(a.created || ""));
   $("shelfCount").textContent = shelf.length + (shelf.length === 1 ? " piece" : " pieces");
   $("shelf").innerHTML = shelf.length ? shelf.map((p) => {
