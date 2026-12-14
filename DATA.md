@@ -171,7 +171,10 @@ Source of truth for personal to-dos.
 
 **Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
 Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these
-fields onto each chore task with `status` todo; nothing in the Study writes them.
+fields onto each chore task with `status` todo; nothing in the Study writes them. The Errand Book reads them: it tags
+a chore "James" or "Maggie" (only when `assignedFor` matches), can hide Maggie's, and leaves Maggie's out of the
+"By month" week totals. When a repeating task is ticked off in the Study, its next copy is made without these six
+fields, so it starts unassigned until the board assigns it.
 
 | Field | Shape | Why / notes |
 | --- | --- | --- |
