@@ -283,9 +283,16 @@ export function nextRepeat(x, doneDay = ymd(new Date())) {
       planFor = ok; if (due) due = plusMonths(due, gap);
     }
   }
-  const { id, doneAt, booked, snoozeUntil, snoozes, ...keep } = x;
+  // The chore board's fields belong to this copy only: the next copy starts unassigned (see DATA.md).
+  const { id, doneAt, booked, snoozeUntil, snoozes, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey, ...keep } = x;
   return { ...keep, status: "todo", due, planFor, booked: null, wantsSlot: false, triage: false,
     repeatOf: x.repeatOf || id, created: new Date().toISOString() };
+}
+/** Whose chore this copy is, from the chore board: "james", "maggie" or null (not assigned yet). The board's
+ *  `assignee` counts only when its `assignedFor` names this very copy; a stale one riding along is ignored. */
+export function choreOwner(x) {
+  if (!x || !x.id || x.assignedFor !== x.id) return null;
+  return x.assignee === "james" || x.assignee === "maggie" ? x.assignee : null;
 }
 /** Open tasks that are live today (not done, not snoozed). */
 export const openTasks = (todo, t = ymd(new Date())) => todoTasks(todo).filter((x) => x.status !== "done" && !(x.snoozeUntil > t));

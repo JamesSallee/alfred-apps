@@ -78,22 +78,12 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Why: the console hides evening habits by a name rule (bed / evening / night).
 - Data: `ledger` habits gain a flag.
 
-### Errand Book knows about the chore board
-- Status: idea (13 Dec 2026, James: someday)
-- Why: the chore board now shares chores between James and Maggie; the Errand Book doesn't know yet.
-- What: show a small "Maggie" tag on her chores (assignee "maggie" with a matching `assignedFor`), with a filter to
-  hide them (James chose tag + filter, 14 Dec 2026). When
-  ticking off a repeating chore makes its next copy, drop `assignee`, `assignedFor`, `assignedBy`, `assignedAt`,
-  `doneBy` and `nextKey` so a stale assignment doesn't ride along.
-- Data: none new; reads the chore board's fields on `todo` `tasks/<id>` (DATA.md).
-- For Alfred: nothing changes; he already trusts `assignee` only when `assignedFor` matches.
-- Open questions: none.
-
 ### Watch tiles and Google Health
 - Status: idea (Alfred Reference "Watch nudges", planned not built; Google Health integration paused until about end of December)
 - What: sleep and workouts into the Ledger via the Google Health API.
 
 ## Done
+- **Errand Book knows about the chore board** (PR #NNN, 14 Dec 2026). A quiet "James" or "Maggie" tag on chores the board has assigned (trusted only when `assignedFor` matches the task), a "Hide Maggie's chores" switch remembered on the device, Maggie's chores left out of the "By month" week totals, and the six board fields dropped when a repeat makes its next copy. The Errand Book never changes who a chore belongs to.
 - **WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status** (PRs #159 and #160, 12 Dec 2026). The Booth shows each episode read-only from the WUFR project's nightly sync of the Production Board (`wufr-sync`, its own secret, episodes only), with the Booth's running order, takes, cover and show notes kept apart in `prep/<id>`, synced songs re-checked against the licence log, and a jot box on the run sheet with "Copy notes". The Writing Desk marks ideas "could be WUFR" and sends one or several as a starter doc to the Newsroom's Inbox, for a new episode or an existing one (`wufr-pitch`, James's own Google account with full Drive scope, his choice; create-only in code). Open questions settled on the suggested defaults: run sheet kept; crate songs picked by hand per send; no Ledger tick on airing. Needs: deploys of both functions, the secrets `WUFR_SYNC_KEY` and `WUFR_INBOX_FOLDER`, the Drive API and scope on the Google Cloud project, and the WUFR project's scheduled sync.
 - **The morning note on the phone and watch** (PR #151, 12 Dec 2026). One tap when Alfred sends the note, through the Breather's push wiring with its own switch ("Tell me when it's ready, on this device"), opening the note in the Study (`index.html#morning`), also reachable from "Alfred's morning note" under Today's note. Needs the `alfred-mail` deploy.
 - **The Breather: ten minutes away from the desk** (PRs #147 and #149 (reviewed as #148), 11 Dec 2026). James's "healthy dopamine" for the late-morning and 3pm dips: a page in the Study with one errand on his feet (his own lifts, outside, Mara, the piano, a weekly treat) and one wonder (sometimes from his own cabinet of curiosities), each with a small drawing; and a tap on the phone and watch only just after a meeting ends with ten free minutes ahead (James's choice), never during a Focus session, at weekends or on days off, with "Not today". Web Push wiring shared by any future kind of tap. Needs the `breather` deploy and `breather.sql`.

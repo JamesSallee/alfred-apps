@@ -3,7 +3,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
 
-const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason } = await import("../js/rooms.js");
+const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason, choreOwner } = await import("../js/rooms.js");
 const { parseFocusPlan } = await import("../js/study.js");
 
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-12T15:00:00") });
@@ -78,6 +78,21 @@ test("ticking off a repeating errand makes the next one, on schedule", () => {
   assert.equal(nextRepeat({ id: "d", title: "One-off" }), null);
   assert.equal(repeatLabel({ n: 3, unit: "month" }), "every 3 months");
   assert.equal(repeatLabel({ n: 1, unit: "year" }), "every year");
+});
+
+test("the chore board's owner counts only for the copy it was made for, and never rides on to the next", () => {
+  const board = { assignedBy: "board", assignedAt: "2027-01-04T09:00:00Z", doneBy: "maggie", nextKey: "k1" };
+  const mine = { id: "c1", title: "Sweep", area: "Chores", assignee: "james", assignedFor: "c1", ...board };
+  const hers = { id: "c2", title: "Mop", area: "Chores", assignee: "maggie", assignedFor: "c2", ...board };
+  assert.equal(choreOwner(mine), "james");
+  assert.equal(choreOwner(hers), "maggie");
+  assert.equal(choreOwner({ ...hers, assignedFor: "c0" }), null, "a stale assignment from an earlier copy");
+  assert.equal(choreOwner({ id: "c3", area: "Chores" }), null, "not assigned yet");
+  assert.equal(choreOwner({ ...mine, assignee: "someone" }), null, "only the two names the board uses");
+  const next = nextRepeat({ ...hers, planFor: "2027-01-04", repeats: { n: 1, unit: "week" } }, "2027-01-06");
+  for (const k of ["assignee", "assignedFor", "assignedBy", "assignedAt", "doneBy", "nextKey"]) assert.ok(!(k in next), k + " dropped");
+  assert.equal(next.title, "Mop");
+  assert.equal(next.area, "Chores");
 });
 
 test("a pasted Focus Plan is read into blocks and hard stops", () => {

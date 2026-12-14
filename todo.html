@@ -83,6 +83,10 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .tag.new{border:1px dashed var(--brass);background:transparent;color:var(--brass-ink)}
 .tag.wait{background:var(--brass-soft);color:var(--brass-ink)}
 .tag.plan{background:var(--green-soft);color:var(--green)}
+/* Whose chore it is, from the chore board (James or Maggie). Quiet on purpose: a name, not a judgement. */
+.tag.who{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.tag.who.maggie{border-color:var(--brass);color:var(--brass-ink)}
+.whose{margin-top:8px}
 
 /* Months: the month ahead, week by week, with roughly how much errand time each week holds. */
 .views{display:flex;gap:6px}
@@ -191,6 +195,9 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
         <div class="head"><h2 id="fh">At a glance</h2></div>
         <div class="stat" id="stats"></div>
         <div class="chips" role="group" aria-label="Show one area" id="areaFilter"></div>
+        <div class="chips whose" role="group" aria-label="Whose chores" id="whoseFilter" hidden>
+          <button class="chip" type="button" data-whose="1" aria-pressed="false">Hide Maggie's chores</button>
+        </div>
       </article>
 
       <article class="card" aria-labelledby="gh" id="garageCard" hidden>
@@ -267,7 +274,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { todoTasks, todoBucket, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
+import { todoTasks, todoBucket, choreOwner, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { errands as garageErrands } from "./js/garage.js";
 import { findUrl, siteOf, suggestDrawer, DRAWERS } from "./js/reading.js";
@@ -284,6 +291,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 //                 the week the month ahead gives it), repeats: { n, unit: week|month|year } | null, repeatOf,
 //                 season: { from, to } (months 1–12, may wrap the new year) | null: a repeat skips ahead to it }
 //   settings    { areas: [..] }
+// The chore board (outside the Study) adds assignee, assignedFor, assignedBy, assignedAt, doneBy and nextKey to
+// Chores-area tasks. This page only reads them (choreOwner) and never changes them: hand-overs are on the board.
 // Alfred adds tasks from chat and sets `booked` once a slot is on the calendar. A server function copies
 // every change one way to Notion Tasks (see supabase/functions/alfred-notion).
 const store = openStore("todo");
@@ -328,11 +337,16 @@ $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long"
 
 // ---------- Render ----------
 let areaFilter = "all";
+// "Hide Maggie's chores": James's own and unassigned ones stay. Remembered on this device.
+let hideHers = false;
+try { hideHers = localStorage.getItem("todo-hide-hers") === "1"; } catch {}
+const isHers = (x) => choreOwner(x) === "maggie";
+const inView = (x) => (areaFilter === "all" || (x.area || "Other") === areaFilter) && !(hideHers && isHers(x));
 function render() {
   const all = todoTasks(store);
   const t = today();
   const open = all.filter((x) => x.status !== "done");
-  const shown = open.filter((x) => areaFilter === "all" || (x.area || "Other") === areaFilter);
+  const shown = open.filter(inView);
   const live = shown.filter((x) => !(x.snoozeUntil > t) && x.status !== "waiting");
 
   // Greeting
@@ -354,12 +368,15 @@ function render() {
   const used = [...new Set(open.map((x) => x.area || "Other"))].sort((a, b) => areas().indexOf(a) - areas().indexOf(b));
   if (areaFilter !== "all" && !used.includes(areaFilter)) areaFilter = "all";
   $("areaFilter").innerHTML = ["all", ...used].map((a) => `<button class="chip" type="button" data-area="${esc(a)}" aria-pressed="${a === areaFilter}">${a === "all" ? "All" : esc(a)}</button>`).join("");
+  const anyHers = open.some(isHers);
+  $("whoseFilter").hidden = !anyHers;
+  $("whoseFilter").querySelector("button").setAttribute("aria-pressed", String(hideHers));
   $("areaList").innerHTML = areas().map((a) => `<option value="${esc(a)}">`).join("");
 
   // Search results, the months, or the lists
   const q = $("q").value.trim();
   $("views").hidden = !!q;
-  if (q) { $("groups").innerHTML = foundView(all.filter((x) => areaFilter === "all" || (x.area || "Other") === areaFilter), q, t); renderSide(all, shown, t); return; }
+  if (q) { $("groups").innerHTML = foundView(all.filter(inView), q, t); renderSide(all, shown, t); return; }
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   if (view === "months") { $("groups").innerHTML = monthsView(shown.filter((x) => x.status !== "waiting"), t); renderSide(all, shown, t); return; }
   const by = Object.fromEntries(GROUPS.map(([k]) => [k, []]));
@@ -454,22 +471,24 @@ function monthsView(list, t) {
   const months = [0, 1, 2].map((i) => { const d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1 + i, 1); return ymd(d).slice(0, 7); });
   const end = addDays(ymd(new Date(+months[2].slice(0, 4), +months[2].slice(5, 7), 0)), 0);
   const placed = new Set();
-  const item = (x) => `<li><button class="body" type="button" data-edit="${x.id}"><span class="title">${esc(x.title)}</span><span class="sz">${x.size ? sizeTxt(x.size) : "size?"}</span></button></li>`;
+  const item = (x) => `<li><button class="body" type="button" data-edit="${x.id}"><span class="title">${esc(x.title)}${isHers(x) ? ' <span class="tag who maggie">Maggie</span>' : ""}</span><span class="sz">${x.size ? sizeTxt(x.size) : "size?"}</span></button></li>`;
+  // Maggie's chores are listed but never counted against James's week (DATA.md, the chore board).
+  const mineMins = (xs) => xs.filter((x) => !isHers(x)).reduce((a, x) => a + (Number(x.size) || 0), 0);
   const html = months.map((m, i) => {
     const first = i === 0 ? thisWeek : mondayOf(m + "-01") < m + "-01" ? addDays(mondayOf(m + "-01"), 7) : m + "-01";
     const weeks = []; for (let w = first; w.slice(0, 7) <= m && w <= end; w = addDays(w, 7)) weeks.push(w);
     const rows = weeks.map((w) => {
       const tasks = open.filter((x) => { const k = weekOf(x); return k && (k === w || (w === thisWeek && k < thisWeek)); }).sort(sorter);
       tasks.forEach((x) => placed.add(x.id));
-      const mins = tasks.reduce((a, x) => a + (Number(x.size) || 0), 0);
-      const chores = tasks.filter(isChore).reduce((a, x) => a + (Number(x.size) || 0), 0);
+      const mins = mineMins(tasks);
+      const chores = mineMins(tasks.filter(isChore));
       const label = (w === thisWeek ? "This week · " : "") + "w/c " + short(w).replace(/^\w+ /, "");
       return `<div class="week"><div class="wh"><span>${label}</span><span class="${mins > WEEK_MAX ? "over" : ""}">${tasks.length ? minsTxt(mins) + " of about " + WEEK_BUDGET / 60 + " h" + (chores ? ` · chores ${minsTxt(chores)}` : "") : "free"}</span></div>
         ${tasks.length ? `<ul>${tasks.map(item).join("")}</ul>` : ""}</div>`;
     }).join("");
     const loose = open.filter((x) => !placed.has(x.id) && !weekOf(x) && x.planFor && (x.planFor.slice(0, 7) === m || (i === 0 && x.planFor.slice(0, 7) < m))).sort(sorter);
     loose.forEach((x) => placed.add(x.id));
-    const looseMins = loose.reduce((a, x) => a + (Number(x.size) || 0), 0);
+    const looseMins = mineMins(loose);
     return `<section class="card month" aria-label="${planLabel(m, t)}"><h2>${planLabel(m, t)}<span class="n muted">${loose.length ? `${loose.length} still to place · ${minsTxt(looseMins)}` : ""}</span></h2>
       ${rows}
       ${loose.length ? `<div class="week"><div class="wh"><span>Sometime in ${planLabel(m, t).split(" ")[0]}</span><span>${minsTxt(looseMins)}</span></div><ul>${loose.map(item).join("")}</ul></div>` : ""}
@@ -501,6 +520,8 @@ function row(x, words = [], extra = "") {
   if (x.repeats?.unit) tags.push(`<span>↻ ${repeatLabel(x.repeats, x.season)}</span>`);
   if (x.size) tags.push(`<span>${sizeTxt(x.size)}</span>`);
   if (x.status === "doing") tags.push(`<span class="tag booked">doing</span>`);
+  const who = choreOwner(x);
+  if (who) tags.push(`<span class="tag who ${who}">${who === "maggie" ? "Maggie" : "James"}</span>`);
   // Asks: a booked time that's passed, or something snoozed three times.
   let ask = "";
   if (x.booked?.start && new Date(x.booked.end || x.booked.start) < new Date()) {
@@ -556,6 +577,7 @@ document.addEventListener("click", (e) => {
   if (!b) { closeMenu(); return; }
   const d = b.dataset;
   if (d.area) { areaFilter = d.area; render(); return; }
+  if (d.whose) { hideHers = !hideHers; try { localStorage.setItem("todo-hide-hers", hideHers ? "1" : "0"); } catch {} render(); return; }
   if (d.view) { view = d.view; try { localStorage.setItem("todo-view", view); } catch {} render(); return; }
   if (d.edit) { openEditor(d.edit); return; }
   if (d.pri) { const x = find(d.pri); const next = { High: "Low", Normal: "High", Low: "Normal" }[x.priority || "Normal"]; save({ ...x, priority: next }); return; }

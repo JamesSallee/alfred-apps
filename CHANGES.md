@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-14 · PR #NNN · The Errand Book shows whose chore it is
+- For Alfred: nothing new to do. The Errand Book now tags a chore "James" or "Maggie" when the chore board's
+  `assignee` is trusted (`assignedFor` equals the task's own id), can hide Maggie's chores, and leaves Maggie's out of
+  the week totals in "By month". Ticking off a repeating task in the Study (Errand Book, Ledger or calendar ticks) now
+  starts its next copy without the six chore board fields, so a fresh copy is unassigned until the board assigns it.
+  The rules for you are unchanged: read the fields, never write them.
+- Data: no new fields; `nextRepeat` drops `assignee`, `assignedFor`, `assignedBy`, `assignedAt`, `doneBy` and `nextKey`
+  on the next copy. See DATA.md.
+
 ## 2026-12-14 · PR #163 · The chore board shares chores with Maggie
 - For Alfred: a chore board outside the Study now shares the Errand Book's Chores-area tasks between James and Maggie
   and writes `assignee`, `assignedFor`, `assignedBy`, `assignedAt`, `doneBy` and `nextKey` onto them. Trust `assignee`
