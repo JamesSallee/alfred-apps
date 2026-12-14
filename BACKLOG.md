@@ -32,12 +32,17 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Data: likely a `price` on `larder` items/pantry or a new key. Shared room: needs care.
 - Open questions: does James want this at all; is it visible to the household.
 
-### Send Reading Room pieces to Kindle
-- Status: idea (a test EPUB was made; waiting on James to try sending one)
-- Why: read longer shelf pieces on the Kindle rather than the phone.
-- What: a "Send to Kindle" action on a shelf piece that builds an EPUB from the offline copy and emails it to the Kindle address.
-- Data: `reading` items gain `sentTo` / `sentAt` style marks (check DATA.md: `sentAt` already means "suggested" for From-the-feed items, so pick a distinct field).
-- Open questions: does the test send work; which mail route (the morning note's sender or another).
+### Send Reading Room pieces to Kindle, with "Finished" coming back
+- Status: approved (14 Dec 2026, by James: the "Finished link" design). Build waits on two checks: the first test send (6 Dec) never arrived, and the Kindle's own browser hasn't been tried on an HTTPS page yet.
+- Why: read shelf pieces on the old Kindle and have the room know when they're done, without ticking things off twice.
+- What:
+  - Reading Room: "Send to Kindle" on a shelf piece builds an EPUB from the offline copy (title, author, site, link on the first page; pictures in greyscale, sized for the screen) and sends it. The piece shows "On Kindle" with the date and stays on the shelf.
+  - Each EPUB ends with a "Finished ✓" link. Tapping it on the Kindle opens a tiny page that marks the piece read (`readAt`) and says so. The link carries a per-piece token, so it works without signing in on the Kindle.
+  - Reading it in the room first is fine: the Kindle copy just goes stale; tapping Finished later changes nothing.
+- Data: `reading` items gain `kindleAt` (sent) and `kindleToken` (for the Finished link). Not `sentAt`/`sentTo`: those mean "suggested" for From-the-feed items.
+- Mail route (open): the morning note's sender (`onboarding@resend.dev`) can only mail its own account owner, so it can't reach a kindle.com address. Options: a verified sending domain in Resend; or the room shares the EPUB file to the phone's mail app (James adds the Kindle address once). Whichever sender it is must be on the approved list of the Amazon account the Kindle belongs to.
+- For Alfred: count "On Kindle" pieces as in progress, not unread; never resend a piece without asking.
+- Open questions: why the test didn't arrive; does the Kindle browser open an HTTPS link; which mail route.
 
 ### A voice route for groceries that doesn't need "in Google Tasks"
 - Status: idea
