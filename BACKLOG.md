@@ -32,18 +32,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Data: likely a `price` on `larder` items/pantry or a new key. Shared room: needs care.
 - Open questions: does James want this at all; is it visible to the household.
 
-### Send Reading Room pieces to Kindle, with "Finished" coming back
-- Status: approved (14 Dec 2026, by James: the "Finished link" design). Build waits on two checks: the first test send (6 Dec) never arrived, and the Kindle's own browser hasn't been tried on an HTTPS page yet.
-- Why: read shelf pieces on the old Kindle and have the room know when they're done, without ticking things off twice.
-- What:
-  - Reading Room: "Send to Kindle" on a shelf piece builds an EPUB from the offline copy (title, author, site, link on the first page; pictures in greyscale, sized for the screen) and sends it. The piece shows "On Kindle" with the date and stays on the shelf.
-  - Each EPUB ends with a "Finished ✓" link. Tapping it on the Kindle opens a tiny page that marks the piece read (`readAt`) and says so. The link carries a per-piece token, so it works without signing in on the Kindle.
-  - Reading it in the room first is fine: the Kindle copy just goes stale; tapping Finished later changes nothing.
-- Data: `reading` items gain `kindleAt` (sent) and `kindleToken` (for the Finished link). Not `sentAt`/`sentTo`: those mean "suggested" for From-the-feed items.
-- Mail route (open): the morning note's sender (`onboarding@resend.dev`) can only mail its own account owner, so it can't reach a kindle.com address. Options: a verified sending domain in Resend; or the room shares the EPUB file to the phone's mail app (James adds the Kindle address once). Whichever sender it is must be on the approved list of the Amazon account the Kindle belongs to.
-- For Alfred: count "On Kindle" pieces as in progress, not unread; never resend a piece without asking.
-- Open questions: why the test didn't arrive; does the Kindle browser open an HTTPS link; which mail route.
-
 ### A voice route for groceries that doesn't need "in Google Tasks"
 - Status: idea
 - Why: Gemini's own "shopping list" goes to Google Keep, which has no API, so a voice add only reaches the Larder if James remembers to say "in Google Tasks" (PR #92).
@@ -88,6 +76,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - What: sleep and workouts into the Ledger via the Google Health API.
 
 ## Done
+
+- **The Reading Room on the Kindle** (PR #167, 14 Dec 2026). Replaces the Send-to-Kindle email idea: James's jailbroken Kindle runs KOReader, whose built-in Wallabag sync now talks to `reading-kindle`. Unread shelf pieces come down as text-only EPUBs; pieces marked finished go back as read; pieces read in the room drop off the Kindle. No email, no Amazon.
 - **Errand Book knows about the chore board** (PR #164, 14 Dec 2026). A quiet "James" or "Maggie" tag on chores the board has assigned (trusted only when `assignedFor` matches the task), a "Hide Maggie's chores" switch remembered on the device, Maggie's chores left out of the "By month" week totals, and the six board fields dropped when a repeat makes its next copy. The Errand Book never changes who a chore belongs to.
 - **WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status** (PRs #159 and #160, 12 Dec 2026). The Booth shows each episode read-only from the WUFR project's nightly sync of the Production Board (`wufr-sync`, its own secret, episodes only), with the Booth's running order, takes, cover and show notes kept apart in `prep/<id>`, synced songs re-checked against the licence log, and a jot box on the run sheet with "Copy notes". The Writing Desk marks ideas "could be WUFR" and sends one or several as a starter doc to the Newsroom's Inbox, for a new episode or an existing one (`wufr-pitch`, James's own Google account with full Drive scope, his choice; create-only in code). Open questions settled on the suggested defaults: run sheet kept; crate songs picked by hand per send; no Ledger tick on airing. Needs: deploys of both functions, the secrets `WUFR_SYNC_KEY` and `WUFR_INBOX_FOLDER`, the Drive API and scope on the Google Cloud project, and the WUFR project's scheduled sync.
 - **The morning note on the phone and watch** (PR #151, 12 Dec 2026). One tap when Alfred sends the note, through the Breather's push wiring with its own switch ("Tell me when it's ready, on this device"), opening the note in the Study (`index.html#morning`), also reachable from "Alfred's morning note" under Today's note. Needs the `alfred-mail` deploy.
