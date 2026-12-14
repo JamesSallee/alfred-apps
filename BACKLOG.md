@@ -32,13 +32,6 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Data: likely a `price` on `larder` items/pantry or a new key. Shared room: needs care.
 - Open questions: does James want this at all; is it visible to the household.
 
-### Send Reading Room pieces to Kindle
-- Status: idea (a test EPUB was made; waiting on James to try sending one)
-- Why: read longer shelf pieces on the Kindle rather than the phone.
-- What: a "Send to Kindle" action on a shelf piece that builds an EPUB from the offline copy and emails it to the Kindle address.
-- Data: `reading` items gain `sentTo` / `sentAt` style marks (check DATA.md: `sentAt` already means "suggested" for From-the-feed items, so pick a distinct field).
-- Open questions: does the test send work; which mail route (the morning note's sender or another).
-
 ### A voice route for groceries that doesn't need "in Google Tasks"
 - Status: idea
 - Why: Gemini's own "shopping list" goes to Google Keep, which has no API, so a voice add only reaches the Larder if James remembers to say "in Google Tasks" (PR #92).
@@ -83,6 +76,8 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - What: sleep and workouts into the Ledger via the Google Health API.
 
 ## Done
+
+- **The Reading Room on the Kindle** (PR #167, 14 Dec 2026). Replaces the Send-to-Kindle email idea: James's jailbroken Kindle runs KOReader, whose built-in Wallabag sync now talks to `reading-kindle`. Unread shelf pieces come down as text-only EPUBs; pieces marked finished go back as read; pieces read in the room drop off the Kindle. No email, no Amazon.
 - **Errand Book knows about the chore board** (PR #164, 14 Dec 2026). A quiet "James" or "Maggie" tag on chores the board has assigned (trusted only when `assignedFor` matches the task), a "Hide Maggie's chores" switch remembered on the device, Maggie's chores left out of the "By month" week totals, and the six board fields dropped when a repeat makes its next copy. The Errand Book never changes who a chore belongs to.
 - **WUFR: the Study hands ideas to the podcast's Drive and shows each episode's status** (PRs #159 and #160, 12 Dec 2026). The Booth shows each episode read-only from the WUFR project's nightly sync of the Production Board (`wufr-sync`, its own secret, episodes only), with the Booth's running order, takes, cover and show notes kept apart in `prep/<id>`, synced songs re-checked against the licence log, and a jot box on the run sheet with "Copy notes". The Writing Desk marks ideas "could be WUFR" and sends one or several as a starter doc to the Newsroom's Inbox, for a new episode or an existing one (`wufr-pitch`, James's own Google account with full Drive scope, his choice; create-only in code). Open questions settled on the suggested defaults: run sheet kept; crate songs picked by hand per send; no Ledger tick on airing. Needs: deploys of both functions, the secrets `WUFR_SYNC_KEY` and `WUFR_INBOX_FOLDER`, the Drive API and scope on the Google Cloud project, and the WUFR project's scheduled sync.
 - **The morning note on the phone and watch** (PR #151, 12 Dec 2026). One tap when Alfred sends the note, through the Breather's push wiring with its own switch ("Tell me when it's ready, on this device"), opening the note in the Study (`index.html#morning`), also reachable from "Alfred's morning note" under Today's note. Needs the `alfred-mail` deploy.

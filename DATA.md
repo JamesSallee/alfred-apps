@@ -210,8 +210,11 @@ order); never comment on how often he plays them.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt }` | `kind` read \| curio. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
+| `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt, readVia }` | `kind` read \| curio. `readVia: "kindle"` when it was finished on the Kindle (`reading-kindle` writes it with `readAt`); `source: "kindle"` for a link added there. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
 | `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded }` | Drawers and attic rule (60 days). |
+| `kindle` | `{ hash }` | SHA-256 of the Kindle's token for `reading-kindle` (KOReader's Wallabag sync). Set up once; never touch, never the token itself. |
+
+**Kindle:** KOReader on James's old Kindle syncs the unread shelf through `reading-kindle` (it poses as a Wallabag server). Each sync downloads unread shelf pieces as small text-only EPUBs and sends back the ones he marked finished, which get `readAt`. Pieces read in the room drop off the Kindle at its next sync.
 
 **Alfred:** suggest at most two reads in the Sunday plan text and one From-the-feed pick. Gift ideas come from Wants & gifts. Never counts as to-dos.
 

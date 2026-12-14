@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-14 · PR #167 · The Reading Room on the Kindle
+- For Alfred: James reads shelf pieces on his old Kindle in KOReader, synced through `reading-kindle`. A piece with `readVia: "kindle"` was finished there: count it read like any other. Pieces added from the Kindle arrive with `source: "kindle"` and no title until the room measures them. Never read, change or mention the `kindle` token row. If he says the Kindle didn't sync, the likely causes are Wi-Fi or the function not deployed; don't guess at the token.
+- Data: `reading` `kindle` `{ hash }`; items gain `readVia`. New edge function `reading-kindle` (verify_jwt off, checks its own token).
+
 ## 2026-12-14 · PR #164 · The Errand Book shows whose chore it is
 - For Alfred: nothing new to do. The Errand Book now tags a chore "James" or "Maggie" when the chore board's
   `assignee` is trusted (`assignedFor` equals the task's own id), can hide Maggie's chores, and leaves Maggie's out of
