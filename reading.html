@@ -597,7 +597,7 @@ const save = (it) => { const { id, ...v } = it; store.set("items/" + id, v); };
 const pref = (k, d) => { try { return localStorage.getItem("alfred:reading:" + k) || d; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem("alfred:reading:" + k, v); } catch {} };
 
-let view = pref("view", "case"), openId = null, q = "", sort = pref("sort", "new"), drawerOpen = null, editing = null;
+let view = pref("view", "case"), openId = null, marking = null, q = "", sort = pref("sort", "new"), drawerOpen = null, editing = null;
 $("sort").value = sort;
 
 // Cloth colours for the spines; each piece keeps its own, from a hash of its id.
@@ -716,7 +716,10 @@ function render() {
 
   const o = openId && get(openId);
   $("open").hidden = !o || !!o.readAt;
-  if (o && !o.readAt) $("open").innerHTML = openCard(o);
+  // While "What you took from it" is open, leave the card alone: rebuilding it on a sync (say, coming back from the
+  // article in another tab) would drop the line, the focus and the phone's keyboard, and jump the page.
+  const typing = o && marking === o.id && $("open").dataset.for === o.id && $("readNote");
+  if (o && !o.readAt && !typing) { $("open").innerHTML = openCard(o); $("open").dataset.for = o.id; }
 
   // Cabinet
   const ds = drawers();
@@ -811,7 +814,7 @@ function openCard(it) {
         <button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>
         <button class="btn quiet" type="button" data-close-open>Close</button>
       </div>
-      <form class="inline" id="readForm" hidden><label for="readNote" hidden>What you took from it</label>
+      <form class="inline" id="readForm"${marking === it.id ? "" : " hidden"}><label for="readNote" hidden>What you took from it</label>
         <input id="readNote" placeholder="One line on what you took from it (optional)"><button class="btn ox" type="submit">Done</button></form>
       ${isOnlineOnly(it) ? '<div class="onlineonly">☁ Online only: the site showed a paywall or a sign-in, or the link reader couldn\'t manage the page. It tries again at the next pack.</div>' : ""}
       ${errandsLine(it)}${deskLine(it)}
@@ -823,11 +826,11 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button, a"); if (!b) return;
   const d = b.dataset;
   if (d.view) { view = d.view; setPref("view", view); render(); return; }
-  if (d.open) { openId = openId === d.open ? null : d.open; render(); if (openId) $("open").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
-  if ("closeOpen" in d) { openId = null; render(); return; }
+  if (d.open) { openId = openId === d.open ? null : d.open; marking = null; render(); if (openId) $("open").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+  if ("closeOpen" in d) { openId = null; marking = null; render(); return; }
   if (d.opened) { const it = get(d.opened); if (it) save({ ...it, openedAt: nowIso() }); return; } // the link itself opens in a new tab
   if (d.mins) { const it = get(openId); if (it) save({ ...it, minutes: Number(d.mins) }); return; }
-  if (b.id === "markRead") { $("readForm").hidden = false; $("readNote").focus(); return; }
+  if (b.id === "markRead") { marking = openId; $("readForm").hidden = false; $("readNote").focus(); return; }
   if (d.err) { openErrand(d.err); return; }
   if (d.tosite) { toSites(d.tosite); return; }
   if (d.desk) { openDesk(d.desk); return; }
@@ -897,7 +900,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const it = get(openId); if (!it) return;
   const note = $("readNote").value.trim();
-  const finish = () => { save({ ...it, readAt: nowIso(), note: note || it.note || "", openedAt: it.openedAt || nowIso() }); openId = null; toast("Read. The ribbon's in.", () => save(it)); };
+  const finish = () => { save({ ...it, readAt: nowIso(), note: note || it.note || "", openedAt: it.openedAt || nowIso() }); openId = null; marking = null; toast("Read. The ribbon's in.", () => save(it)); };
   const sp = $("openSpine");
   if (sp && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     sp.querySelector(".rib").hidden = false; sp.classList.add("drop"); setTimeout(finish, 600);
@@ -1323,7 +1326,7 @@ async function openReader(id) {
 }
 $("readerDone").onclick = () => {
   $("readerDlg").close();
-  openId = readerFor; render();
+  openId = readerFor; marking = readerFor; render();
   $("open").scrollIntoView({ block: "nearest" });
   $("readForm").hidden = false; $("readNote").focus();
 };
