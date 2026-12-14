@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-14 · PR #TBD · The chore board shares chores with Maggie
+## 2026-12-14 · PR #163 · The chore board shares chores with Maggie
 - For Alfred: a chore board outside the Study now shares the Errand Book's Chores-area tasks between James and Maggie
   and writes `assignee`, `assignedFor`, `assignedBy`, `assignedAt`, `doneBy` and `nextKey` onto them. Trust `assignee`
   only when `assignedFor` equals the task's own id. Plan, size and book only James's chores and unassigned ones; never
