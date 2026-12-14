@@ -18,6 +18,14 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-14 · PR #TBD · The chore board shares chores with Maggie
+- For Alfred: a chore board outside the Study now shares the Errand Book's Chores-area tasks between James and Maggie
+  and writes `assignee`, `assignedFor`, `assignedBy`, `assignedAt`, `doneBy` and `nextKey` onto them. Trust `assignee`
+  only when `assignedFor` equals the task's own id. Plan, size and book only James's chores and unassigned ones; never
+  schedule, nudge or count Maggie's (at most one line with how many she has open). Never write these fields; hand-overs
+  happen on the board. This replaces "every chore runs through James".
+- Data: `todo` `tasks/<id>` gain the six chore board fields (written only by the chore board). See DATA.md.
+
 ## 2026-12-12 · PR #161 · Building comes back to Alfred
 - For Alfred: you build the Study again. When James asks for a feature or fix, build it and bring back a PR for him
   to merge; no more briefs handed to Claude Code. Keep updating DATA.md and adding a "For Alfred" line here with

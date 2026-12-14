@@ -39,7 +39,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
-| `todo` | Errand Book | the room; Alfred; `alfred-gtasks` | read and write (source of truth for to-dos) |
+| `todo` | Errand Book | the room; Alfred; `alfred-gtasks`; the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
@@ -165,9 +165,26 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
+
+**Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
+Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these
+fields onto each chore task with `status` todo; nothing in the Study writes them.
+
+| Field | Shape | Why / notes |
+| --- | --- | --- |
+| `assignee` | `"james"` \| `"maggie"` | Whose chore this copy is. Missing = not assigned yet. |
+| `assignedFor` | task id | The id of the task copy the assignment was made for. **Trust `assignee` only when `assignedFor` equals the task's own id:** the Errand Book copies a repeating task's fields onto its next copy, so a stale `assignee` can ride along. If they differ, treat the chore as unassigned. |
+| `assignedBy`, `assignedAt` | text, ISO time | Who made the assignment and when (the board's bookkeeping). |
+| `doneBy` | `"james"` \| `"maggie"` | Who ticked it off on the board. Ticking in the Errand Book still works as before and doesn't set it. |
+| `nextKey` | text | The board's own bookkeeping for the next copy. Opaque; never read meaning into it. |
+
+**Alfred and the chore board:** read only. Plan, size and book only chores assigned to James (`assignee` "james" with a
+matching `assignedFor`) or not assigned yet. Maggie's chores are never scheduled, sized, nudged or counted against his
+errand hours; the Sunday plan may say in one line how many she has open, nothing more. Never write, change or clear any
+of these six fields, and never move a chore between them: hand-overs happen on the chore board.
 
 ### `podcast`: the Recording Booth
 
