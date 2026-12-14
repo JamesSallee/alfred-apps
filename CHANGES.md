@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-14 · PR #NNN · The Errand Book shows whose chore it is
+## 2026-12-14 · PR #164 · The Errand Book shows whose chore it is
 - For Alfred: nothing new to do. The Errand Book now tags a chore "James" or "Maggie" when the chore board's
   `assignee` is trusted (`assignedFor` equals the task's own id), can hide Maggie's chores, and leaves Maggie's out of
   the week totals in "By month". Ticking off a repeating task in the Study (Errand Book, Ledger or calendar ticks) now
