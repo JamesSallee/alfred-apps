@@ -78,6 +78,17 @@ In the build PR, move the brief to **Done** with its PR number and add the "For 
 - Why: the console hides evening habits by a name rule (bed / evening / night).
 - Data: `ledger` habits gain a flag.
 
+### Errand Book knows about the chore board
+- Status: idea (13 Dec 2026, James: someday)
+- Why: the chore board now shares chores between James and Maggie; the Errand Book doesn't know yet.
+- What: show a small "Maggie" tag on her chores (assignee "maggie" with a matching `assignedFor`), with a filter to
+  hide them (James chose tag + filter, 14 Dec 2026). When
+  ticking off a repeating chore makes its next copy, drop `assignee`, `assignedFor`, `assignedBy`, `assignedAt`,
+  `doneBy` and `nextKey` so a stale assignment doesn't ride along.
+- Data: none new; reads the chore board's fields on `todo` `tasks/<id>` (DATA.md).
+- For Alfred: nothing changes; he already trusts `assignee` only when `assignedFor` matches.
+- Open questions: none.
+
 ### Watch tiles and Google Health
 - Status: idea (Alfred Reference "Watch nudges", planned not built; Google Health integration paused until about end of December)
 - What: sleep and workouts into the Ledger via the Google Health API.
