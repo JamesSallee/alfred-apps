@@ -1790,6 +1790,14 @@ library = libraryRoom({
   openSheet(html) { $("libSheet").innerHTML = html; if (!$("libDlg").open) $("libDlg").showModal(); },
   closeSheet() { $("libDlg").close(); },
   onSheetClose(fn) { sheetClose = fn; },
+  // Alfred, for the shelf photo (larder-ai r_shelf). -> data, or throws with a plain message.
+  async ai(body) {
+    if (!navigator.onLine) throw new Error("You're offline, so Alfred can't look just now.");
+    const { data, error } = await supabase.functions.invoke("larder-ai", { body });
+    if (error) { let msg = ""; try { msg = (await error.context.json()).error; } catch { /* none */ } throw new Error(msg || "Alfred couldn't look just now."); }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
 });
 $("libDlg").addEventListener("close", () => sheetClose?.());
 $("libDlg").addEventListener("click", (e) => { if (e.target.closest("[data-close]") || e.target === $("libDlg")) $("libDlg").close(); });
