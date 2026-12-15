@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-15 · PR #??? · The Reading Room gets tabs and a Library
+- For Alfred: the Reading Room now has three tabs (Reading room, Address book, Library). The Library holds the books James owns (`books/*`, office shelves for now) and his Goodreads shelves from its export (`goodreads`: reading now, want to read, read). Use it: what he's reading now comes from `goodreads`, and check the Library before suggesting he buy or be given a book. Lending: once a loan is 21 days old, one quiet line in the morning note asking how the borrower is enjoying it, then set `lent.askedAt` (the only field you write). Never ask twice or chase the book. Goodreads' shelf feeds are gone, so don't try to fetch them; the export is only as fresh as his last load.
+- Data: `reading` gains `books/<id>`, `goodreads`, `settings.libby` (details in DATA.md).
+
 ## 2026-12-14 · PR #167 · The Reading Room on the Kindle
 - For Alfred: James reads shelf pieces on his old Kindle in KOReader, synced through `reading-kindle`. A piece with `readVia: "kindle"` was finished there: count it read like any other. Pieces added from the Kindle arrive with `source: "kindle"` and no title until the room measures them. Never read, change or mention the `kindle` token row. If he says the Kindle didn't sync, the likely causes are Wi-Fi or the function not deployed; don't guess at the token.
 - Data: `reading` `kindle` `{ hash }`; items gain `readVia`. New edge function `reading-kindle` (verify_jwt off, checks its own token).
