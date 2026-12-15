@@ -1,0 +1,23 @@
+# The Library's nightly NAS sync, as a UGOS Docker Compose project (for example /volume1/docker/library-sync/).
+# Copy library-sync.sh next to this file and put the two secrets in a .env file beside it (never in the repo):
+#   LIBRARY_NAS_URL=https://<project>.supabase.co/functions/v1/library-nas
+#   LIBRARY_NAS_TOKEN=<the NAS token>
+#   LIBRARY_BASE=<Calibre-Web's tailnet address, optional>
+services:
+  library-sync:
+    image: alpine:3.20
+    container_name: library-sync
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - METADATA_DB=/calibre/metadata.db
+      - TZ=America/New_York
+    volumes:
+      - ./library-sync.sh:/library-sync.sh:ro
+      - "/volume2/media/Calibre Library:/calibre:ro"
+    # Once now, then every night at about 3 am.
+    command: >
+      sh -c "apk add --no-cache sqlite curl >/dev/null &&
+             sh /library-sync.sh;
+             while true; do now=$$(date +%s); next=$$(date -d \"$$(date +%Y-%m-%d) 03:00\" +%s 2>/dev/null || echo $$((now+86400)));
+             [ $$next -le $$now ] && next=$$((next+86400)); sleep $$((next-now)); sh /library-sync.sh || true; done"

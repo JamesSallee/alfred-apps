@@ -7,6 +7,8 @@
 //                 note ("What I took from it"), readAt?, addedAt, source: scan | search | hand | photo | kindle | nas }
 //   goodreads   { importedAt, books: [{ gid, title, author, isbn, shelf: to-read | currently-reading | read,
 //                 rating, dateRead, dateAdded }] }   from Goodreads' library export (My Books › Import and export).
+//   nas-books   { syncedAt, base, books: [{ cid, title, authors, isbn, year }] }  the ebooks in Calibre-Web on the NAS,
+//               sent each night by nas/library-sync.sh through supabase/functions/library-nas. Read only here.
 //   settings.libby  [{ name, key }]  his Libby cards; key is the library's part of a libbyapp.com/search/<key>/ address.
 // Nothing here is a to-do and nothing is scored: no counts of books read, no targets.
 
@@ -169,6 +171,29 @@ export function loansToAskAbout(books, today) {
 }
 export const lend = (b, to, at) => ({ ...b, lent: { to: String(to).trim(), at } });
 export const giveBack = (b, at) => (b.lent ? { ...b, lent: null, lends: [...(b.lends || []), { to: b.lent.to, at: b.lent.at, back: at }] } : b);
+
+// ---------- The NAS ----------
+
+/**
+ * Owned books plus the NAS's ebooks, as one list. A NAS ebook joins the book it matches (its cid saved on the book,
+ * else ISBN, else title and author) as a second form; the rest stand as NAS-only books with id "nas-<cid>",
+ * `virtual` until James saves something on one (a note), which gives it its own books/ row.
+ */
+export function withNas(books, nas) {
+  const list = (nas?.books || []);
+  if (!list.length) return books;
+  const out = books.map((b) => ({ ...b }));
+  const byCid = new Map(out.filter((b) => b.forms?.nas?.cid).map((b) => [b.forms.nas.cid, b]));
+  const idx = ownedIndex(out.filter((b) => !b.forms?.nas));
+  for (const n of list) {
+    const hit = byCid.get(n.cid) || idx.find({ isbn: n.isbn, title: n.title, author: n.authors?.[0] });
+    if (hit) { hit.forms = { ...hit.forms, nas: { ...(hit.forms?.nas || {}), cid: n.cid } }; continue; }
+    out.push({ id: "nas-" + n.cid, title: n.title, authors: n.authors || [], isbn: n.isbn || "", year: n.year || "", cover: "",
+      forms: { nas: { cid: n.cid } }, lent: null, lends: [], note: "", source: "nas", virtual: true });
+  }
+  return out;
+}
+export const nasUrl = (base, b) => (base && b.forms?.nas?.cid ? `${base}/book/${b.forms.nas.cid}` : "");
 
 // ---------- Shelving ----------
 

@@ -212,8 +212,10 @@ order); never comment on how often he plays them.
 | --- | --- | --- |
 | `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt, readVia }` | `kind` read \| curio. `readVia: "kindle"` when it was finished on the Kindle (`reading-kindle` writes it with `readAt`); `source: "kindle"` for a link added there. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
 | `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded, libby }` | Drawers and attic rule (60 days). `libby` `[{ name, key }]`: his Libby cards, so each book gets a borrow link per library (James adds them in the room). |
-| `books/<id>` | `{ title, authors, isbn, year, cover, forms, lent, lends, note, readAt?, addedAt, source }` | The Library: books James owns. `forms` says which copies he has: `paper { where: "Office", spot? }` (more forms, `nas` and `kindle`, arrive with later PRs). `isbn` is 13 digits or "". `lent` `{ to, at (YYYY-MM-DD), askedAt? }` while a book is out, else null; "It's back" moves it to `lends` `[{ to, at, back }]`. `note` is "What I took from it". `source` scan \| search \| hand. James writes these in the room. |
+| `books/<id>` | `{ title, authors, isbn, year, cover, forms, lent, lends, note, readAt?, addedAt, source }` | The Library: books James owns. `forms` says which copies he has: `paper { where: "Office", spot? }`, `nas { cid }` (a NAS ebook he has saved a note on, or the paper book it matched; NAS-only books otherwise live in `nas-books` and get a row only when he saves something on one; `kindle` arrives with a later PR). `isbn` is 13 digits or "". `lent` `{ to, at (YYYY-MM-DD), askedAt? }` while a book is out, else null; "It's back" moves it to `lends` `[{ to, at, back }]`. `note` is "What I took from it". `source` scan \| search \| hand. James writes these in the room. |
 | `goodreads` | `{ importedAt, books: [{ gid, title, author, isbn, shelf, rating, dateRead, dateAdded }] }` | His Goodreads shelves (`shelf` currently-reading \| to-read \| read), from the library export he loads in the room now and then. Goodreads switched off its shelf feeds, so this is only as fresh as his last export; `importedAt` says how fresh. Goodreads stays where he keeps want-to-read and reading; nothing goes back to it. |
+| `nas` | `{ hash }` | SHA-256 of the NAS token for `library-nas`. Set up once; never touch, never the token itself. |
+| `nas-books` | `{ syncedAt, base, books: [{ cid, title, authors, isbn, year }] }` | The ebooks in Calibre-Web on James's NAS, sent nightly by `nas/library-sync.sh` through `library-nas` (titles only; files never leave the NAS). `cid` is Calibre's book id; `base` is Calibre-Web's tailnet address, so a book links to its page there. Only `library-nas` writes it. The Library shows them as the "On the NAS" case, joined to a paper book of the same title (that book's `forms.nas.cid` pins the match once saved). |
 | `kindle` | `{ hash }` | SHA-256 of the Kindle's token for `reading-kindle` (KOReader's Wallabag sync). Set up once; never touch, never the token itself. |
 
 **Kindle:** KOReader on James's old Kindle syncs the unread shelf through `reading-kindle` (it poses as a Wallabag server). Each sync downloads unread shelf pieces as small text-only EPUBs and sends back the ones he marked finished, which get `readAt`. Pieces read in the room drop off the Kindle at its next sync.
@@ -222,7 +224,11 @@ order); never comment on how often he plays them.
 Goodreads want-to-read book or a Wants & gifts wish that matches a book on his shelves (ISBN first, then title and
 author). Never a count of books read, never a target.
 
-**Alfred and the Library:** read `books/*` and `goodreads` freely: what he owns, what he's reading now and wants to read,
+**NAS:** each night a small container on James's NAS reads the Calibre-Web library and posts its list to
+`library-nas` (verify_jwt off; it checks the NAS token). The old Kindle reads the books themselves straight from
+Calibre-Web's catalogue over home Wi-Fi; nothing about the files passes through Supabase.
+
+**Alfred and the Library:** read `books/*`, `nas-books` and `goodreads` freely: what he owns (paper and ebooks), what he's reading now and wants to read,
 his notes. In the morning note, once a loan is 21 days old and `lent.askedAt` is unset, add one quiet line asking how
 the borrower is enjoying the book (by its title and their name), then set `lent.askedAt` to today: that one field is
 the only thing Alfred writes here. Never ask twice, never chase the book back, never mention it again. Don't add, edit

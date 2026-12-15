@@ -16,10 +16,13 @@ const by = (b) => (b.authors || []).join(", ");
 export function libraryRoom(ctx) {
   const { store, $ } = ctx;
   let q = "", sort = "author", stopCam = null;
+  const openCases = new Set();
 
-  const books = () => store.list("books/").map((x) => ({ id: x.key.slice(6), ...x.value })).filter((b) => b && b.title && !b.gone);
-  const book = (id) => { const v = store.get("books/" + id); return v && { id, ...v }; };
-  const put = (b) => { const { id, ...v } = b; store.set("books/" + id, v); };
+  const own = () => store.list("books/").map((x) => ({ id: x.key.slice(6), ...x.value })).filter((b) => b && b.title);
+  const nas = () => store.get("nas-books") || null;
+  const books = () => L.withNas(own(), nas());
+  const book = (id) => books().find((b) => b.id === id) || null;
+  const put = (b) => { const { id, virtual, ...v } = b; store.set("books/" + id, v); }; // a NAS-only book gets a row of its own once something is saved on it
   const settings = () => store.get("settings") || {};
   const cards = () => (Array.isArray(settings().libby) ? settings().libby : []);
   const gr = () => store.get("goodreads") || null;
@@ -30,8 +33,9 @@ export function libraryRoom(ctx) {
     const shown = L.sortBooks(all.filter((b) => L.matchesQuery(b, q)), sort);
     const lent = all.filter((b) => b.lent?.to);
     const paper = all.filter((b) => b.forms?.paper).length;
+    const ebooks = all.filter((b) => b.forms?.nas).length;
     $("libSub").textContent = all.length
-      ? `${paper} on the office shelves${lent.length ? ` · ${lent.length} lent out` : ""}`
+      ? `${paper} on the office shelves${ebooks ? ` · ${ebooks} on the NAS` : ""}${lent.length ? ` · ${lent.length} lent out` : ""}`
       : "The books you own. Scan the first one to begin.";
 
     $("libLent").hidden = !lent.length;
@@ -42,9 +46,12 @@ export function libraryRoom(ctx) {
     $("libCases").innerHTML = L.CASES.map((c) => {
       const mine = shown.filter(c.has);
       if (c.id !== "paper" && !all.some(c.has)) return ""; // the NAS and Kindle cases appear once they hold something
-      return `<section class="bcase" aria-label="${esc(c.name)}"><div class="bhead"><b>${esc(c.name)}</b><span class="s">${esc(c.sub)} · ${mine.length}</span></div>
-        ${mine.length ? `<div class="planks">${mine.map(spine).join("")}</div>`
-          : `<p class="empty">${q ? "Nothing here matches." : "An empty shelf. + Add a book, or scan one."}</p>`}</section>`;
+      const head = `<b>${esc(c.name)}</b><span class="s">${esc(c.sub)} · ${mine.length}${c.id === "nas" && nas()?.syncedAt ? " · checked " + esc(dayTxt(nas().syncedAt.slice(0, 10))) : ""}</span>`;
+      const body = mine.length ? `<div class="planks">${mine.map(spine).join("")}</div>`
+        : `<p class="empty">${q ? "Nothing here matches." : "An empty shelf. + Add a book, or scan one."}</p>`;
+      // A big case (the NAS holds hundreds) stays shut until opened or searched, so the page doesn't become a wall.
+      if (mine.length > 60 && !q) return `<details class="bcase big" aria-label="${esc(c.name)}"${openCases.has(c.id) ? " open" : ""} data-case="${c.id}"><summary class="bhead">${head}<span class="s tapnote"> · tap to open</span></summary>${body}</details>`;
+      return `<section class="bcase" aria-label="${esc(c.name)}"><div class="bhead">${head}</div>${body}</section>`;
     }).join("");
 
     const g = gr();
@@ -80,15 +87,17 @@ export function libraryRoom(ctx) {
     const links = [
       ...cards().map((c) => `<a class="btn" href="${esc(L.libbyUrl(c.key, b))}" target="_blank" rel="noopener">Libby · ${esc(c.name)} ↗</a>`),
       ...(b.forms?.kindle ? [`<a class="btn" href="${esc(L.kindleUrl(b))}" target="_blank" rel="noopener">Kindle app ↗</a>`] : []),
+      ...(L.nasUrl(nas()?.base, b) ? [`<a class="btn" href="${esc(L.nasUrl(nas().base, b))}" target="_blank" rel="noopener">On the NAS ↗</a>`] : []),
       `<a class="btn quiet" href="${esc(L.goodreadsUrl(b))}" target="_blank" rel="noopener">Goodreads ↗</a>`,
     ];
     ctx.openSheet(`<div class="bcard">
         ${b.cover ? `<img class="bcover" src="${esc(b.cover)}" alt="" loading="lazy">` : `<span class="bcover none" style="--cloth:${L.clothOf(b.title)}">${esc(b.title)}</span>`}
         <div><h2>${esc(b.title)}</h2><p class="muted">${esc(by(b))}${b.year ? " · " + esc(b.year) : ""}${b.isbn ? `<br>ISBN ${esc(b.isbn)}` : ""}</p>
           ${b.forms?.paper ? `<p class="muted">On the ${esc(b.forms.paper.where || "Office")} shelves${b.forms.paper.spot ? " · " + esc(b.forms.paper.spot) : ""}</p>` : ""}</div></div>
-      <div class="row wrap">${links.join("")}</div>
+      <div class="blinks">${links.join("")}</div>
       ${cards().length ? "" : '<p class="muted">Add your Libby cards (at the foot of the Library) and each book gets a borrow link.</p>'}
-      <div class="lendbox">${b.lent?.to
+      ${b.forms?.nas ? '<p class="muted">On the old Kindle: KOReader › OPDS catalog › Calibre-Web, then search for it.</p>' : ""}
+      ${b.forms?.paper ? `<div class="lendbox">` : "<div hidden>"}${b.lent?.to
         ? `<p><b>With ${esc(b.lent.to)}</b> since ${esc(dayTxt(b.lent.at))}.</p><button class="btn ox" type="button" id="lbBack">It's back</button>`
         : `<form class="row" id="lbLend"><label for="lbWho" hidden>Lent to</label><input id="lbWho" list="lbWhoList" autocomplete="off" placeholder="Lend it to…"><datalist id="lbWhoList">${whoOptions()}</datalist><button class="btn" type="submit">Lend</button></form>`}
         ${(b.lends || []).length ? `<p class="s">Lent before: ${(b.lends || []).map((l) => `${esc(l.to)} (${esc(dayTxt(l.at))})`).join(", ")}</p>` : ""}</div>
@@ -99,11 +108,12 @@ export function libraryRoom(ctx) {
         <div class="grid2"><label class="f">ISBN<input id="lbIsbn" inputmode="numeric" value="${esc(b.isbn || "")}"></label>
           <label class="f">Spot on the shelf<input id="lbSpot" placeholder="e.g. top left" value="${esc(b.forms?.paper?.spot || "")}"></label></div>
       </details>
-      <div class="foot"><button class="btn quiet" type="button" id="lbBin">Take it off the shelf</button>
+      <div class="foot">${b.virtual ? "<span></span>" : `<button class="btn quiet" type="button" id="lbBin">${b.forms?.paper ? "Take it off the shelf" : "Forget my notes"}</button>`}
         <span class="row"><button class="btn" type="button" data-close>Close</button><button class="btn ox" type="button" id="lbSave">Save</button></span></div>`);
     const img = document.querySelector(".bcard img.bcover"); if (img) img.onerror = () => img.remove();
     const save = () => {
       const cur = book(id); if (!cur) return;
+      if (cur.virtual && !$("lbNote").value.trim() && $("lbTitle").value.trim() === cur.title) return; // nothing of his to keep yet
       const title = $("lbTitle").value.trim() || cur.title;
       const forms = { ...cur.forms };
       if (forms.paper) forms.paper = { ...forms.paper, spot: $("lbSpot").value.trim() || undefined };
@@ -116,10 +126,10 @@ export function libraryRoom(ctx) {
       save(); put(L.lend(book(id), who, today())); ctx.toast(`Lent to ${who}. Alfred will ask how they're finding it in three weeks.`); openBook(id);
     });
     $("lbBack")?.addEventListener("click", () => { save(); put(L.giveBack(book(id), today())); ctx.toast("Back on the shelf."); openBook(id); });
-    $("lbBin").onclick = () => {
-      const was = book(id); store.remove("books/" + id); ctx.closeSheet();
-      ctx.toast(`${was.title} is off the shelf.`, () => put(was));
-    };
+    $("lbBin")?.addEventListener("click", () => {
+      const was = store.get("books/" + id); store.remove("books/" + id); ctx.closeSheet();
+      ctx.toast(`${was?.title || "That book"} is off the shelf.`, () => was && store.set("books/" + id, was));
+    });
   }
   const whoOptions = () => [...new Set(books().flatMap((b) => [b.lent?.to, ...(b.lends || []).map((l) => l.to)]).filter(Boolean))]
     .sort().map((n) => `<option value="${esc(n)}">`).join("");
@@ -270,6 +280,10 @@ export function libraryRoom(ctx) {
     if (t.dataset.back) { const b = book(t.dataset.back); if (b) { put(L.giveBack(b, today())); ctx.toast(`${b.title} is back.`); } return; }
     openBook(t.dataset.book);
   });
+  $("library").addEventListener("toggle", (e) => {
+    const d = e.target.closest?.("details[data-case]"); if (!d) return;
+    d.open ? openCases.add(d.dataset.case) : openCases.delete(d.dataset.case);
+  }, true);
   ctx.onSheetClose?.(() => stopCam?.());
   store.subscribe(render);
 
