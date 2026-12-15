@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-15 · PR #??? · The Library's NAS bookcase
+## 2026-12-15 · PR #169 · The Library's NAS bookcase
 - For Alfred: the Library now shows James's ebooks from Calibre-Web on his NAS (`nas-books`, refreshed nightly by the NAS itself). Count them as books he owns: check them too before suggesting he buy a book, and you may suggest one from there in the Sunday plan. Never write `nas` or `nas-books`. If he says the NAS case looks stale, look at `nas-books.syncedAt`; the sync runs on the NAS, so the fix is there, not in the room.
 - Data: `reading` gains `nas` `{ hash }` and `nas-books`; `books/<id>.forms.nas { cid }`. New edge function `library-nas` (verify_jwt off, checks its own token); new `nas/` folder with the NAS job.
 
