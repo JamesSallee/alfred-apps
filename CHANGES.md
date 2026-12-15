@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-15 · PR #171 · Library: list view, genres, Kindle shelf
+- For Alfred: books can now be on Kindle (`forms.kindle`), so count Kindle copies as owned too. `books/<id>.readAt` is set when James ticks "I've read it": you may read it (e.g. to suggest an unread book he owns), never set it, never count it at him. `nas-books` rows now carry Calibre's tags, series and date added; read them, still never write them.
+- Data: `books/<id>.forms.kindle { asin }`, `source: "kindle"`, `readAt`; `nas-books.books[]` gains `series`, `seriesIndex`, `tags`, `added`. `nas/library-sync.sh` sends them (and now reads Calibre's write-ahead file, so it no longer runs a change behind).
+
 ## 2026-12-15 · PR #169 · The Library's NAS bookcase
 - For Alfred: the Library now shows James's ebooks from Calibre-Web on his NAS (`nas-books`, refreshed nightly by the NAS itself). Count them as books he owns: check them too before suggesting he buy a book, and you may suggest one from there in the Sunday plan. Never write `nas` or `nas-books`. If he says the NAS case looks stale, look at `nas-books.syncedAt`; the sync runs on the NAS, so the fix is there, not in the room.
 - Data: `reading` gains `nas` `{ hash }` and `nas-books`; `books/<id>.forms.nas { cid }`. New edge function `library-nas` (verify_jwt off, checks its own token); new `nas/` folder with the NAS job.

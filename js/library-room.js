@@ -1,5 +1,5 @@
-// The Library tab of the Reading Room: the books James owns (the office shelves for now; the NAS and Kindle cases
-// arrive later), lending, "What I took from it", and his Goodreads shelves from its library export.
+// The Library tab of the Reading Room: the books James owns (office shelves, the NAS, Kindle; each case as spines or a
+// browsable list), lending, "What I took from it", and his Goodreads shelves from its library export.
 // The rules live in library-core.js; this file only draws and asks. Writes only to `reading` (books/*, goodreads,
 // settings.libby). Looks books up at Open Library, then Google Books.
 import { esc } from "./ui.js";
@@ -15,8 +15,13 @@ const by = (b) => (b.authors || []).join(", ");
 /** ctx: { store, $, openSheet(html), closeSheet(), toast(msg, undo) } */
 export function libraryRoom(ctx) {
   const { store, $ } = ctx;
-  let q = "", sort = "author", stopCam = null;
+  let q = "", sort = "author", stopCam = null, addForm = "paper";
   const openCases = new Set();
+  // How each case is shown: spines on planks, or a list you can browse (the NAS's hundreds read better as a list).
+  const pref = (() => { try { return JSON.parse(localStorage.getItem("lib-view") || "{}"); } catch { return {}; } })();
+  const view = { paper: "spines", nas: "list", kindle: "list", ...(pref.view || {}) };
+  const browse = { paper: "all", nas: "all", kindle: "all", ...(pref.browse || {}) };
+  const keepPref = () => { try { localStorage.setItem("lib-view", JSON.stringify({ view, browse })); } catch { /* private mode */ } };
 
   const own = () => store.list("books/").map((x) => ({ id: x.key.slice(6), ...x.value })).filter((b) => b && b.title);
   const nas = () => store.get("nas-books") || null;
@@ -30,12 +35,15 @@ export function libraryRoom(ctx) {
   // ---------- The page ----------
   function render() {
     const all = books(), idx = L.ownedIndex(all);
+    const grRead = new Set((gr()?.books || []).filter((b) => b.shelf === "read").map((b) => idx.find(b)?.id).filter(Boolean));
+    const isRead = (b) => !!b.readAt || grRead.has(b.id);
     const shown = L.sortBooks(all.filter((b) => L.matchesQuery(b, q)), sort);
     const lent = all.filter((b) => b.lent?.to);
     const paper = all.filter((b) => b.forms?.paper).length;
     const ebooks = all.filter((b) => b.forms?.nas).length;
+    const kindle = all.filter((b) => b.forms?.kindle).length;
     $("libSub").textContent = all.length
-      ? `${paper} on the office shelves${ebooks ? ` · ${ebooks} on the NAS` : ""}${lent.length ? ` · ${lent.length} lent out` : ""}`
+      ? `${paper} on the office shelves${ebooks ? ` · ${ebooks} on the NAS` : ""}${kindle ? ` · ${kindle} on Kindle` : ""}${lent.length ? ` · ${lent.length} lent out` : ""}`
       : "The books you own. Scan the first one to begin.";
 
     $("libLent").hidden = !lent.length;
@@ -46,13 +54,16 @@ export function libraryRoom(ctx) {
     $("libCases").innerHTML = L.CASES.map((c) => {
       const mine = shown.filter(c.has);
       if (c.id !== "paper" && !all.some(c.has)) return ""; // the NAS and Kindle cases appear once they hold something
-      const head = `<b>${esc(c.name)}</b><span class="s">${esc(c.sub)} · ${mine.length}${c.id === "nas" && nas()?.syncedAt ? " · checked " + esc(dayTxt(nas().syncedAt.slice(0, 10))) : ""}</span>`;
-      const body = mine.length ? `<div class="planks">${mine.map(spine).join("")}</div>`
-        : `<p class="empty">${q ? "Nothing here matches." : "An empty shelf. + Add a book, or scan one."}</p>`;
+      const head = `<b>${esc(c.name)}</b><span class="s">${esc(c.sub)} · ${mine.length}${c.id === "nas" && nas()?.syncedAt ? " · checked " + esc(dayTxt(nas().syncedAt.slice(0, 10))) : ""}</span>
+        <span class="vseg" role="group" aria-label="Show as">${[["spines", "Spines"], ["list", "List"]].map(([k, n]) =>
+          `<button type="button" data-view="${c.id}:${k}" aria-pressed="${view[c.id] === k}">${n}</button>`).join("")}</span>`;
+      const body = !mine.length ? `<p class="empty">${q ? "Nothing here matches." : "An empty shelf. + Add a book, or scan one."}</p>`
+        : view[c.id] === "list" ? listBody(c.id, mine, isRead) : `<div class="planks">${mine.map(spine).join("")}</div>`;
       // A big case (the NAS holds hundreds) stays shut until opened or searched, so the page doesn't become a wall.
       if (mine.length > 60 && !q) return `<details class="bcase big" aria-label="${esc(c.name)}"${openCases.has(c.id) ? " open" : ""} data-case="${c.id}"><summary class="bhead">${head}<span class="s tapnote"> · tap to open</span></summary>${body}</details>`;
       return `<section class="bcase" aria-label="${esc(c.name)}"><div class="bhead">${head}</div>${body}</section>`;
     }).join("");
+    $("libCases").querySelectorAll(".brow img").forEach((img) => (img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), { className: "nocov" }))));
 
     const g = gr();
     $("libGrSub").textContent = g ? `From your Goodreads export of ${dayTxt(g.importedAt.slice(0, 10))}. Load a newer one whenever you like.`
@@ -72,6 +83,34 @@ export function libraryRoom(ctx) {
     }).join("") : "";
   }
 
+  // ---------- List view: browse by author, genre, series, date added, read ----------
+  function listBody(caseId, mine, isRead) {
+    const opts = L.BROWSE.filter((o) => o.id === "all" || o.id === "author" || o.id === "read"
+      || (o.id === "genre" && mine.some((b) => b.tags?.length))
+      || (o.id === "series" && mine.some((b) => b.series))
+      || (o.id === "recent" && new Set(mine.map((b) => String(b.addedAt || "").slice(0, 10)).filter(Boolean)).size > 1));
+    let mode = opts.some((o) => o.id === browse[caseId]) ? browse[caseId] : "all";
+    if (q) mode = "all"; // a search shows one plain list of what matches
+    const chips = q ? "" : `<div class="chips" role="group" aria-label="Browse">${opts.map((o) =>
+      `<button type="button" class="chip" data-browse="${caseId}:${o.id}" aria-pressed="${o.id === mode}">${esc(o.name)}</button>`).join("")}</div>`;
+    const groups = L.groupBooks(mine, mode, isRead);
+    const row = (b) => `<li><button class="brow" type="button" data-book="${esc(b.id)}">
+        ${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy">` : '<span class="nocov"></span>'}
+        <span><span class="t">${esc(b.title)}</span><span class="s">${esc([mode === "author" ? "" : by(b), b.series && mode === "series" ? `#${b.seriesIndex ?? "?"}` : "", b.year,
+          b.lent?.to ? "with " + b.lent.to : "", isRead(b) ? "read" : ""].filter(Boolean).join(" · "))}</span></span></button></li>`;
+    if (mode === "all") return chips + `<ul class="blist">${mine.map(row).join("")}</ul>`;
+    const gid = (g) => `g-${caseId}-${String(g.key).replace(/[^a-z0-9]+/gi, "-")}`;
+    if (mode === "author" || mode === "series") {
+      const letters = [];
+      for (const g of groups) if (!letters.some((l) => l.letter === g.letter)) letters.push({ letter: g.letter, id: gid(g) });
+      return chips + `<nav class="abc" aria-label="Jump to letter">${letters.map((l) => `<button type="button" data-jump="${l.id}">${esc(l.letter)}</button>`).join("")}</nav>`
+        + groups.map((g) => `<h4 class="lgroup" id="${gid(g)}">${esc(g.label)}<span class="s"> · ${g.books.length}</span></h4><ul class="blist">${g.books.map(row).join("")}</ul>`).join("");
+    }
+    // Genres, months and read/not yet: folded, so the shelf names are the index.
+    return chips + groups.map((g, i) => `<details class="lgroupbox"${groups.length === 1 || (mode === "recent" && i === 0) ? " open" : ""}>
+        <summary class="lgroup">${esc(g.label)}<span class="s"> · ${g.books.length}</span></summary><ul class="blist">${g.books.map(row).join("")}</ul></details>`).join("");
+  }
+
   function spine(b) {
     const out = b.lent?.to ? " out" : "";
     let h = 0; for (const ch of b.title) h = (h * 17 + ch.charCodeAt(0)) % 997;
@@ -86,14 +125,17 @@ export function libraryRoom(ctx) {
     const b = book(id); if (!b) return;
     const links = [
       ...cards().map((c) => `<a class="btn" href="${esc(L.libbyUrl(c.key, b))}" target="_blank" rel="noopener">Libby · ${esc(c.name)} ↗</a>`),
-      ...(b.forms?.kindle ? [`<a class="btn" href="${esc(L.kindleUrl(b))}" target="_blank" rel="noopener">Kindle app ↗</a>`] : []),
+      ...(b.forms?.kindle ? [`<a class="btn" href="${esc(L.kindleUrl(b))}" target="_blank" rel="noopener">Open on Kindle ↗</a>`] : []),
       ...(L.nasUrl(nas()?.base, b) ? [`<a class="btn" href="${esc(L.nasUrl(nas().base, b))}" target="_blank" rel="noopener">On the NAS ↗</a>`] : []),
       `<a class="btn quiet" href="${esc(L.goodreadsUrl(b))}" target="_blank" rel="noopener">Goodreads ↗</a>`,
     ];
     ctx.openSheet(`<div class="bcard">
         ${b.cover ? `<img class="bcover" src="${esc(b.cover)}" alt="" loading="lazy">` : `<span class="bcover none" style="--cloth:${L.clothOf(b.title)}">${esc(b.title)}</span>`}
         <div><h2>${esc(b.title)}</h2><p class="muted">${esc(by(b))}${b.year ? " · " + esc(b.year) : ""}${b.isbn ? `<br>ISBN ${esc(b.isbn)}` : ""}</p>
-          ${b.forms?.paper ? `<p class="muted">On the ${esc(b.forms.paper.where || "Office")} shelves${b.forms.paper.spot ? " · " + esc(b.forms.paper.spot) : ""}</p>` : ""}</div></div>
+          ${b.forms?.paper ? `<p class="muted">On the ${esc(b.forms.paper.where || "Office")} shelves${b.forms.paper.spot ? " · " + esc(b.forms.paper.spot) : ""}</p>` : ""}
+          ${b.forms?.kindle ? '<p class="muted">On Kindle</p>' : ""}${b.series ? `<p class="muted">${esc(b.series)}${b.seriesIndex != null ? " #" + esc(b.seriesIndex) : ""}</p>` : ""}
+          <p>${b.readAt ? `<span class="muted">Read ${esc(dayTxt(b.readAt))}</span> <button class="btn quiet" type="button" id="lbUnread">Not read after all</button>`
+            : '<button class="btn" type="button" id="lbRead">I\'ve read it</button>'}</p></div></div>
       <div class="blinks">${links.join("")}</div>
       ${cards().length ? "" : '<p class="muted">Add your Libby cards (at the foot of the Library) and each book gets a borrow link.</p>'}
       ${b.forms?.nas ? '<p class="muted">On the old Kindle: KOReader › OPDS catalog › Calibre-Web, then search for it.</p>' : ""}
@@ -107,20 +149,26 @@ export function libraryRoom(ctx) {
         <label class="f">Author (comma between)<input id="lbBy" value="${esc(by(b))}"></label>
         <div class="grid2"><label class="f">ISBN<input id="lbIsbn" inputmode="numeric" value="${esc(b.isbn || "")}"></label>
           <label class="f">Spot on the shelf<input id="lbSpot" placeholder="e.g. top left" value="${esc(b.forms?.paper?.spot || "")}"></label></div>
+        <p class="row"><label><input type="checkbox" id="lbHasPaper"${b.forms?.paper ? " checked" : ""}> On the office shelves</label>
+          <label><input type="checkbox" id="lbHasKindle"${b.forms?.kindle ? " checked" : ""}> On Kindle</label></p>
       </details>
       <div class="foot">${b.virtual ? "<span></span>" : `<button class="btn quiet" type="button" id="lbBin">${b.forms?.paper ? "Take it off the shelf" : "Forget my notes"}</button>`}
         <span class="row"><button class="btn" type="button" data-close>Close</button><button class="btn ox" type="button" id="lbSave">Save</button></span></div>`);
     const img = document.querySelector(".bcard img.bcover"); if (img) img.onerror = () => img.remove();
     const save = () => {
       const cur = book(id); if (!cur) return;
-      if (cur.virtual && !$("lbNote").value.trim() && $("lbTitle").value.trim() === cur.title) return; // nothing of his to keep yet
+      if (cur.virtual && !$("lbNote").value.trim() && $("lbTitle").value.trim() === cur.title
+        && !$("lbHasPaper").checked && !$("lbHasKindle").checked) return; // nothing of his to keep yet
       const title = $("lbTitle").value.trim() || cur.title;
-      const forms = { ...cur.forms };
+      let forms = L.formsFor($("lbHasPaper").checked && $("lbHasKindle").checked ? "both" : $("lbHasKindle").checked ? "kindle" : "paper", cur.forms);
+      if (!$("lbHasPaper").checked && !$("lbHasKindle").checked) forms = cur.forms?.nas ? (({ paper, kindle, ...rest }) => rest)(cur.forms) : cur.forms; // a book needs a copy somewhere
       if (forms.paper) forms.paper = { ...forms.paper, spot: $("lbSpot").value.trim() || undefined };
       put({ ...cur, title, authors: $("lbBy").value.split(",").map((s) => s.trim()).filter(Boolean),
         isbn: L.isbn13($("lbIsbn").value) || (($("lbIsbn").value.trim()) ? cur.isbn : ""), note: $("lbNote").value.trim(), forms });
     };
     $("lbSave").onclick = () => { save(); ctx.closeSheet(); };
+    $("lbRead")?.addEventListener("click", () => { save(); put({ ...book(id), readAt: today() }); openBook(id); });
+    $("lbUnread")?.addEventListener("click", () => { save(); const { readAt, ...rest } = book(id); put(rest); openBook(id); });
     $("lbLend")?.addEventListener("submit", (e) => {
       e.preventDefault(); const who = $("lbWho").value.trim(); if (!who) return;
       save(); put(L.lend(book(id), who, today())); ctx.toast(`Lent to ${who}. Alfred will ask how they're finding it in three weeks.`); openBook(id);
@@ -141,6 +189,8 @@ export function libraryRoom(ctx) {
     ctx.openSheet(`<h2>Add a book</h2>
       <div class="seg" role="group" aria-label="How">${[["scan", "Scan"], ["search", "Search"], ["hand", "By hand"]]
         .map(([k, n]) => `<button type="button" data-add-how="${k}" aria-pressed="${k === how}">${n}</button>`).join("")}</div>
+      <p class="row formpick"><span class="muted">I have it</span><span class="seg" role="group" aria-label="Which copy">${[["paper", "On paper"], ["kindle", "On Kindle"], ["both", "Both"]]
+        .map(([k, n]) => `<button type="button" data-add-form="${k}" aria-pressed="${k === addForm}">${n}</button>`).join("")}</span></p>
       ${how === "scan" ? `${can ? `<div class="cam"><video id="lbVideo" playsinline muted></video><span class="aim"></span></div><p class="muted">Point it at the barcode on the back.</p>`
           : `<p class="muted">This browser can't read barcodes from the camera. Type the ISBN instead (the number over the barcode).</p>`}
         <form class="row" id="lbIsbnForm"><input id="lbIsbnIn" inputmode="numeric" placeholder="Or type the ISBN" autocomplete="off"><button class="btn" type="submit">Look up</button></form>`
@@ -150,6 +200,9 @@ export function libraryRoom(ctx) {
       <p class="muted" id="lbMsg" aria-live="polite"></p><ul class="dl picks" id="lbPicks"></ul>
       <div class="foot"><span></span><button class="btn" type="button" data-close>Done</button></div>`);
     document.querySelectorAll("[data-add-how]").forEach((b) => (b.onclick = () => openAdd(b.dataset.addHow)));
+    document.querySelectorAll("[data-add-form]").forEach((b) => (b.onclick = () => {
+      addForm = b.dataset.addForm; document.querySelectorAll("[data-add-form]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }));
     $("lbIsbnForm")?.addEventListener("submit", (e) => { e.preventDefault(); const c = L.isbn13($("lbIsbnIn").value); c ? lookIsbn(c) : say("That isn't an ISBN. It's 10 or 13 digits, often starting 978."); });
     $("lbFind")?.addEventListener("submit", (e) => { e.preventDefault(); const t = $("lbFindIn").value.trim(); if (t) search(t); });
     $("lbHand")?.addEventListener("submit", (e) => {
@@ -185,8 +238,8 @@ export function libraryRoom(ctx) {
   }
 
   async function lookIsbn(isbn) {
-    const have = L.ownedIndex(books()).find({ isbn });
-    if (have) { say(`${have.title} is already on the shelf.`); return; }
+    const have = L.ownedIndex(own()).find({ isbn });
+    if (have) { addCopy(have); return; }
     say(`Looking up ${isbn}…`);
     let b = null;
     try {
@@ -224,15 +277,26 @@ export function libraryRoom(ctx) {
     $("lbPicks").querySelectorAll("[data-pick]").forEach((btn) => (btn.onclick = () => { add(found[+btn.dataset.pick], "search"); btn.disabled = true; btn.textContent = "Added"; }));
   }
 
+  const whereTxt = (f) => (f.paper && f.kindle ? "on the office shelf and on Kindle" : f.kindle ? "on the Kindle shelf" : "on the office shelf");
+  /** He already owns it: add the copy he picked (a Kindle copy of a paper book, say), or say it's there. */
+  function addCopy(have) {
+    const choice = addForm === "both" ? "both" : have.forms?.paper && addForm === "kindle" ? "both" : have.forms?.kindle && addForm === "paper" ? "both" : addForm;
+    const forms = L.formsFor(choice, have.forms);
+    if (!!forms.paper === !!have.forms?.paper && !!forms.kindle === !!have.forms?.kindle) { say(`${have.title} is already ${whereTxt(have.forms || {})}.`); return; }
+    const was = store.get("books/" + have.id);
+    put({ ...have, forms }); say(`${have.title} is now ${whereTxt(forms)}.`);
+    ctx.toast(`${have.title} is now ${whereTxt(forms)}.`, () => was && store.set("books/" + have.id, was));
+  }
+
   function add(b, source) {
     if (!b.title) return;
-    const have = L.ownedIndex(books()).find({ isbn: b.isbn, title: b.title, author: (b.authors || [])[0] });
-    if (have && (b.isbn ? have.isbn === b.isbn : true)) { say(`${have.title} is already on the shelf.`); return; }
-    const id = uid();
+    const have = L.ownedIndex(own()).find({ isbn: b.isbn, title: b.title, author: (b.authors || [])[0] });
+    if (have && (b.isbn && have.isbn ? have.isbn === b.isbn : true)) { addCopy(have); return; }
+    const id = uid(), forms = L.formsFor(addForm);
     put({ id, title: b.title, authors: b.authors || [], isbn: b.isbn || "", year: b.year || "", cover: b.cover || "",
-      forms: { paper: { where: L.PLACES[0] } }, lent: null, lends: [], note: "", addedAt: nowIso(), source });
-    say(`${b.title} is on the office shelf.${source === "scan" ? " Next one?" : ""}`);
-    ctx.toast(`${b.title} is on the shelf.`, () => store.remove("books/" + id));
+      forms, lent: null, lends: [], note: "", addedAt: nowIso(), source });
+    say(`${b.title} is ${whereTxt(forms)}.${source === "scan" ? " Next one?" : ""}`);
+    ctx.toast(`${b.title} is ${whereTxt(forms)}.`, () => store.remove("books/" + id));
   }
 
   // ---------- Goodreads export ----------
@@ -250,6 +314,19 @@ export function libraryRoom(ctx) {
       <li>Tap <b>Export Library</b>, wait for the link, and download the file (goodreads_library_export.csv).</li>
       <li>Back here, <b>Load export</b> and pick that file. It replaces the last one; nothing goes back to Goodreads.</li></ol>
     <div class="foot"><a class="btn" href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Open Goodreads ↗</a><button class="btn" type="button" data-close>Close</button></div>`);
+
+  // ---------- Kindle list ----------
+  $("libKiIn").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+    try {
+      const list = L.fromKindleExport(await f.text());
+      const { changed, added } = L.mergeKindle(own(), list, { now: nowIso(), newId: uid });
+      const before = [...changed, ...added].map((b) => [b.id, store.get("books/" + b.id)]);
+      [...changed, ...added].forEach(put);
+      ctx.toast(`Kindle list loaded: ${added.length} new on the Kindle shelf, ${changed.length} you already had on paper.`,
+        () => before.forEach(([id, was]) => (was ? store.set("books/" + id, was) : store.remove("books/" + id))));
+    } catch (err) { ctx.toast(err.message || "That file couldn't be read."); }
+  });
 
   // ---------- Libby cards ----------
   $("libLibby").onclick = openCards;
@@ -276,6 +353,13 @@ export function libraryRoom(ctx) {
   $("libQ").addEventListener("input", (e) => { q = e.target.value; render(); });
   $("libSort").addEventListener("change", (e) => { sort = e.target.value; render(); });
   $("library").addEventListener("click", (e) => {
+    const v = e.target.closest("[data-view],[data-browse],[data-jump]");
+    if (v) {
+      e.preventDefault(); // a toggle inside a case's heading mustn't fold the case
+      if (v.dataset.jump) { document.getElementById(v.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      const [c, k] = (v.dataset.view || v.dataset.browse).split(":");
+      (v.dataset.view ? view : browse)[c] = k; openCases.add(c); keepPref(); render(); return;
+    }
     const t = e.target.closest("[data-book],[data-back]"); if (!t) return;
     if (t.dataset.back) { const b = book(t.dataset.back); if (b) { put(L.giveBack(b, today())); ctx.toast(`${b.title} is back.`); } return; }
     openBook(t.dataset.book);
