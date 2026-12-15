@@ -134,12 +134,13 @@ test("withNas carries series, tags and date added onto NAS-only books", () => {
 test("Kindle list: samples and free books left out; owned paper books gain a Kindle copy", () => {
   const list = L.fromKindleExport(JSON.stringify({ books: [
     { asin: "B000TEST01", title: "Paper Too", authors: ["Some Writer"] },
-    { asin: "B000TEST02", title: "Only Kindle", authors: "Other Writer" },
+    { asin: "B000TEST02", title: "Only Kindle", authors: ["Other (Middle) Writer", "Other Writer"] },
     { asin: "B000TEST03", title: "A Sample", authors: ["X"], sample: true },
     { asin: "B000TEST04", title: "Freebie", authors: ["Y"], free: true },
     { asin: "B000TEST02", title: "Only Kindle", authors: ["Other Writer"] },
   ] }));
   assert.deepEqual(list.map((b) => b.asin), ["B000TEST01", "B000TEST02"]);
+  assert.deepEqual(list[1].authors, ["Other Writer"]);
   const owned = [{ id: "p1", title: "Paper Too", authors: ["Some Writer"], forms: { paper: { where: "Office" } } }];
   let n = 0;
   const { changed, added } = L.mergeKindle(owned, list, { now: "2026-12-15T00:00:00Z", newId: () => "k" + ++n });
