@@ -211,10 +211,24 @@ order); never comment on how often he plays them.
 | Key | Shape | Why / notes |
 | --- | --- | --- |
 | `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt, readVia }` | `kind` read \| curio. `readVia: "kindle"` when it was finished on the Kindle (`reading-kindle` writes it with `readAt`); `source: "kindle"` for a link added there. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
-| `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded }` | Drawers and attic rule (60 days). |
+| `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded, libby }` | Drawers and attic rule (60 days). `libby` `[{ name, key }]`: his Libby cards, so each book gets a borrow link per library (James adds them in the room). |
+| `books/<id>` | `{ title, authors, isbn, year, cover, forms, lent, lends, note, readAt?, addedAt, source }` | The Library: books James owns. `forms` says which copies he has: `paper { where: "Office", spot? }` (more forms, `nas` and `kindle`, arrive with later PRs). `isbn` is 13 digits or "". `lent` `{ to, at (YYYY-MM-DD), askedAt? }` while a book is out, else null; "It's back" moves it to `lends` `[{ to, at, back }]`. `note` is "What I took from it". `source` scan \| search \| hand. James writes these in the room. |
+| `goodreads` | `{ importedAt, books: [{ gid, title, author, isbn, shelf, rating, dateRead, dateAdded }] }` | His Goodreads shelves (`shelf` currently-reading \| to-read \| read), from the library export he loads in the room now and then. Goodreads switched off its shelf feeds, so this is only as fresh as his last export; `importedAt` says how fresh. Goodreads stays where he keeps want-to-read and reading; nothing goes back to it. |
 | `kindle` | `{ hash }` | SHA-256 of the Kindle's token for `reading-kindle` (KOReader's Wallabag sync). Set up once; never touch, never the token itself. |
 
 **Kindle:** KOReader on James's old Kindle syncs the unread shelf through `reading-kindle` (it poses as a Wallabag server). Each sync downloads unread shelf pieces as small text-only EPUBs and sends back the ones he marked finished, which get `readAt`. Pieces read in the room drop off the Kindle at its next sync.
+
+**Library:** the room's third tab (reading.html#library; the address book is #address-book). "You own this" shows on a
+Goodreads want-to-read book or a Wants & gifts wish that matches a book on his shelves (ISBN first, then title and
+author). Never a count of books read, never a target.
+
+**Alfred and the Library:** read `books/*` and `goodreads` freely: what he owns, what he's reading now and wants to read,
+his notes. In the morning note, once a loan is 21 days old and `lent.askedAt` is unset, add one quiet line asking how
+the borrower is enjoying the book (by its title and their name), then set `lent.askedAt` to today: that one field is
+the only thing Alfred writes here. Never ask twice, never chase the book back, never mention it again. Don't add, edit
+or remove books, shelves or loans unless James asks ("I lent X to Y" → set `lent`). If he asks whether he owns
+something, check the Library before suggesting a purchase or a gift. The Sunday plan may suggest one book he owns
+alongside the reads, never as a to-do.
 
 **Alfred:** suggest at most two reads in the Sunday plan text and one From-the-feed pick. Gift ideas come from Wants & gifts. Never counts as to-dos.
 
