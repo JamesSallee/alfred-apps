@@ -2,12 +2,13 @@
 //
 // Store "reading":
 //   books/<id>  { title, authors: [..], isbn (13 digits, or "" when unknown), year, cover (picture address),
-//                 forms: { paper?: { where: "Office", spot? }, kindle?: { asin? }, nas?: { calibreId? } },
+//                 forms: { paper?: { where: "Office", spot? }, kindle?: { asin? }, nas?: { cid } },
 //                 lent: { to, at (YYYY-MM-DD), askedAt? } | null, lends: [{ to, at, back }],
 //                 note ("What I took from it"), readAt?, addedAt, source: scan | search | hand | photo | kindle | nas }
 //   goodreads   { importedAt, books: [{ gid, title, author, isbn, shelf: to-read | currently-reading | read,
 //                 rating, dateRead, dateAdded }] }   from Goodreads' library export (My Books › Import and export).
-//   nas-books   { syncedAt, base, books: [{ cid, title, authors, isbn, year }] }  the ebooks in Calibre-Web on the NAS,
+//   nas-books   { syncedAt, base, books: [{ cid, title, authors, isbn, year, series?, seriesIndex?, tags?, added? }] }
+//               the ebooks in Calibre-Web on the NAS,
 //               sent each night by nas/library-sync.sh through supabase/functions/library-nas. Read only here.
 //   settings.libby  [{ name, key }]  his Libby cards; key is the library's part of a libbyapp.com/search/<key>/ address.
 // Nothing here is a to-do and nothing is scored: no counts of books read, no targets.
@@ -187,9 +188,15 @@ export function withNas(books, nas) {
   const idx = ownedIndex(out.filter((b) => !b.forms?.nas));
   for (const n of list) {
     const hit = byCid.get(n.cid) || idx.find({ isbn: n.isbn, title: n.title, author: n.authors?.[0] });
-    if (hit) { hit.forms = { ...hit.forms, nas: { ...(hit.forms?.nas || {}), cid: n.cid } }; continue; }
-    out.push({ id: "nas-" + n.cid, title: n.title, authors: n.authors || [], isbn: n.isbn || "", year: n.year || "", cover: "",
-      forms: { nas: { cid: n.cid } }, lent: null, lends: [], note: "", source: "nas", virtual: true });
+    if (hit) {
+      hit.forms = { ...hit.forms, nas: { ...(hit.forms?.nas || {}), cid: n.cid } };
+      if (!hit.series && n.series) Object.assign(hit, { series: n.series, seriesIndex: n.seriesIndex });
+      if (!hit.tags?.length && n.tags?.length) hit.tags = n.tags;
+      continue;
+    }
+    out.push({ id: "nas-" + n.cid, title: n.title, authors: n.authors || [], isbn: n.isbn || "", year: n.year || "", cover: n.isbn ? isbnCover(n.isbn) : "",
+      forms: { nas: { cid: n.cid } }, lent: null, lends: [], note: "", source: "nas", virtual: true,
+      series: n.series || "", seriesIndex: n.seriesIndex ?? null, tags: n.tags || [], addedAt: n.added || "" });
   }
   return out;
 }
@@ -223,4 +230,148 @@ export function clothOf(title) {
   let h = 0;
   for (const ch of String(title || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return CLOTH[h % CLOTH.length];
+}
+
+// ---------- Browsing a big case (the NAS holds hundreds) ----------
+
+/** The ways to browse a case in list view. */
+export const BROWSE = [
+  { id: "all", name: "All" },
+  { id: "author", name: "Authors" },
+  { id: "series", name: "Series" },
+  { id: "genre", name: "Genres" },
+  { id: "recent", name: "Recently added" },
+  { id: "read", name: "Read" },
+];
+
+/**
+ * Broad shelves made from Calibre's tags (his library has ~1,800 fine tags, many near-duplicates → a dozen shelves). A book can sit on more
+ * than one; a book whose tags match none goes on "Everything else". Order is the order shown.
+ */
+export const GENRES = [
+  { id: "scifi", name: "Science fiction", re: /science fiction|sci-?fi|space opera|cyberpunk|dystopi|time travel|high tech/i },
+  { id: "fantasy", name: "Fantasy", re: /fantasy|magic|dragons?|mytholog/i },
+  { id: "horror", name: "Horror & the uncanny", re: /horror|ghost|supernatural|vampire|occult/i },
+  { id: "crime", name: "Crime & spies", re: /crime|myster|detective|thriller|suspense|noir|espionage|spy|intelligence officers|intrigue/i },
+  { id: "classics", name: "Classics", re: /classic/i },
+  { id: "young", name: "Children's & YA", re: /juvenile|children|young adult|\bya\b/i },
+  { id: "fiction", name: "Other fiction", re: /fiction|novel|literary|short stor|humou?r|satire|romance|adventure|domestic|family life/i },
+  { id: "history", name: "History & lives", re: /\bhistory\b|biograph|memoir|autobiograph|military/i },
+  { id: "science", name: "Science & nature", re: /(?<!social )\bscience\b(?! fiction)|physics|biology|nature|mathemat|astronom|psychology\b|medic|evolution/i },
+  { id: "ideas", name: "Ideas & society", re: /philosoph|politic|social science|sociolog|economic|religio|essays|criticism|journalism|current affairs/i },
+  { id: "arts", name: "Arts & music", re: /\bart\b|\barts\b|music|film|design|architect|photograph|poetry|drama|theat/i },
+  { id: "practical", name: "How-to & self", re: /self-help|business|cook|food|health|craft|garden|travel|reference|computer|programming/i },
+];
+export const OTHER_GENRE = { id: "other", name: "Everything else" };
+
+/** The broad shelves a book belongs on, from its tags. "Other fiction" only when no closer fiction shelf fits. */
+export function genresOf(b) {
+  const tags = (b.tags || []).join(" | ");
+  if (!tags) return [OTHER_GENRE.id];
+  const hit = GENRES.filter((g) => g.re.test(tags)).map((g) => g.id);
+  const fictionish = ["scifi", "fantasy", "horror", "crime", "classics", "young"];
+  const out = hit.includes("fiction") && hit.some((g) => fictionish.includes(g)) ? hit.filter((g) => g !== "fiction") : hit;
+  return out.length ? out : [OTHER_GENRE.id];
+}
+
+const LETTER = (s) => { const c = String(s || "").normalize("NFKD").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
+/** "Ursula K. Le Guin" → "Le Guin, Ursula K."-ish key for sorting by surname (keeps particles like Le, de, van). */
+export function authorSortKey(name) {
+  const parts = String(name || "").trim().split(/\s+/);
+  if (parts.length < 2) return (parts[0] || "").toLowerCase();
+  let i = parts.length - 1;
+  while (i > 1 && /^(le|la|de|du|van|von|der|di|da|del|st\.?)$/i.test(parts[i - 1])) i--;
+  return (parts.slice(i).join(" ") + ", " + parts.slice(0, i).join(" ")).toLowerCase();
+}
+const monthName = (iso) => new Date(String(iso).slice(0, 10) + "T12:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+/**
+ * A case's books grouped for list view: [{ key, label, letter?, books }]. `isRead(b)` says whether he's read it
+ * (a tick in the room, or the Read shelf of his Goodreads export).
+ */
+export function groupBooks(list, by, isRead = (b) => !!b.readAt) {
+  const groups = new Map();
+  const put = (key, label, b, extra = {}) => { (groups.get(key) || groups.set(key, { key, label, books: [], ...extra }).get(key)).books.push(b); };
+  const byTitle = (x, y) => titleKey(x.title).localeCompare(titleKey(y.title));
+  if (by === "author") {
+    for (const b of list) {
+      const a = (b.authors || [])[0] || "Unknown author";
+      const k = authorSortKey(a);
+      put(k, a, b, { letter: LETTER(k) });
+    }
+    return [...groups.values()].sort((x, y) => x.key.localeCompare(y.key)).map((g) => ({ ...g, books: g.books.sort((x, y) => String(x.year || "").localeCompare(String(y.year || "")) || byTitle(x, y)) }));
+  }
+  if (by === "series") {
+    for (const b of list) if (b.series) put(b.series.toLowerCase(), b.series, b, { letter: LETTER(titleKey(b.series)) });
+    return [...groups.values()].sort((x, y) => titleKey(x.label).localeCompare(titleKey(y.label)))
+      .map((g) => ({ ...g, books: g.books.sort((x, y) => (Number(x.seriesIndex) || 0) - (Number(y.seriesIndex) || 0)) }));
+  }
+  if (by === "genre") {
+    const order = [...GENRES, OTHER_GENRE];
+    for (const b of list) for (const id of genresOf(b)) put(id, order.find((g) => g.id === id).name, b);
+    return order.map((g) => groups.get(g.id)).filter(Boolean).map((g) => ({ ...g, books: sortBooks(g.books, "author") }));
+  }
+  if (by === "recent") {
+    const dated = list.filter((b) => b.addedAt).sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt)));
+    for (const b of dated) put(String(b.addedAt).slice(0, 7), monthName(b.addedAt), b);
+    return [...groups.values()];
+  }
+  if (by === "read") {
+    for (const b of list) if (isRead(b)) put("read", "Read", b);
+    for (const b of list) if (!isRead(b)) put("unread", "Not yet", b);
+    return ["read", "unread"].map((k) => groups.get(k)).filter(Boolean).map((g) => ({ ...g, books: sortBooks(g.books, "author") }));
+  }
+  return [{ key: "all", label: "", books: list }];
+}
+
+// ---------- Kindle ----------
+
+/**
+ * The Kindle list file (made once from his Amazon Kindle library page; JSON) → [{ asin, title, authors, cover }].
+ * Accepts { books: [...] } or a bare list. Samples and free books are left out when the file marks them.
+ */
+export function fromKindleExport(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error("That isn't a Kindle list file."); }
+  const rows = Array.isArray(data) ? data : data?.books;
+  if (!Array.isArray(rows)) throw new Error("That isn't a Kindle list file.");
+  const seen = new Set();
+  return rows.map((r) => ({
+    asin: String(r?.asin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10),
+    title: String(r?.title || "").replace(/\s+/g, " ").trim().slice(0, 300),
+    authors: (Array.isArray(r?.authors) ? r.authors : String(r?.authors || r?.author || "").split(/\s*[;|]\s*|:$/))
+      .map((a) => String(a).replace(/:$/, "").trim()).filter(Boolean).slice(0, 6),
+    cover: /^https:\/\//.test(r?.cover || "") ? String(r.cover) : "",
+    skip: !!(r?.sample || r?.free),
+  })).filter((b) => b.title && !b.skip && !(b.asin && seen.has(b.asin)) && (!b.asin || seen.add(b.asin)))
+    .map(({ skip, ...b }) => b);
+}
+
+/**
+ * What loading a Kindle list does to the owned books: a book he already owns (same ASIN, else title and author) gains
+ * a Kindle copy; anything else becomes a new Kindle book. Returns { changed: [book], added: [book] }; nothing is removed.
+ */
+export function mergeKindle(owned, list, { now, newId }) {
+  const byAsin = new Map(owned.filter((b) => b.forms?.kindle?.asin).map((b) => [b.forms.kindle.asin, b]));
+  const idx = ownedIndex(owned);
+  const changed = [], added = [];
+  for (const k of list) {
+    const hit = (k.asin && byAsin.get(k.asin)) || idx.find({ title: k.title, author: k.authors[0] });
+    if (hit) {
+      if (hit.forms?.kindle?.asin === k.asin && k.asin) continue;
+      changed.push({ ...hit, cover: hit.cover || k.cover, forms: { ...hit.forms, kindle: { asin: k.asin || hit.forms?.kindle?.asin || "" } } });
+      continue;
+    }
+    added.push({ id: newId(), title: k.title, authors: k.authors, isbn: "", year: "", cover: k.cover,
+      forms: { kindle: { asin: k.asin } }, lent: null, lends: [], note: "", addedAt: now, source: "kindle" });
+  }
+  return { changed, added };
+}
+
+/** Which copies a book has, as the add sheet's choice: paper | kindle | both. */
+export function formsFor(choice, prev = {}) {
+  const f = { ...prev };
+  if (choice === "paper" || choice === "both") f.paper = prev.paper || { where: PLACES[0] }; else delete f.paper;
+  if (choice === "kindle" || choice === "both") f.kindle = prev.kindle || { asin: "" }; else delete f.kindle;
+  return f;
 }

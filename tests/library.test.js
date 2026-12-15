@@ -100,3 +100,59 @@ test("bookcases, sorting and search", () => {
   assert.equal(books.filter((b) => L.matchesQuery(b, "sam")).length, 1, "who has it is searchable");
   assert.equal(L.clothOf("Zed"), L.clothOf("Zed"));
 });
+
+test("genres: Calibre's fine tags fold into broad shelves", () => {
+  assert.deepEqual(L.genresOf({ tags: ["Fiction", "Science Fiction - General", "Space Opera"] }), ["scifi"]);
+  assert.deepEqual(L.genresOf({ tags: ["Social Science", "Political"] }), ["ideas"]);
+  assert.deepEqual(L.genresOf({ tags: ["Fiction", "Psychological", "Literary"] }), ["fiction"]);
+  assert.deepEqual(L.genresOf({ tags: ["Biography & Autobiography"] }), ["history"]);
+  assert.deepEqual(L.genresOf({ tags: [] }), ["other"]);
+  assert.deepEqual(L.genresOf({ tags: ["General"] }), ["other"]);
+});
+
+test("groupBooks: authors by surname, series in order, read first", () => {
+  const list = [
+    { id: "1", title: "The Moon Book", authors: ["Ada Le Guin"], year: "1970" },
+    { id: "2", title: "Zebra Tales", authors: ["Bea Adams"], series: "Zoo", seriesIndex: 2 },
+    { id: "3", title: "Aardvarks", authors: ["Bea Adams"], series: "Zoo", seriesIndex: 1, readAt: "2026-01-02" },
+  ];
+  const a = L.groupBooks(list, "author");
+  assert.deepEqual(a.map((g) => g.label), ["Bea Adams", "Ada Le Guin"]);
+  assert.equal(a[1].letter, "L");
+  assert.deepEqual(L.groupBooks(list, "series")[0].books.map((b) => b.id), ["3", "2"]);
+  const r = L.groupBooks(list, "read");
+  assert.deepEqual(r.map((g) => [g.key, g.books.length]), [["read", 1], ["unread", 2]]);
+  assert.equal(L.groupBooks(list, "all")[0].books.length, 3);
+});
+
+test("withNas carries series, tags and date added onto NAS-only books", () => {
+  const out = L.withNas([], { books: [{ cid: 4, title: "A Made-up Book", authors: ["N. Body"], isbn: "", year: "2001", tags: ["Horror"], added: "2026-12-15" }] });
+  assert.equal(out[0].addedAt, "2026-12-15");
+  assert.deepEqual(out[0].tags, ["Horror"]);
+});
+
+test("Kindle list: samples and free books left out; owned paper books gain a Kindle copy", () => {
+  const list = L.fromKindleExport(JSON.stringify({ books: [
+    { asin: "B000TEST01", title: "Paper Too", authors: ["Some Writer"] },
+    { asin: "B000TEST02", title: "Only Kindle", authors: "Other Writer" },
+    { asin: "B000TEST03", title: "A Sample", authors: ["X"], sample: true },
+    { asin: "B000TEST04", title: "Freebie", authors: ["Y"], free: true },
+    { asin: "B000TEST02", title: "Only Kindle", authors: ["Other Writer"] },
+  ] }));
+  assert.deepEqual(list.map((b) => b.asin), ["B000TEST01", "B000TEST02"]);
+  const owned = [{ id: "p1", title: "Paper Too", authors: ["Some Writer"], forms: { paper: { where: "Office" } } }];
+  let n = 0;
+  const { changed, added } = L.mergeKindle(owned, list, { now: "2026-12-15T00:00:00Z", newId: () => "k" + ++n });
+  assert.deepEqual(changed[0].forms, { paper: { where: "Office" }, kindle: { asin: "B000TEST01" } });
+  assert.equal(added.length, 1);
+  assert.deepEqual(added[0].forms, { kindle: { asin: "B000TEST02" } });
+  assert.throws(() => L.fromKindleExport("not json"));
+  // Loading the same list again changes nothing.
+  const again = L.mergeKindle([changed[0], added[0]], list, { now: "x", newId: () => "z" });
+  assert.equal(again.changed.length + again.added.length, 0);
+});
+
+test("formsFor: paper, Kindle or both", () => {
+  assert.deepEqual(L.formsFor("both"), { paper: { where: "Office" }, kindle: { asin: "" } });
+  assert.deepEqual(L.formsFor("kindle", { paper: { where: "Office" }, nas: { cid: 3 } }), { kindle: { asin: "" }, nas: { cid: 3 } });
+});

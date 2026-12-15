@@ -19,7 +19,7 @@ export function isbn13(raw) {
 
 /**
  * The rows the NAS sends (sqlite's -json output of library-sync.sh's query) → the `nas-books` list.
- * Each row: { cid, title, authors ("A|B"), isbn, year }. Calibre's "unknown" year (0101) is dropped; so is anything
+ * Each row: { cid, title, authors ("A|B"), isbn, year, series, seriesIndex, tags ("A|B"), added (YYYY-MM-DD) }. Calibre's "unknown" year (0101) is dropped; so is anything
  * without an id or a title. Sorted by id so an unchanged library writes an identical row.
  */
 export function cleanNasBooks(rows) {
@@ -30,7 +30,12 @@ export function cleanNasBooks(rows) {
     const cid = Number(r?.cid);
     const year = /^\d{4}$/.test(String(r?.year ?? "")) && Number(r.year) >= 1000 ? String(r.year) : "";
     const authors = String(r?.authors ?? "").split("|").map((a) => str(a, 120)).filter((a) => a && a !== "Unknown");
-    return { cid, title: str(r?.title, 300), authors, isbn: isbn13(r?.isbn), year };
+    const series = str(r?.series, 200);
+    const idx = Number(r?.seriesIndex);
+    const tags = [...new Set(String(r?.tags ?? "").split("|").map((t) => str(t, 80)).filter(Boolean))].slice(0, 25);
+    const added = /^\d{4}-\d{2}-\d{2}$/.test(String(r?.added ?? "")) ? String(r.added) : "";
+    return { cid, title: str(r?.title, 300), authors, isbn: isbn13(r?.isbn), year,
+      ...(series ? { series, seriesIndex: Number.isFinite(idx) ? idx : null } : {}), ...(tags.length ? { tags } : {}), ...(added ? { added } : {}) };
   }).filter((b) => Number.isInteger(b.cid) && b.cid > 0 && b.title && !seen.has(b.cid) && seen.add(b.cid))
     .sort((a, b) => a.cid - b.cid);
 }

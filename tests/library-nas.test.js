@@ -57,3 +57,10 @@ test("the sync script and compose file carry no addresses or secrets", async () 
     assert.doesNotMatch(t, /supabase\.co(?!\/functions)|\d+\.\d+\.\d+\.\d+|salluebs/i, f);
   }
 });
+
+test("cleanNasBooks keeps series, tags and date added", () => {
+  const [b] = cleanNasBooks([{ cid: 1, title: "T", authors: "A", series: "S", seriesIndex: 2, tags: "Fiction|Fiction|Horror", added: "2026-12-15" }]);
+  assert.deepEqual([b.series, b.seriesIndex, b.tags, b.added], ["S", 2, ["Fiction", "Horror"], "2026-12-15"]);
+  const [c] = cleanNasBooks([{ cid: 2, title: "U", authors: "", added: "nope" }]);
+  assert.equal("series" in c || "tags" in c || "added" in c, false);
+});
