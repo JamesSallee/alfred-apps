@@ -340,7 +340,8 @@ export function fromKindleExport(text) {
     asin: String(r?.asin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10),
     title: String(r?.title || "").replace(/\s+/g, " ").trim().slice(0, 300),
     authors: (Array.isArray(r?.authors) ? r.authors : String(r?.authors || r?.author || "").split(/\s*[;|]\s*|:$/))
-      .map((a) => String(a).replace(/:$/, "").trim()).filter(Boolean).slice(0, 6),
+      .map((a) => String(a).replace(/:$/, "").replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim()) // "H. G. (Herbert George) Wells" → "H. G. Wells"
+      .filter((a, i, all) => a && all.indexOf(a) === i).slice(0, 6), // Amazon often lists the same author twice
     cover: /^https:\/\//.test(r?.cover || "") ? String(r.cover) : "",
     skip: !!(r?.sample || r?.free),
   })).filter((b) => b.title && !b.skip && !(b.asin && seen.has(b.asin)) && (!b.asin || seen.add(b.asin)))

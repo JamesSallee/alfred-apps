@@ -12,7 +12,7 @@ const today = () => ymd(new Date());
 const dayTxt = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const by = (b) => (b.authors || []).join(", ");
 
-/** ctx: { store, $, openSheet(html), closeSheet(), toast(msg, undo) } */
+/** ctx: { store, $, openSheet(html), closeSheet(), toast(msg, undo), ai(body) } */
 export function libraryRoom(ctx) {
   const { store, $ } = ctx;
   let q = "", sort = "author", stopCam = null, addForm = "paper";
@@ -187,13 +187,15 @@ export function libraryRoom(ctx) {
     stopCam?.();
     const can = "BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia;
     ctx.openSheet(`<h2>Add a book</h2>
-      <div class="seg" role="group" aria-label="How">${[["scan", "Scan"], ["search", "Search"], ["hand", "By hand"]]
+      <div class="seg" role="group" aria-label="How">${[["scan", "Scan"], ["photo", "Shelf photo"], ["search", "Search"], ["hand", "By hand"]]
         .map(([k, n]) => `<button type="button" data-add-how="${k}" aria-pressed="${k === how}">${n}</button>`).join("")}</div>
       <p class="row formpick"><span class="muted">I have it</span><span class="seg" role="group" aria-label="Which copy">${[["paper", "On paper"], ["kindle", "On Kindle"], ["both", "Both"]]
         .map(([k, n]) => `<button type="button" data-add-form="${k}" aria-pressed="${k === addForm}">${n}</button>`).join("")}</span></p>
       ${how === "scan" ? `${can ? `<div class="cam"><video id="lbVideo" playsinline muted></video><span class="aim"></span></div><p class="muted">Point it at the barcode on the back.</p>`
           : `<p class="muted">This browser can't read barcodes from the camera. Type the ISBN instead (the number over the barcode).</p>`}
         <form class="row" id="lbIsbnForm"><input id="lbIsbnIn" inputmode="numeric" placeholder="Or type the ISBN" autocomplete="off"><button class="btn" type="submit">Look up</button></form>`
+      : how === "photo" ? `<p class="muted">Take a photo of a shelf, spines facing you, close enough to read them. Alfred lists what he can read; you tick what's right.</p>
+          <label class="btn ox">Take or pick a photo<input type="file" id="lbShelfIn" accept="image/*" capture="environment" hidden></label>`
       : how === "search" ? `<form class="row" id="lbFind"><input id="lbFindIn" autocomplete="off" placeholder="Title, author, or both"><button class="btn" type="submit">Search</button></form>`
       : `<form class="col" id="lbHand"><label class="f">Title<input id="lbHTitle" required></label><label class="f">Author<input id="lbHBy"></label>
           <label class="f">ISBN (if it has one)<input id="lbHIsbn" inputmode="numeric"></label><button class="btn ox" type="submit">Put it on the shelf</button></form>`}
@@ -204,6 +206,7 @@ export function libraryRoom(ctx) {
       addForm = b.dataset.addForm; document.querySelectorAll("[data-add-form]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     }));
     $("lbIsbnForm")?.addEventListener("submit", (e) => { e.preventDefault(); const c = L.isbn13($("lbIsbnIn").value); c ? lookIsbn(c) : say("That isn't an ISBN. It's 10 or 13 digits, often starting 978."); });
+    $("lbShelfIn")?.addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readShelf(f); });
     $("lbFind")?.addEventListener("submit", (e) => { e.preventDefault(); const t = $("lbFindIn").value.trim(); if (t) search(t); });
     $("lbHand")?.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -258,6 +261,50 @@ export function libraryRoom(ctx) {
     add(b, "scan");
   }
 
+  // ---------- Shelf photo: Alfred reads the spines, James ticks what's right ----------
+  async function photoPayload(file, longEdge = 2200) {
+    const img = await createImageBitmap(file).catch(() => null);
+    if (!img) throw new Error("That photo wouldn't open.");
+    const k = Math.min(1, longEdge / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return { image: c.toDataURL("image/jpeg", 0.85).split(",")[1], media_type: "image/jpeg" };
+  }
+  async function readShelf(file) {
+    say("Alfred is reading the spines…"); $("lbPicks").innerHTML = "";
+    let got;
+    try { got = await ctx.ai({ action: "r_shelf", ...(await photoPayload(file)) }); }
+    catch (err) { say(err.message || "Alfred couldn't look just now."); return; }
+    const idx = L.ownedIndex(own());
+    const found = (got.books || []).map((b) => ({ ...b, have: idx.find({ title: b.title, author: b.author }) }));
+    if (!found.length) { say("Alfred couldn't read any spines in that one. Try closer, with more light."); return; }
+    const fresh = found.filter((b) => !b.have).length;
+    say(`Alfred read ${found.length} spine${found.length === 1 ? "" : "s"}${got.unread ? ` (${got.unread} he couldn't make out)` : ""}. ${fresh ? "Untick any he got wrong." : "You have all of them already."}`);
+    $("lbPicks").innerHTML = found.map((b, i) => `<li><label class="pick"><input type="checkbox" data-shelf="${i}"${b.have ? " disabled" : b.sure ? " checked" : ""}>
+        <span><span class="t">${esc(b.title)}</span><span class="s">${esc(b.author)}${b.have ? " · already on the shelf" : b.sure ? "" : " · a guess"}</span></span></label></li>`).join("")
+      + (fresh ? `<li><button class="btn ox" type="button" id="lbShelfAdd">Add the ticked books</button></li>` : "");
+    $("lbShelfAdd")?.addEventListener("click", async (e) => {
+      const picked = [...$("lbPicks").querySelectorAll("[data-shelf]:checked")].map((x) => found[+x.dataset.shelf]);
+      if (!picked.length) return say("Nothing ticked.");
+      e.target.disabled = true;
+      let n = 0; const ids = [];
+      for (const p of picked) {
+        say(`Looking up ${++n} of ${picked.length}…`);
+        let b = null;
+        try {
+          const r = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent([p.title, p.author].join(" "))}&fields=title,author_name,first_publish_year,isbn,cover_i&limit=1`);
+          b = r.ok ? L.fromOpenLibrarySearch(await r.json())[0] || null : null;
+        } catch { /* keep what Alfred read */ }
+        // Open Library's match must agree on the title, or Alfred's reading stands.
+        const ok = b && L.titleKey(b.title) === L.titleKey(p.title);
+        const id = add(ok ? b : { title: p.title, authors: p.author ? [p.author] : [], isbn: "", year: "", cover: "" }, "photo", true);
+        if (id) ids.push(id);
+      }
+      say(`${ids.length} added from the photo. Another shelf?`);
+      ctx.toast(`${ids.length} book${ids.length === 1 ? "" : "s"} added from the photo.`, () => ids.forEach((id) => store.remove("books/" + id)));
+    });
+  }
+
   async function search(text) {
     say("Searching…"); $("lbPicks").innerHTML = "";
     let found = [];
@@ -288,13 +335,14 @@ export function libraryRoom(ctx) {
     ctx.toast(`${have.title} is now ${whereTxt(forms)}.`, () => was && store.set("books/" + have.id, was));
   }
 
-  function add(b, source) {
+  function add(b, source, quiet = false) {
     if (!b.title) return;
     const have = L.ownedIndex(own()).find({ isbn: b.isbn, title: b.title, author: (b.authors || [])[0] });
     if (have && (b.isbn && have.isbn ? have.isbn === b.isbn : true)) { addCopy(have); return; }
     const id = uid(), forms = L.formsFor(addForm);
     put({ id, title: b.title, authors: b.authors || [], isbn: b.isbn || "", year: b.year || "", cover: b.cover || "",
       forms, lent: null, lends: [], note: "", addedAt: nowIso(), source });
+    if (quiet) return id;
     say(`${b.title} is ${whereTxt(forms)}.${source === "scan" ? " Next one?" : ""}`);
     ctx.toast(`${b.title} is ${whereTxt(forms)}.`, () => store.remove("books/" + id));
   }

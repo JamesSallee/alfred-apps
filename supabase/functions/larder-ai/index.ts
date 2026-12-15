@@ -13,7 +13,8 @@
 //
 // The Wardrobe (private to its owner; see wardrobe.ts) adds the w_* actions: w_tag, w_outfit, w_fit,
 // w_gap, w_before_buy, w_style, w_occasion, w_fit_photo, w_look, w_selfie, w_find. They share the same budget and usage log.
-// The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending.
+// The Reading Room (private too; see feed.ts) adds r_feed: what a shared Reel, Short or screenshot is recommending,
+// and (shelf.ts) r_shelf: the books whose spines show in a photo of a bookshelf, for the Library.
 // The Garage (shared with the household, like the Larder; see garage.ts) adds g_receipt: a service invoice or parts
 // receipt read into the Log sheet's fields.
 // The Training Room's food log (private; see food.ts) adds f_search (free), f_words, f_label, f_menu and f_recipe.
@@ -29,6 +30,7 @@ import { wardrobeHandlers } from "./wardrobe.ts";
 import { feedHandlers } from "./feed.ts";
 import { garageHandlers } from "./garage.ts";
 import { foodHandlers } from "./food.ts";
+import { shelfHandlers } from "./shelf.ts";
 
 const MODEL = Deno.env.get("LARDER_MODEL") || "claude-sonnet-5-5";
 // Find it, the buying list and the style brief run a few times a month and gain most from a stronger model
@@ -223,6 +225,8 @@ const HANDLERS: Record<string, Handler> = {
   ...feedHandlers({ ask, parseJson, photoOf, fail: (status: number, msg: string) => new HttpError(status, msg) }),
   ...garageHandlers({ ask, parseJson, photoOf, fail }),
   ...foodHandlers({ ask, parseJson, photoOf, fail }),
+  // Reading spines is hard (small, sideways, worn type), so the shelf photo uses the stronger model.
+  ...shelfHandlers({ ask: (p) => ask({ ...p, model: SMART_MODEL }), parseJson, photoOf, fail }),
   async suggest(b, guard) {
     guard();
     const cookbook = Array.isArray(b.cookbook) ? b.cookbook.slice(0, 60) : [];

@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-15 · PR #172 · Library: shelf photo
+- For Alfred: books can now arrive with `source: "photo"`: James photographed a shelf, larder-ai `r_shelf` read the spines, and he ticked which to add. Nothing changes in what you may read or write. Each photo is one paid call on the household's Claude budget (stronger model).
+- Data: `books/<id>.source` gains `photo`. New larder-ai action `r_shelf` (owner only; stores nothing).
+
 ## 2026-12-15 · PR #171 · Library: list view, genres, Kindle shelf
 - For Alfred: books can now be on Kindle (`forms.kindle`), so count Kindle copies as owned too. `books/<id>.readAt` is set when James ticks "I've read it": you may read it (e.g. to suggest an unread book he owns), never set it, never count it at him. `nas-books` rows now carry Calibre's tags, series and date added; read them, still never write them.
 - Data: `books/<id>.forms.kindle { asin }`, `source: "kindle"`, `readAt`; `nas-books.books[]` gains `series`, `seriesIndex`, `tags`, `added`. `nas/library-sync.sh` sends them (and now reads Calibre's write-ahead file, so it no longer runs a change behind).
