@@ -4,7 +4,7 @@
 // to a named Tasks list. This function keeps two Google Tasks lists in step with the rooms:
 //   "Errands"  Errand Book tasks due today or this week (to Sunday), plus overdue ones (shown as due today).
 //              Chores (area "Chores") only on the day they're booked.
-//              Tick one on the watch and it's ticked in the Errand Book. Anything added by voice
+//              Tick one on the watch and it's ticked in the Errand Book (a repeating one gets its next copy). Anything added by voice
 //              ("add stamps to my Errands list") becomes an Errand Book triage task, and so does anything
 //              new in the default "My Tasks" list, where Gemini often files things.
 //   "Ideas"    Anything added here ("add ... to my Ideas list") moves to the Writing Desk idea shelf
@@ -34,6 +34,7 @@
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
+import { nextRepeat } from "./repeat.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -238,7 +239,7 @@ async function sync(c: Ctx) {
     const groceriesList = await ensureList(call, LISTS.groceries, st.groceriesList);
     const larder = larderAdder(c);
     const map: Record<string, string> = errandsList === st.errandsList ? { ...(st.map || {}) } : {};
-    const n = { ticked: 0, captured: 0, ideas: 0, groceries: 0, added: 0, removed: 0, updated: 0 };
+    const n = { ticked: 0, repeated: 0, captured: 0, ideas: 0, groceries: 0, added: 0, removed: 0, updated: 0 };
 
     // Errand Book as it stands
     const { data, error } = await c.db.from("app_data").select("key,value,deleted")
@@ -270,11 +271,18 @@ async function sync(c: Ctx) {
     for (const g of gtasks) {
       const eid = gToE.get(g.id);
       if (g.status === "completed") {
-        // Ticked on the watch: tick it in the Errand Book, then clear it from Tasks.
-        const x = eid ? errands.get(eid) : null;
+        // Ticked on the watch: tick it in the Errand Book, then clear it from Tasks. Read the errand afresh first,
+        // so an edit made since the sync began isn't undone; one already done or deleted elsewhere is left alone.
+        // A repeating errand gets its next copy, as when it's ticked in the Errand Book.
+        const x = eid && errands.has(eid) ? await row(c, "todo", `tasks/${eid}`) : null;
         if (x && x.status !== "done") {
           const v = { ...x, status: "done", doneAt: new Date().toISOString(), wantsSlot: false };
           await put(c, "todo", `tasks/${eid}`, v); errands.set(eid!, v); n.ticked++;
+          const next = nextRepeat({ ...x, id: eid }, t);
+          if (next) {
+            const nid = newId();
+            await put(c, "todo", `tasks/${nid}`, { id: nid, ...next }); errands.set(nid, next); n.repeated++;
+          }
         }
         await call("DELETE", `/lists/${errandsList}/tasks/${g.id}`);
         if (eid) delete map[eid];

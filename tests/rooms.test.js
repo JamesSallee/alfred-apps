@@ -142,3 +142,19 @@ test("weekly chores repeat by the week, and seasonal ones wait for their season"
   assert.equal(repeatLabel({ n: 2, unit: "week" }, { from: 4, to: 10 }), "every 2 weeks, Apr–Oct");
   assert.ok(inSeason(1, { from: 11, to: 3 }) && !inSeason(6, { from: 11, to: 3 }) && inSeason(6, null));
 });
+
+test("the watch sync makes the same next copy as the Errand Book", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../supabase/functions/alfred-gtasks/repeat.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /^import /m, "repeat.js stands alone, so the edge function deploys without the site's files");
+  const fromSync = (await import("../supabase/functions/alfred-gtasks/repeat.js")).nextRepeat;
+  assert.equal(fromSync, nextRepeat, "one nextRepeat, shared");
+  // A row added on the phone has no id in its value; the sync passes the key's id in.
+  const ferns = { title: "Water the ferns", status: "todo", due: "2026-12-17", repeats: { n: 1, unit: "week" }, triage: true, wantsSlot: true };
+  const next = fromSync({ ...ferns, id: "k1" }, "2026-12-17");
+  assert.equal(next.due, "2026-12-24");
+  assert.equal(next.planFor, "2026-12-21");
+  assert.equal(next.repeatOf, "k1");
+  assert.equal(next.status, "todo");
+  assert.equal(next.triage, false);
+});
