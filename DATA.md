@@ -23,6 +23,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 - **Writing from SQL** (Alfred's route): copy `user_id` from an existing row of the same app; never invent one.
   Check for an open duplicate first. Never write the `notion` app or the `island` schema by hand.
 - **Dates** are `YYYY-MM-DD` in New York time. `created` / `savedAt` style fields are epoch milliseconds unless noted.
+  In `todo` and `desk`, `created` and `doneAt` are ISO times (`2026-12-16T14:05:09.412Z`).
 - **Shared apps** (`SHARED_APPS` in `js/sync.js`): `larder` and `clubhouse`. A household member reads and writes the
   owner's rows of those apps only. Everything else is private to the owner.
 - **Backup.** Every app in `DATA_APPS` (`js/registry.js`: the rooms plus `study` and `wend`) goes into Export backup and
@@ -36,10 +37,10 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `focus` | Focus Room | the room, the console | read |
 | `shutdown` | Sunday Shutdown (room retired) | Alfred (`plans/*`); history only otherwise | read; write `plans/<Monday>` after booking meetings |
 | `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
-| `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Alfred | read; move posts/dates after James approves |
+| `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
-| `todo` | Errand Book | the room; Alfred; `alfred-gtasks`; the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
+| `todo` | Errand Book | the room; Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
@@ -125,6 +126,10 @@ written only by the Desk; the doc is made by the `wufr-pitch` edge function, whi
 **Alfred:** read every Sunday for posts due. Change posts, dates and walks here (never in Notion), after James approves.
 Read ideas marked `wufr` and their `pitched` marks only as context; never write `wufr` or `pitched`.
 
+**Pocket** (James's Android home screen, outside this repo) adds new ideas only: `{ title, track, stage, created }`, with
+`track` ilkwim (stage Idea), fiction or comedy (stage Sketch). No `id` inside the value: take it from the key. It never
+edits or removes a piece, and never touches the Journal.
+
 ### `training`: the Training Room
 
 | Key | Shape | Why / notes |
@@ -168,6 +173,23 @@ Source of truth for personal to-dos.
 | `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
+
+**Other writers.** James adds and ticks errands in the Errand Book, on the watch (`alfred-gtasks`) and on his phone's home
+screen (Pocket, an Android launcher outside this repo). Treat them all alike: nothing marks a row as coming from Pocket.
+- Pocket adds `{ title, area: "", priority: "Normal", status: "todo", triage: true, wantsSlot: true, order, created, due? }`
+  with no `id` inside the value (take it from the key). It ticks by setting only `status: "done"`, `doneAt` and
+  `wantsSlot: false`, and for a repeat adds the next copy as the Errand Book does (`nextRepeat`). It never edits, snoozes,
+  books or deletes. It re-reads a row before ticking and leaves one already done or deleted alone.
+- Its writes can arrive hours or days late (offline queue). `created` and `doneAt` say when James tapped; `updated_at`
+  says when the row arrived.
+- An undated errand with no `planFor` sits in Later, off his home screen, so size and plan it like any other triage task.
+- `alfred-gtasks` (watch / Google Tasks ticks) also makes a repeat's next copy, from 16 Dec 2026, through the same
+  `nextRepeat` (`supabase/functions/alfred-gtasks/repeat.js`). Before that a watch tick ended the repeat.
+
+**How Alfred writes an errand.** Read the row just before writing; change only the fields you mean to and keep the rest;
+check `updated_at` hasn't moved since you read it (if it has, read again). Marking a repeat done means adding its next
+copy too (same fields as `nextRepeat`). Remove an errand by setting `deleted = true`, never by deleting the row: other
+devices hear about `deleted` at once, a missing row only at their next full read.
 
 **Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
 Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these

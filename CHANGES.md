@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-16 · PR #175 · Pocket writes errands and ideas; watch ticks keep repeats going
+- For Alfred: James's phone home screen (Pocket) now adds and ticks errands and adds Writing Desk ideas, and he still uses the Errand Book too. Treat both the same. Keep sizing and planning undated errands from either. When you write an errand: read it just before, change only the fields you mean to, check `updated_at` hasn't moved, add the next copy when you mark a repeat done, and remove with `deleted`, never by deleting the row. Pocket's rows can arrive late: go by `created` / `doneAt`, not `updated_at`. A tick on the watch or in Google Tasks now makes a repeat's next copy (once this function is deployed); before, it quietly ended the repeat, so a repeat ticked on the watch before then may need its next copy adding.
+- Data: no new fields. `todo` and `desk` gain a writer (Pocket); `created` / `doneAt` there are ISO times. `alfred-gtasks` makes repeats' next copies via `supabase/functions/alfred-gtasks/repeat.js`, now the one home of `nextRepeat` (js/rooms.js re-exports it).
+
 ## 2026-12-15 · PR #172 · Library: shelf photo
 - For Alfred: books can now arrive with `source: "photo"`: James photographed a shelf, larder-ai `r_shelf` read the spines, and he ticked which to add. Nothing changes in what you may read or write. Each photo is one paid call on the household's Claude budget (stronger model).
 - Data: `books/<id>.source` gains `photo`. New larder-ai action `r_shelf` (owner only; stores nothing).
