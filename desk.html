@@ -27,6 +27,9 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .back{color:var(--green);font-weight:600;text-decoration:none;font-size:14px}
 .greet{color:var(--muted)}
 
+/* A long link or unbroken word (a pasted URL in an idea, notes or a series) breaks where it must instead of
+   pushing the page sideways on a phone. */
+body{overflow-wrap:anywhere}
 .desk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* One column on phones and portrait tablets, kept to a readable width. */
