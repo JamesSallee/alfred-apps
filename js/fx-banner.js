@@ -121,7 +121,10 @@ export function mountBanner(room, { icon = "" } = {}) {
     const on = !!r && r.bottom < 0;
     bar.classList.toggle("on", on);
     if (!h) return;
-    const back = [...h.querySelectorAll("a.back")].find((a) => !a.hidden);
+    // A room with one back link above all its tabs (the Larder, the Wardrobe) keeps it outside the headers: use that.
+    const visible = (a) => !a.hidden && a.getClientRects().length;
+    const back = [...h.querySelectorAll("a.back")].find((a) => !a.hidden)
+      || [...document.querySelectorAll("a.back")].find((a) => !a.closest("header") && visible(a));
     const title = h.querySelector("h1").textContent.trim();
     const key = title + "|" + (back?.getAttribute("href") || "");
     if (key !== last) {
