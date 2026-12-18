@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-18 · PR #TBD · Alfred's tile on the phone's home screen
+## 2026-12-18 · PR #177 · Alfred's tile on the phone's home screen
 - For Alfred: James's launcher (Pocket) is getting a pixel Alfred tile. You may write one row, `alfred` / `launcher`: a pose and a line for the day, plus `moments` for the day's ◆ blocks, once each morning with the morning note (only after James approves that change to the morning note task). Keep lines to 32 characters, in your voice. Never a pose or line about phone or TV time, never a score or a miss, nothing about work beyond "Your next engagement, sir." If you don't write it, the tile runs its own rules, so nothing breaks.
 - Data: `alfred` gains `launcher` (details in DATA.md). Pocket reads it and `outbox/<today>`, read-only. No table or policy change.
 
