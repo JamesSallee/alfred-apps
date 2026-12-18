@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-18 · PR #TBD · James hands chores over in the Errand Book
+## 2026-12-18 · PR #178 · James hands chores over in the Errand Book
 - For Alfred: James can now change whose chore it is from the Errand Book (the "Whose chore" row in the edit sheet,
   or "Take it on myself" / "Hand to Maggie" in the ⋯ menu). It writes the board's own fields, with `assignedBy`
   "james", so the kitchen board picks it up. Read ownership exactly as before (`choreOwner`: `assignee` with a
