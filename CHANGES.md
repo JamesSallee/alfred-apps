@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-18 · PR #NNN · The Alfred page
+## 2026-12-18 · PR #179 · The Alfred page
 - For Alfred: there's now an Alfred page (`alfred.html`), which the launcher's tile opens: your room in pixels with you in it, your line in a speech bubble, and below it today's moments, today's to-dos (with ticks), follow-ups due (Done / In 3 days / Drop, the same as the morning note) and Talk to Alfred. It uses your `launcher` row when it's fresh; until you write one it works the pose out from the calendar, the week's meetings and the clock, so nothing waits on you. The pose list is now 22 (see DATA.md); the tile shows no text, so `line` is only for the page. Follow-ups may come back `settledBy: "study"` from here too.
 - Data: `launcher` pose list widened and now read by `alfred.html`; `study` gains `alfred` (`chatUrl` for the Talk to Alfred button, set by James on the page). No table or policy change.
 
