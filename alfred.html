@@ -26,8 +26,6 @@ body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-heigh
 .spot{position:absolute;display:block;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;border-radius:6px;-webkit-tap-highlight-color:transparent}
 .spot:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .spot[hidden]{display:none}
-.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;box-sizing:border-box;
-  background:#a87a1f;color:#fffaf0;font:700 12px/20px var(--body);text-align:center;box-shadow:0 0 0 2px #fbf8f1}
 /* Alfred's speech bubble: pixel-edged paper, his voice. */
 .bubble{position:absolute;width:max-content;max-width:62%;transform:translateX(-50%);background:#fbf8f1;color:#262420;border:3px solid #2e2419;
   box-shadow:3px 3px 0 rgba(46,36,25,.35);padding:6px 10px;font:italic 500 15px/1.3 var(--voice);text-align:center;cursor:pointer;
@@ -80,8 +78,8 @@ body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-heigh
   <div class="room" id="room">
     <canvas id="cv" width="206" height="280" role="img" aria-label="Alfred in his room"></canvas>
     <div class="stage" id="stage">
-      <a class="spot" id="s-shelf" href="reading.html" hidden aria-label="Fresh reading in the Reading Room"><span class="badge" id="b-shelf"></span></a>
-      <a class="spot" id="s-desk" href="#todos" aria-label="Today's to-dos"><span class="badge" id="b-desk" hidden></span></a>
+      <a class="spot" id="s-shelf" href="reading.html" hidden aria-label="Fresh reading in the Reading Room"></a>
+      <a class="spot" id="s-desk" href="#todos" aria-label="Today's to-dos"></a>
       <a class="spot" id="s-door" href="./" aria-label="Open the Study"></a>
       <a class="spot" id="s-alfred" href="#" aria-label="Talk to Alfred"></a>
       <a class="bubble voice" id="bubble" href="#"></a>
@@ -297,7 +295,6 @@ function paintTodos() {
   const done = [...ticked.keys()].map((id) => ({ id, ...st.todo.get("tasks/" + id) })).filter((x) => x.title && !list.some((y) => y.id === x.id));
   const all = [...list, ...done];
   $("todos-s").hidden = !all.length;
-  $("b-desk").hidden = !list.length; $("b-desk").textContent = list.length;
   $("todo-list").innerHTML = all.map((x) => {
     const isDone = x.status === "done";
     return `<li class="todo${isDone ? " done" : ""}"><label><input type="checkbox" data-t="${esc(x.id)}"${isDone ? " checked" : ""}><span>${esc(x.title)}</span>${x.area ? `<span class="sub">${esc(x.area)}</span>` : ""}</label></li>`;
@@ -341,7 +338,7 @@ $("fus").addEventListener("click", (e) => {
 function paintShelf() {
   const items = st.reading.list("items/").map((x) => x.value);
   const n = freshReading(items, now).length;
-  $("s-shelf").hidden = !n; $("b-shelf").textContent = n;
+  $("s-shelf").hidden = !n;
 }
 function paintNote() { $("note").hidden = !st.alfred.get("outbox/" + ymd(now))?.subject; }
 
