@@ -48,7 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
-| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks` | read and write (see below) |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -400,10 +400,15 @@ doesn't nudge James to write.
 | `followups/<id>` | `{ what, why, checkOn, status, nudges, lastNudged, weekly, created, by, settled, settledAt, settledBy, settledNote }` | Things to ask James about later. `status` open \| done \| dropped. The morning email shows due ones with Done / Drop / In 3 days, and so does the note in the Study (`index.html#morning`), which writes the same patch with `settledBy: "study"` (done/dropped: `status`, `settledAt`; in 3 days: `status: "open"`, `checkOn` three days on). |
 | `outbox/<date>` | `{ subject, preheader, greeting, sections, signoff?, sentAt, resendId, error, pushedAt? }` | The morning note; `alfred-mail` sends it and writes `sentAt`. On the same send it taps every device whose `study` `push/<device>` takes `morning` (title "The morning note", the `preheader` as its words, so keep that one short sentence) and writes `pushedAt` when one went; the tap opens the note in the Study (`index.html#morning?d=<date>`), which shows the greeting, sections and sign-off. `sections` is `[{ heading, items, pieces?, swap? }]`: the Outfit section carries `pieces` (the `wardrobe` piece ids of the day's outfit) and `swap` (ids for a change of clothes later, e.g. a chore or the evening). The Wardrobe shows them as "This morning's note", counts `pieces` as seen for the variety rule, and the email adds a "See the pieces" link. |
 | `calendar/<date>` | `{ day, events: [{ id, rid, title, start, end, allDay, alfred }], at }` | James's own primary-calendar events, yesterday to two weeks ahead, written every 5 minutes by `alfred-gtasks`. Days older than 14 are cleared. |
+| `launcher` | `{ pose, line, date, updatedAt, validUntil?, moments?: [{ from, to, pose, line }] }` | What the Alfred tile on James's phone home screen (Pocket, the Android launcher outside this repo) shows: a pixel Alfred in a `pose` with a short `line` (at most 32 characters). One row, overwritten each morning with the morning note. `date` is the New York day it's for; `validUntil` (ISO, optional) defaults to 4 am the next day. `moments` are `HH:MM`–`HH:MM` New York times in that day when another pose shows (no overlaps). `pose` is one of `planning`, `standby`, `tea`, `leave`, `well-done`, `off-duty`, `walk`, `umbrella`, `writing`, `piano`, `reading`, `dolphins`, `armchair`; the launcher draws `standby` for anything else. Read-only for the launcher, through its existing sign-in; when the row is missing or stale it runs its own rules by time of day and the phone's calendar. Nothing comes back. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. |
 | `watch/token` | `{ hash, created }` | Never touch. |
 
 **Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*` and `gtasks/state` only.
+Writes `launcher` once a day with the morning note: a resting pose and line for the day, and `moments` for that day's ◆ blocks
+(writing, Walk Mara, piano, a Dolphins game, an umbrella for a wet-night drive) taken from the calendar. Lines are in his voice,
+short and dry: never about phone or TV time, never a score or a miss, never anything about work beyond "Your next engagement, sir."
+The launcher only reads it (and may read `outbox/<today>` for its Alfred page).
 
 ### `phone`, `notion`: plumbing (never touch)
 
