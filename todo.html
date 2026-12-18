@@ -234,6 +234,8 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
       <div class="f"><label class="label" for="edArea">Area</label><input id="edArea" list="areaList" placeholder="Home"><datalist id="areaList"></datalist></div>
       <div class="f"><label class="label" for="edPri">Priority</label>
         <select id="edPri"><option>High</option><option selected>Normal</option><option>Low</option></select></div>
+      <div class="f" id="edWhoF" hidden><span class="label" id="edWhoL">Whose chore</span>
+        <div class="quick" id="edWho" role="group" aria-labelledby="edWhoL"><button class="chip" type="button" data-who="james">James</button><button class="chip" type="button" data-who="maggie">Maggie</button><button class="chip" type="button" data-who="">Let the board decide</button></div></div>
       <div class="f"><label class="label" for="edDue">Due</label><input id="edDue" type="date">
         <div class="quick" id="edQuick" role="group" aria-label="Quick due dates"><button class="chip" type="button" data-due="0">Today</button><button class="chip" type="button" data-due="1">Tomorrow</button><button class="chip" type="button" data-due="sat">Weekend</button><button class="chip" type="button" data-due="mon">Next week</button></div></div>
       <div class="f"><label class="label" for="edSize">Roughly how long</label>
@@ -274,7 +276,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { todoTasks, todoBucket, choreOwner, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
+import { todoTasks, todoBucket, choreOwner, assignChore, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { errands as garageErrands } from "./js/garage.js";
 import { findUrl, siteOf, suggestDrawer, DRAWERS } from "./js/reading.js";
@@ -292,7 +294,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 //                 season: { from, to } (months 1–12, may wrap the new year) | null: a repeat skips ahead to it }
 //   settings    { areas: [..] }
 // The chore board (outside the Study) adds assignee, assignedFor, assignedBy, assignedAt, doneBy and nextKey to
-// Chores-area tasks. This page only reads them (choreOwner) and never changes them: hand-overs are on the board.
+// Chores-area tasks. This page reads them (choreOwner), and James can hand a chore over here too (assignChore): it
+// writes the first four the board's way, so the board just sees the new owner. doneBy and nextKey stay the board's.
 // Alfred adds tasks from chat and sets `booked` once a slot is on the calendar. A server function copies
 // every change one way to Notion Tasks (see supabase/functions/alfred-notion).
 const store = openStore("todo");
@@ -643,6 +646,7 @@ function openMenu(id, anchor) {
     [x.status === "doing" ? "Not started after all" : "Mark as doing", () => save({ ...x, status: x.status === "doing" ? "todo" : "doing" })],
     ["Waiting on someone…", () => { openEditor(id); $("edStatus").value = "waiting"; syncWaitField(); $("edWait").focus(); }],
     [x.someday ? "Bring it back from Someday" : "Move to Someday", () => save({ ...x, someday: !x.someday })],
+    ...handOver(x),
     null,
     ["Move to the Reading Room", () => moveToReading(x)],
   ];
@@ -662,6 +666,16 @@ function openMenu(id, anchor) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 addEventListener("scroll", closeMenu, { passive: true });
+
+// Whose chore, from the menu: a two-tap swap for an open chore, with an undo.
+function handOver(x) {
+  if (x.area !== "Chores" || x.status === "done") return [];
+  const who = choreOwner(x);
+  const give = (to, msg) => () => { const before = { ...x }; save(assignChore(x, to)); toast(msg, () => save(before)); };
+  return [null,
+    ...(who !== "james" ? [["Take it on myself", give("james", "Yours now. The board will see it.")]] : []),
+    ...(who !== "maggie" ? [["Hand to Maggie", give("maggie", "Handed to Maggie. The board will see it.")]] : [])];
+}
 
 let dateFor = null;
 function pickDate(id) { dateFor = id; $("dateIn").value = addDays(today(), 3); $("dateIn").min = addDays(today(), 1); $("dateDlg").showModal(); }
@@ -684,6 +698,7 @@ function openEditor(id, { fresh = false } = {}) {
   $("edTitle").value = x.title || "";
   $("edArea").value = x.area || "";
   $("edPri").value = x.priority || "Normal";
+  edWho = choreOwner(x) || ""; syncWho();
   $("edDue").value = x.due || "";
   if (x.size && !$("edSize").querySelector(`option[value="${x.size}"]`)) $("edSize").insertAdjacentHTML("beforeend", `<option value="${Number(x.size)}">${sizeTxt(x.size)}</option>`);
   $("edSize").value = x.size ? String(x.size) : "";
@@ -706,6 +721,17 @@ function openEditor(id, { fresh = false } = {}) {
   $("editor").showModal();
   if (fresh) $("edTitle").blur();
 }
+// Whose chore: shown only for Chores. "" = not assigned, so the board hands it out.
+let edWho = "";
+function syncWho() {
+  $("edWhoF").hidden = $("edArea").value.trim() !== "Chores";
+  document.querySelectorAll("#edWho [data-who]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.who === edWho)));
+}
+$("edArea").addEventListener("input", syncWho);
+$("edWho").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-who]"); if (!b) return;
+  e.stopPropagation(); edWho = b.dataset.who; syncWho();
+});
 // Quick due dates: today, tomorrow, the coming Saturday, next Monday. Tap again to clear.
 function quickDue(k) { const t = today(); return k === "0" ? t : k === "1" ? addDays(t, 1) : nextDow(k === "sat" ? 6 : 1); }
 function syncQuick() { document.querySelectorAll("#edQuick [data-due]").forEach((b) => b.setAttribute("aria-pressed", String(!!$("edDue").value && quickDue(b.dataset.due) === $("edDue").value))); }
@@ -752,9 +778,12 @@ $("edForm").addEventListener("submit", () => {
   if (!editing) return;
   const status = $("edStatus").value;
   const size = $("edSize").value;
-  save({ ...editing,
+  // Only a real change of owner is written, so saving the sheet never re-stamps the board's own assignment.
+  const area = $("edArea").value.trim();
+  const base = area === "Chores" && edWho !== (choreOwner(editing) || "") ? assignChore(editing, edWho || null) : editing;
+  save({ ...base,
     title: $("edTitle").value.trim() || editing.title,
-    area: $("edArea").value.trim(),
+    area,
     priority: $("edPri").value,
     due: $("edDue").value || null,
     size: size ? Number(size) : null,

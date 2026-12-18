@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-18 · PR #178 · James hands chores over in the Errand Book
+- For Alfred: James can now change whose chore it is from the Errand Book (the "Whose chore" row in the edit sheet,
+  or "Take it on myself" / "Hand to Maggie" in the ⋯ menu). It writes the board's own fields, with `assignedBy`
+  "james", so the kitchen board picks it up. Read ownership exactly as before (`choreOwner`: `assignee` with a
+  matching `assignedFor`), whoever wrote it. Your rule is unchanged: never write these fields yourself; if James asks
+  for a swap, point him to the switch. "Hand-overs happen on the board" is replaced by "on the board or in the Errand Book".
+- Data: no new fields. The Errand Book now writes `assignee`, `assignedFor`, `assignedBy` ("james"), `assignedAt` on
+  Chores-area tasks, or removes all four for "Let the board decide". See DATA.md.
+
 ## 2026-12-18 · PR #179 · The Alfred page
 - For Alfred: there's now an Alfred page (`alfred.html`), which the launcher's tile opens: your room in pixels with you in it, your line in a speech bubble, and below it today's moments, today's to-dos (with ticks), follow-ups due (Done / In 3 days / Drop, the same as the morning note) and Talk to Alfred. It uses your `launcher` row when it's fresh; until you write one it works the pose out from the calendar, the week's meetings and the clock, so nothing waits on you. The pose list is now 22 (see DATA.md); the tile shows no text, so `line` is only for the page. Follow-ups may come back `settledBy: "study"` from here too.
 - Data: `launcher` pose list widened and now read by `alfred.html`; `study` gains `alfred` (`chatUrl` for the Talk to Alfred button, set by James on the page). No table or policy change.
