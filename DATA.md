@@ -40,7 +40,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
-| `todo` | Errand Book | the room; Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
+| `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
@@ -193,23 +193,27 @@ devices hear about `deleted` at once, a missing row only at their next full read
 
 **Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
 Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these
-fields onto each chore task with `status` todo; nothing in the Study writes them. The Errand Book reads them: it tags
+fields onto each chore task with `status` todo. The Errand Book reads them: it tags
 a chore "James" or "Maggie" (only when `assignedFor` matches), can hide Maggie's, and leaves Maggie's out of the
-"By month" week totals. When a repeating task is ticked off in the Study, its next copy is made without these six
+"By month" week totals. Since 18 Dec 2026 James can also hand a chore over in the Errand Book ("Whose chore" in the
+edit sheet, or "Take it on myself" / "Hand to Maggie" in the ⋯ menu): it writes `assignee`, `assignedFor` (the task's
+own id), `assignedBy` "james" and `assignedAt` the board's way, so the board just sees the new owner; "Let the board
+decide" removes those four so the board hands the chore out again. It never writes `doneBy` or `nextKey`. When a repeating task is ticked off in the Study, its next copy is made without these six
 fields, so it starts unassigned until the board assigns it.
 
 | Field | Shape | Why / notes |
 | --- | --- | --- |
 | `assignee` | `"james"` \| `"maggie"` | Whose chore this copy is. Missing = not assigned yet. |
 | `assignedFor` | task id | The id of the task copy the assignment was made for. **Trust `assignee` only when `assignedFor` equals the task's own id:** the Errand Book copies a repeating task's fields onto its next copy, so a stale `assignee` can ride along. If they differ, treat the chore as unassigned. |
-| `assignedBy`, `assignedAt` | text, ISO time | Who made the assignment and when (the board's bookkeeping). |
+| `assignedBy`, `assignedAt` | text, ISO time | Who made the assignment and when. `"board"` = the board handed it out; `"james"` = James handed it over himself in the Errand Book, and the board should leave it with that person when it shares out the week. |
 | `doneBy` | `"james"` \| `"maggie"` | Who ticked it off on the board. Ticking in the Errand Book still works as before and doesn't set it. |
 | `nextKey` | text | The board's own bookkeeping for the next copy. Opaque; never read meaning into it. |
 
 **Alfred and the chore board:** read only. Plan, size and book only chores assigned to James (`assignee` "james" with a
 matching `assignedFor`) or not assigned yet. Maggie's chores are never scheduled, sized, nudged or counted against his
 errand hours; the Sunday plan may say in one line how many she has open, nothing more. Never write, change or clear any
-of these six fields, and never move a chore between them: hand-overs happen on the chore board.
+of these six fields, and never move a chore between them: hand-overs are James's, on the chore board or in the
+Errand Book. If he asks you to swap one, tell him where the switch is rather than doing it.
 
 ### `podcast`: the Recording Booth
 

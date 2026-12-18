@@ -3,7 +3,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
 
-const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason, choreOwner } = await import("../js/rooms.js");
+const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason, choreOwner, assignChore } = await import("../js/rooms.js");
 const { parseFocusPlan } = await import("../js/study.js");
 
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-12T15:00:00") });
@@ -93,6 +93,25 @@ test("the chore board's owner counts only for the copy it was made for, and neve
   for (const k of ["assignee", "assignedFor", "assignedBy", "assignedAt", "doneBy", "nextKey"]) assert.ok(!(k in next), k + " dropped");
   assert.equal(next.title, "Mop");
   assert.equal(next.area, "Chores");
+});
+
+test("James can hand a chore over from the Errand Book, the board's way", () => {
+  const hers = { id: "c2", title: "Mop", area: "Chores", assignee: "maggie", assignedFor: "c2", assignedBy: "board", assignedAt: "2027-01-04T09:00:00Z", doneBy: "maggie", nextKey: "k1" };
+  const mine = assignChore(hers, "james", "2027-01-05T10:00:00Z");
+  assert.equal(choreOwner(mine), "james");
+  assert.equal(mine.assignedFor, "c2");
+  assert.equal(mine.assignedBy, "james", "marked as his hand-over");
+  assert.equal(mine.assignedAt, "2027-01-05T10:00:00Z");
+  assert.equal(mine.doneBy, "maggie", "the board's bookkeeping is left alone");
+  assert.equal(mine.nextKey, "k1");
+  assert.equal(hers.assignee, "maggie", "the original is not changed");
+  // A stale owner riding along from an earlier copy is replaced with one for this copy.
+  assert.equal(choreOwner(assignChore({ id: "c5", assignee: "maggie", assignedFor: "c4" }, "maggie")), "maggie");
+  const open = assignChore(hers, null);
+  for (const k of ["assignee", "assignedFor", "assignedBy", "assignedAt"]) assert.ok(!(k in open), k + " cleared");
+  assert.equal(choreOwner(open), null, "back to the board to hand out");
+  assert.equal(open.nextKey, "k1");
+  assert.equal(choreOwner(assignChore(hers, "someone")), null, "only the two names");
 });
 
 test("a pasted Focus Plan is read into blocks and hard stops", () => {

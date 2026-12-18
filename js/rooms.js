@@ -253,5 +253,14 @@ export function choreOwner(x) {
   if (!x || !x.id || x.assignedFor !== x.id) return null;
   return x.assignee === "james" || x.assignee === "maggie" ? x.assignee : null;
 }
+/** James handing a chore over from the Errand Book, written the way the board writes it so the board (and its kitchen
+ *  display) simply sees the new owner. "james" or "maggie" assigns this copy; null clears it, so the board hands it out
+ *  again. `assignedBy` "james" marks it as his hand-over, not the board's. The board's `doneBy` and `nextKey` are never
+ *  touched. Returns a new task; the one passed in is left alone. */
+export function assignChore(x, who, at = new Date().toISOString()) {
+  const { assignee, assignedFor, assignedBy, assignedAt, ...rest } = x;
+  if (who !== "james" && who !== "maggie") return rest;
+  return { ...rest, assignee: who, assignedFor: x.id, assignedBy: "james", assignedAt: at };
+}
 /** Open tasks that are live today (not done, not snoozed). */
 export const openTasks = (todo, t = ymd(new Date())) => todoTasks(todo).filter((x) => x.status !== "done" && !(x.snoozeUntil > t));

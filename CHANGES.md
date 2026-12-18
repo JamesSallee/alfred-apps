@@ -18,6 +18,15 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-18 · PR #TBD · James hands chores over in the Errand Book
+- For Alfred: James can now change whose chore it is from the Errand Book (the "Whose chore" row in the edit sheet,
+  or "Take it on myself" / "Hand to Maggie" in the ⋯ menu). It writes the board's own fields, with `assignedBy`
+  "james", so the kitchen board picks it up. Read ownership exactly as before (`choreOwner`: `assignee` with a
+  matching `assignedFor`), whoever wrote it. Your rule is unchanged: never write these fields yourself; if James asks
+  for a swap, point him to the switch. "Hand-overs happen on the board" is replaced by "on the board or in the Errand Book".
+- Data: no new fields. The Errand Book now writes `assignee`, `assignedFor`, `assignedBy` ("james"), `assignedAt` on
+  Chores-area tasks, or removes all four for "Let the board decide". See DATA.md.
+
 ## 2026-12-18 · PR #177 · Alfred's tile on the phone's home screen
 - For Alfred: James's launcher (Pocket) is getting a pixel Alfred tile. You may write one row, `alfred` / `launcher`: a pose and a line for the day, plus `moments` for the day's ◆ blocks, once each morning with the morning note (only after James approves that change to the morning note task). Keep lines to 32 characters, in your voice. Never a pose or line about phone or TV time, never a score or a miss, nothing about work beyond "Your next engagement, sir." If you don't write it, the tile shows the Study's bell instead of you, so nothing breaks.
 - Data: `alfred` gains `launcher` (details in DATA.md). Pocket reads it and `outbox/<today>`, read-only. No table or policy change.
