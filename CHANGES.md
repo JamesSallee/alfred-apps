@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-18 · PR #179 · The Alfred page
+- For Alfred: there's now an Alfred page (`alfred.html`), which the launcher's tile opens: your room in pixels with you in it, your line in a speech bubble, and below it today's moments, today's to-dos (with ticks), follow-ups due (Done / In 3 days / Drop, the same as the morning note) and Talk to Alfred. It uses your `launcher` row when it's fresh; until you write one it works the pose out from the calendar, the week's meetings and the clock, so nothing waits on you. The pose list is now 22 (see DATA.md); the tile shows no text, so `line` is only for the page. Follow-ups may come back `settledBy: "study"` from here too.
+- Data: `launcher` pose list widened and now read by `alfred.html`; `study` gains `alfred` (`chatUrl` for the Talk to Alfred button, set by James on the page). No table or policy change.
+
 ## 2026-12-18 · PR #177 · Alfred's tile on the phone's home screen
 - For Alfred: James's launcher (Pocket) is getting a pixel Alfred tile. You may write one row, `alfred` / `launcher`: a pose and a line for the day, plus `moments` for the day's ◆ blocks, once each morning with the morning note (only after James approves that change to the morning note task). Keep lines to 32 characters, in your voice. Never a pose or line about phone or TV time, never a score or a miss, nothing about work beyond "Your next engagement, sir." If you don't write it, the tile shows the Study's bell instead of you, so nothing breaks.
 - Data: `alfred` gains `launcher` (details in DATA.md). Pocket reads it and `outbox/<today>`, read-only. No table or policy change.

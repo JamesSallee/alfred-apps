@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3eee4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="js/vendor/supabase-2.45.4.js"></script>
+<title>Alfred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<style>
+/* The Alfred page: the door between the phone's home screen and the Study. The launcher's Alfred tile opens it.
+   Top: Alfred's room, drawn in pixels on a 206×280 grid and scaled up by whole numbers' worth of crispness
+   (image-rendering: pixelated). Everything tappable in the room is also in the paper panel below it. */
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;background:var(--bg)}
+.alf{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+
+.room{position:relative;width:100%;aspect-ratio:206/280;overflow:hidden;background:#3a2a1c;
+  padding-top:env(safe-area-inset-top,0px);box-sizing:content-box}
+.room canvas{position:absolute;inset:env(safe-area-inset-top,0px) 0 0 0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));image-rendering:pixelated;display:block}
+.stage{position:absolute;inset:env(safe-area-inset-top,0px) 0 0 0}
+/* The tappable spots, laid over the picture in grid percentages. Invisible until focused. */
+.spot{position:absolute;display:block;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;border-radius:6px;-webkit-tap-highlight-color:transparent}
+.spot:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.spot[hidden]{display:none}
+.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;box-sizing:border-box;
+  background:#a87a1f;color:#fffaf0;font:700 12px/20px var(--body);text-align:center;box-shadow:0 0 0 2px #fbf8f1}
+/* Alfred's speech bubble: pixel-edged paper, his voice. */
+.bubble{position:absolute;width:max-content;max-width:62%;transform:translateX(-50%);background:#fbf8f1;color:#262420;border:3px solid #2e2419;
+  box-shadow:3px 3px 0 rgba(46,36,25,.35);padding:6px 10px;font:italic 500 15px/1.3 var(--voice);text-align:center;cursor:pointer;
+  border-radius:2px;text-decoration:none;opacity:0;transition:opacity .25s}
+.bubble.on{opacity:1}
+.bubble::after{content:"";position:absolute;left:var(--tail,50%);bottom:-11px;width:12px;height:8px;background:#2e2419;
+  clip-path:polygon(0 0,100% 0,30% 100%)}
+.bubble::before{content:"";position:absolute;left:calc(var(--tail,50%) + 3px);bottom:-5px;width:7px;height:4px;background:#fbf8f1;z-index:1;
+  clip-path:polygon(0 0,100% 0,30% 100%)}
+.bubble:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+
+/* The paper panel under the room. */
+.panel{flex:1;background:var(--paper);border-top:3px solid #2e2419;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;gap:18px}
+.panel h2{font-size:17px}
+.panel .eyebrow{display:block;margin-bottom:2px}
+.panel section{display:flex;flex-direction:column;gap:8px}
+.panel section[hidden]{display:none}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mo{display:grid;grid-template-columns:4.6em 1fr;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--rule)}
+.mo:last-child{border-bottom:0}
+.mo time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13.5px}
+.mo.now{font-weight:600}
+.mo.now time{color:var(--brass-ink)}
+.mo.past{color:var(--muted)}
+.todo{display:flex;gap:10px;align-items:center}
+.todo input{width:22px;height:22px;accent-color:var(--green);flex:none;margin:0}
+.todo label{display:flex;gap:10px;align-items:center;min-height:var(--tap);cursor:pointer;flex:1}
+.todo.done span{text-decoration:line-through;color:var(--muted)}
+.todo .sub{color:var(--muted);font-size:12.5px;margin-left:auto;padding-left:8px}
+.fu{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--rule)}
+.fu:last-child{border-bottom:0}
+.fu .acts{display:flex;gap:8px;flex-wrap:wrap}
+.fu .said{color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.solid{background:var(--green);color:var(--on-green);border-color:var(--green)}
+.btn.sm{padding:4px 12px;font-size:13.5px}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.doors .btn{min-height:48px}
+.quiet{color:var(--muted)}
+.note-link{color:var(--ink);font-weight:600;text-decoration-color:var(--brass);text-underline-offset:3px}
+.chat-set{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--muted)}
+.chat-set[hidden]{display:none}
+.chat-set form{display:flex;gap:8px}
+.chat-set input{flex:1;min-width:0;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.link{cursor:pointer}
+</style>
+
+<main class="alf">
+  <div class="room" id="room">
+    <canvas id="cv" width="206" height="280" role="img" aria-label="Alfred in his room"></canvas>
+    <div class="stage" id="stage">
+      <a class="spot" id="s-shelf" href="reading.html" hidden aria-label="Fresh reading in the Reading Room"><span class="badge" id="b-shelf"></span></a>
+      <a class="spot" id="s-desk" href="#todos" aria-label="Today's to-dos"><span class="badge" id="b-desk" hidden></span></a>
+      <a class="spot" id="s-door" href="./" aria-label="Open the Study"></a>
+      <a class="spot" id="s-alfred" href="#" aria-label="Talk to Alfred"></a>
+      <a class="bubble voice" id="bubble" href="#"></a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <section>
+      <span class="eyebrow" data-today></span>
+      <h2 class="voice" id="line">At your service.</h2>
+      <a class="note-link" id="note" href="index.html#morning" hidden>This morning's note</a>
+    </section>
+
+    <section id="moments-s" hidden>
+      <span class="label">Today</span>
+      <ul class="list" id="moments"></ul>
+    </section>
+
+    <section id="todos-s" hidden>
+      <span class="label" id="todos">To do today</span>
+      <ul class="list" id="todo-list"></ul>
+    </section>
+
+    <section id="fus-s" hidden>
+      <span class="label">I was going to ask</span>
+      <div id="fus"></div>
+    </section>
+
+    <section>
+      <div class="doors">
+        <a class="btn solid" id="talk" href="#">Talk to Alfred</a>
+        <a class="btn" href="./">Open the Study</a>
+      </div>
+      <div class="chat-set" id="chat-set" hidden>
+        <span>The button opens Claude. Paste the Alfred chat's link here and it'll open that instead.</span>
+        <form id="chat-form"><input id="chat-url" type="url" placeholder="https://claude.ai/…" inputmode="url" autocomplete="off"><button class="btn sm" type="submit">Keep</button></form>
+      </div>
+      <button class="link" type="button" id="chat-change">Change the chat link</button>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { esc } from "./js/ui.js";
+import { ymd } from "./js/dates.js";
+import { mountShell } from "./js/shell.js";
+import { openStore } from "./js/sync.js";
+import { settleFollowup, weekPlan } from "./js/study.js";
+import { openTasks, todoBucket, choreOwner, nextRepeat, mirrorSoon } from "./js/rooms.js";
+import { SCENE } from "./js/alfred-scene.js";
+import { POSES, pickPose, dayMoments, isEvening, dueFollowups, freshReading, minutesOf } from "./js/alfred-page.js";
+mountShell(null);
+
+const $ = (id) => document.getElementById(id);
+const st = { alfred: openStore("alfred"), study: openStore("study"), todo: openStore("todo"), reading: openStore("reading"), shutdown: openStore("shutdown") };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const [GW, GH] = SCENE.grid;
+const pct = (v, of) => (v / of * 100) + "%";
+const place = (el, x, y, w, h) => Object.assign(el.style, { left: pct(x, GW), top: pct(y, GH), width: pct(w, GW), height: pct(h, GH) });
+
+// ---------- Pictures ----------
+const pics = {};
+const pic = (name) => pics[name] || (pics[name] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "img/alfred/" + name; }));
+
+// ---------- What's showing ----------
+let now = new Date(), shown = null; // { pose, line, from, moment }
+function events() { return st.alfred.get("calendar/" + ymd(now))?.events || []; }
+function meetings() { return weekPlan(st.shutdown, now).blocks.filter((b) => b.day === ymd(now)); }
+function choose() {
+  now = new Date();
+  return pickPose({ row: st.alfred.get("launcher"), events: events(), meetings: meetings(), now });
+}
+
+// ---------- The room, drawn on the canvas ----------
+const cv = $("cv"), cx = cv.getContext("2d");
+cx.imageSmoothingEnabled = false;
+const T0 = performance.now();
+let blinkAt = T0 + 2500, blinkUntil = 0;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function roomName(pose) {
+  return (pose === "walk" ? "room-nohat" : "room") + (isEvening(now) ? "-evening" : "") + ".png";
+}
+
+// The shared loops from alfred-animations.md that are drawn in code: breath, blink, the walk's strides, and the
+// small extras (steam, z's, glint, sound waves, rain, notes). Each is a pixel or two on the grid.
+function px(x, y, w, h, c) { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), w, h); }
+function fx(kind, ax, ay, t) {
+  if (kind === "steam") {
+    for (let i = 0; i < 3; i++) {
+      const p = ((t / 900) + i / 3) % 1, y = ay - p * 12, x = ax + Math.sin((p * 6) + i) * 1.6;
+      cx.globalAlpha = (1 - p) * .8; px(x, y, 1, 2, "#f3ead8");
+    }
+    cx.globalAlpha = 1;
+  } else if (kind === "zzz") {
+    for (let i = 0; i < 3; i++) {
+      const p = ((t / 1800) + i / 3) % 1, x = ax + p * 10, y = ay - p * 14, s = 2 + Math.round(p * 2);
+      cx.globalAlpha = p < .15 ? p / .15 : 1 - (p - .15) / .85;
+      cx.fillStyle = "#3a5a8c"; cx.fillRect(Math.round(x), Math.round(y), s, 1); cx.fillRect(Math.round(x), Math.round(y) + s, s, 1);
+      for (let k = 1; k < s; k++) cx.fillRect(Math.round(x) + s - k, Math.round(y) + k, 1, 1);
+    }
+    cx.globalAlpha = 1;
+  } else if (kind === "glint") {
+    const p = (t % 6000) / 300;
+    if (p < 3) { const r = [1, 2, 1][Math.floor(p)]; px(ax - r, ay, 2 * r + 1, 1, "#fff6d8"); px(ax, ay - r, 1, 2 * r + 1, "#fff6d8"); }
+  } else if (kind === "waves") {
+    const f = Math.floor(t / 200) % 3;
+    for (let i = 0; i <= f; i++) { cx.globalAlpha = 1 - i * .25; px(ax - 3 - i * 3, ay - 2 - i, 1, 3 + i * 2, "#e8d7b0"); }
+    cx.globalAlpha = 1;
+  } else if (kind === "notes") {
+    const p = (t % 3000) / 3000; if (p < .7) {
+      const q = p / .7, x = ax + Math.sin(q * 5) * 3, y = ay - q * 16;
+      cx.globalAlpha = 1 - q; px(x, y, 2, 2, "#2e2419"); px(x + 1, y - 4, 1, 4, "#2e2419"); cx.globalAlpha = 1;
+    }
+  }
+}
+function rain(f, t) {
+  cx.fillStyle = "rgba(170,190,220,.75)";
+  for (let i = 0; i < 14; i++) {
+    const x = f.x - 8 + ((i * 37) % (f.w + 16)), y = f.y + ((t / 4 + i * 53) % (f.h + 10)) - 10;
+    cx.fillRect(Math.round(x), Math.round(y), 1, 3);
+  }
+}
+
+let frameReq = 0;
+async function draw(t) {
+  const pose = shown?.pose || "standby", P = SCENE.poses[pose] || SCENE.poses.standby;
+  const room = await pic(roomName(pose));
+  // Which frame: the walk alternates its two strides every 350 ms.
+  const fi = P.frames.length > 1 && !REDUCED ? Math.floor(t / 350) % P.frames.length : 0;
+  const F = P.frames[fi], img = await pic(F.img);
+  // Breath: up one pixel for 400 ms every 3 s (4 s in the armchair and at bedtime).
+  const period = pose === "armchair" || pose === "bedtime" ? 4000 : 3000;
+  const lift = !REDUCED && P.frames.length === 1 && (t % period) < 400 ? 1 : 0;
+  // Blink: every 4–8 s, shut for 150 ms. Not while asleep.
+  if (!REDUCED && t > blinkAt) { blinkUntil = t + 150; blinkAt = t + rnd(4000, 8000); }
+  cx.clearRect(0, 0, GW, GH);
+  if (room) cx.drawImage(room, 0, 0);
+  for (const e of P.extras || []) if (e.under) { const i = await pic(e.img); if (i) cx.drawImage(i, e.x, e.y); }
+  if (img) cx.drawImage(img, F.x, F.y - lift);
+  if (F.blink && t < blinkUntil) { const b = await pic(F.blink.img); if (b) cx.drawImage(b, F.x + F.blink.x, F.y - lift + F.blink.y); }
+  if (P.overlay && room) { const [x0, y0, x1, y1] = P.overlay; cx.drawImage(room, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
+  for (const e of P.extras || []) if (!e.under) { const i = await pic(e.img); if (i) cx.drawImage(i, e.x, e.y); }
+  if (!REDUCED && P.fx) for (const [k, a] of Object.entries(P.fx)) {
+    if (k === "rain") rain(F, t);
+    else if (k === "notes") fx(k, a[0], a[1], t);
+    else fx(k, F.x + a[0], F.y - lift + a[1], t);
+  }
+}
+function loop(t) { draw(t - T0); frameReq = REDUCED || document.hidden ? 0 : requestAnimationFrame(loop); }
+function kick() { if (!frameReq) frameReq = requestAnimationFrame(loop); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { paint(); kick(); } });
+
+// ---------- The words and the tappable spots ----------
+function chatUrl() {
+  const u = st.study.get("alfred")?.chatUrl;
+  return typeof u === "string" && /^https:\/\/(claude\.ai|claude\.com)\//.test(u) ? u : "https://claude.ai/";
+}
+function placeBubble(P) {
+  const F = P.frames[0], b = $("bubble");
+  b.textContent = shown.line; b.href = chatUrl();
+  // Above his head, kept inside the room. The tail points at him.
+  const headX = F.x + (F.hx ?? F.w / 2), top = F.y - 3;
+  b.style.left = pct(headX, GW); b.style.bottom = pct(GH - top, GH); b.style.top = "auto";
+  requestAnimationFrame(() => {
+    const room = $("stage").getBoundingClientRect(), r = b.getBoundingClientRect();
+    let dx = 0;
+    if (r.left < room.left + 6) dx = room.left + 6 - r.left;
+    if (r.right > room.right - 6) dx = room.right - 6 - r.right;
+    b.style.marginLeft = dx + "px";
+    b.style.setProperty("--tail", `calc(50% - 6px - ${dx}px)`);
+    b.classList.add("on");
+  });
+}
+
+function paintRoom() {
+  const next = choose();
+  const changed = !shown || next.pose !== shown.pose || next.line !== shown.line;
+  shown = next;
+  const P = SCENE.poses[shown.pose] || SCENE.poses.standby, F = P.frames[0];
+  if (changed) { $("bubble").classList.remove("on"); placeBubble(P); }
+  $("line").textContent = shown.line;
+  place($("s-alfred"), F.x, F.y, F.w, F.h); $("s-alfred").href = chatUrl();
+  place($("s-door"), 190, 37, 16, 123);
+  place($("s-desk"), 12, 117, 26, 14);
+  place($("s-shelf"), 2, 46, 40, 72);
+  kick();
+}
+
+// ---------- The panel ----------
+const fmt = (hm) => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
+function paintMoments() {
+  const ms = dayMoments({ events: events(), meetings: meetings() }, ymd(now)), m = minutesOf(now);
+  const toMin = (s) => { const [h, mm] = s.split(":").map(Number); return h * 60 + mm; };
+  $("moments-s").hidden = !ms.length;
+  $("moments").innerHTML = ms.map((x) => {
+    const cls = toMin(x.from) <= m && m < toMin(x.to) ? "now" : toMin(x.to) <= m ? "past" : "";
+    return `<li class="mo ${cls}"><time>${fmt(x.from)}</time><span>${esc(x.title)}</span></li>`;
+  }).join("");
+}
+
+// To-dos due today: James's own and unassigned (Maggie's chores stay on her side of the board). Ticking one here
+// is the same as in the Errand Book: done, and a repeat's next copy.
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const save = (t) => { const { id, ...v } = t; st.todo.set("tasks/" + id, v); mirrorSoon("todo"); };
+const ticked = new Map(); // id -> { before, next } for an undo by un-ticking
+function todayTasks() {
+  const t = ymd(now);
+  return openTasks(st.todo, t).filter((x) => todoBucket(x, t) === "today" && choreOwner(x) !== "maggie");
+}
+function paintTodos() {
+  const list = todayTasks();
+  const done = [...ticked.keys()].map((id) => ({ id, ...st.todo.get("tasks/" + id) })).filter((x) => x.title && !list.some((y) => y.id === x.id));
+  const all = [...list, ...done];
+  $("todos-s").hidden = !all.length;
+  $("b-desk").hidden = !list.length; $("b-desk").textContent = list.length;
+  $("todo-list").innerHTML = all.map((x) => {
+    const isDone = x.status === "done";
+    return `<li class="todo${isDone ? " done" : ""}"><label><input type="checkbox" data-t="${esc(x.id)}"${isDone ? " checked" : ""}><span>${esc(x.title)}</span>${x.area ? `<span class="sub">${esc(x.area)}</span>` : ""}</label></li>`;
+  }).join("");
+}
+$("todo-list").addEventListener("change", (e) => {
+  const box = e.target.closest("input[data-t]"); if (!box) return;
+  const id = box.dataset.t, x = { id, ...st.todo.get("tasks/" + id) };
+  if (box.checked) {
+    const before = { ...x };
+    save({ ...x, status: "done", doneAt: new Date().toISOString(), wantsSlot: false });
+    const nx = nextRepeat(x, ymd(new Date())); let id2 = null;
+    if (nx) { id2 = newId(); save({ id: id2, ...nx }); }
+    ticked.set(id, { before, next: id2 });
+  } else if (ticked.has(id)) {
+    const { before, next } = ticked.get(id);
+    if (next) { st.todo.remove("tasks/" + next); mirrorSoon("todo"); }
+    save(before); ticked.delete(id);
+  }
+});
+
+function paintFollowups() {
+  const t = ymd(now), due = dueFollowups(st.alfred.list("followups/"), t);
+  const answered = [...answeredFu.entries()].map(([id, a]) => ({ id, a, what: st.alfred.get("followups/" + id)?.what || "" })).filter((x) => !due.some((d) => d.id === x.id));
+  $("fus-s").hidden = !due.length && !answered.length;
+  const said = { done: "Done. I'll stop asking.", drop: "Dropped. I'll stop asking.", later: "I'll ask again in three days." };
+  $("fus").innerHTML = due.map((f) => `<div class="fu"><span>${esc(f.what)}</span><span class="acts">
+      <button class="btn sm solid" type="button" data-f="${esc(f.id)}" data-a="done">Done</button>
+      <button class="btn sm" type="button" data-f="${esc(f.id)}" data-a="later">In 3 days</button>
+      <button class="btn sm" type="button" data-f="${esc(f.id)}" data-a="drop">Drop</button></span></div>`).join("")
+    + answered.map((f) => `<div class="fu"><span>${esc(f.what)}</span><span class="said voice">${said[f.a]}</span></div>`).join("");
+}
+const answeredFu = new Map();
+$("fus").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-f]"); if (!b) return;
+  const key = "followups/" + b.dataset.f, row = st.alfred.get(key); if (!row) return;
+  answeredFu.set(b.dataset.f, b.dataset.a);
+  st.alfred.set(key, { ...row, ...settleFollowup(b.dataset.a, ymd(new Date())) });
+});
+
+function paintShelf() {
+  const items = st.reading.list("items/").map((x) => x.value);
+  const n = freshReading(items, now).length;
+  $("s-shelf").hidden = !n; $("b-shelf").textContent = n;
+}
+function paintNote() { $("note").hidden = !st.alfred.get("outbox/" + ymd(now))?.subject; }
+
+// ---------- Talk to Alfred: the chat link lives in the Study's data (study / alfred), never in this public page ----------
+function paintChat() {
+  const has = chatUrl() !== "https://claude.ai/";
+  $("talk").href = chatUrl();
+  if (!has && !st.study.get("alfred")?.asked) $("chat-set").hidden = false;
+  $("chat-change").hidden = !$("chat-set").hidden;
+}
+$("chat-change").addEventListener("click", () => { $("chat-set").hidden = false; $("chat-change").hidden = true; $("chat-url").value = st.study.get("alfred")?.chatUrl || ""; $("chat-url").focus(); });
+$("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const u = $("chat-url").value.trim();
+  if (u && !/^https:\/\/(claude\.ai|claude\.com)\//.test(u)) { $("chat-url").setCustomValidity("A claude.ai link, please."); $("chat-url").reportValidity(); return; }
+  $("chat-url").setCustomValidity("");
+  st.study.set("alfred", { ...(st.study.get("alfred") || {}), chatUrl: u || null, asked: true });
+  $("chat-set").hidden = true; paintChat(); paintRoom();
+});
+$("chat-url").addEventListener("input", () => $("chat-url").setCustomValidity(""));
+
+function paint() { now = new Date(); paintRoom(); paintMoments(); paintTodos(); paintFollowups(); paintShelf(); paintNote(); paintChat(); }
+for (const s of Object.values(st)) s.subscribe(paint);
+setInterval(paint, 60 * 1000); // the pose follows the clock
+addEventListener("resize", () => shown && placeBubble(SCENE.poses[shown.pose] || SCENE.poses.standby));
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
