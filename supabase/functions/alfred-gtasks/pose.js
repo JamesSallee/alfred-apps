@@ -7,6 +7,9 @@
 // (◆ blocks by their title; anything else he's going out to gets the pocket watch from half an hour before), then
 // the work meetings (times only, never a topic). The runs become the row's `moments`, each inside the day, two-digit
 // HH:MM, `to` after `from`, nothing past 23:59, so the launcher can read every one.
+//
+// Family-calendar meals come in with `family: true` and `out` (isOut): a meal out gets the pocket watch like any
+// engagement; a meal at home leaves him as he is (19 Dec).
 
 export const TZ = "America/New_York";
 
@@ -59,6 +62,12 @@ export function poseForTitle(title) {
   for (const [re, pose] of RULES) if (re.test(t)) return pose;
   return null;
 }
+/** Is a Family-calendar meal one he goes out for? A place set on the event, or a title like "Dinner at Uva Rossa". */
+export function isOut(title, location) {
+  if (String(location || "").trim()) return true;
+  const t = plainTitle(title);
+  return !/\bat home\b|\bin\b/i.test(t) && /\b(at|out|restaurant)\b/i.test(t);
+}
 export const plainTitle = (t) => String(t || "").replace(/^◆\s*/, "").trim();
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -93,6 +102,10 @@ export function dayItems({ events = [], meetings = [] } = {}, day) {
     if (s.day > day || en.day < day) continue;
     const from = s.day < day ? 0 : s.min, to = en.day > day ? 1440 : en.min;
     if (to <= from) continue;
+    if (e.family) { // Family meals: out → the pocket watch; at home → nothing, unless the title names a pose
+      if (e.out) { out.push({ from, to, title: plainTitle(e.title), pose: null, kind: "event" }); continue; }
+      if (!poseForTitle(e.title)) continue;
+    }
     out.push({ from, to, title: plainTitle(e.title), pose: poseForTitle(e.title), kind: e.alfred || /^◆/.test(e.title || "") ? "block" : "event" });
   }
   for (const b of meetings) {
