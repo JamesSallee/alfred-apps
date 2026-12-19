@@ -30,11 +30,13 @@
 // The watch token is checked against the SHA-256 at app "alfred", key "watch/token".
 // Sync state (list ids, which Errand Book task is which Google task) lives at app "alfred", key "gtasks/state".
 // Secrets (Supabase -> Edge Functions -> Secrets): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
+// It also writes app "alfred", key "launcher" (pose.js): Alfred's pose for the phone's tile and the Alfred page.
 // Deploy with verify_jwt off: supabase functions deploy alfred-gtasks --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
 import { nextRepeat } from "./repeat.js";
+import { launcherRow, rowChanged } from "./pose.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -383,8 +385,13 @@ async function sync(c: Ctx) {
     try { calendar = await syncCalendar(c, token); }
     catch (e) { calendar = { ok: false, error: e instanceof Error ? e.message : String(e), at: new Date().toISOString() }; }
 
-    await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, lastSync: new Date().toISOString(), lastError: null });
-    return { ok: true, ...n, onWatch: Object.keys(map).length, inMyTasks: seenDefault, calendar };
+    // Alfred's pose for the phone's tile and the Alfred page (pose.js). Its own try, after the calendar, never blocking.
+    let launcher: unknown;
+    try { launcher = (calendar as any).ok ? await writeLauncher(c) : "skipped: no calendar"; }
+    catch (e) { launcher = { error: e instanceof Error ? e.message : String(e) }; }
+
+    await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, launcher, lastSync: new Date().toISOString(), lastError: null });
+    return { ok: true, ...n, onWatch: Object.keys(map).length, inMyTasks: seenDefault, calendar, launcher };
   } catch (e) {
     if (e instanceof HttpError && e.status === 409) return { ok: false, connected: false };
     const msg = e instanceof Error ? e.message : String(e);
@@ -423,6 +430,23 @@ function larderAdder(c: Ctx) {
     }
     return added;
   };
+}
+
+// ---------- Alfred's tile on the phone (alfred / launcher) ----------
+// Read by Pocket (the launcher) and alfred.html. Built from today's calendar row and this week's work meetings
+// (shutdown plans/<Monday>: times only). Written only when the day, the pose now or the moments change, or the row
+// is 20 hours old, so the launcher always finds one saved within 28 hours.
+
+async function writeLauncher(c: Ctx) {
+  const t = today(), monday = plusDays(t, -((weekday(t) + 6) % 7));
+  const events = (await row(c, "alfred", `calendar/${t}`))?.events || [];
+  const plan = await row(c, "shutdown", `plans/${monday}`);
+  const meetings = Array.isArray(plan?.blocks) ? plan.blocks : [];
+  const next = launcherRow({ events, meetings, now: new Date() });
+  const was = await row(c, "alfred", "launcher");
+  if (!rowChanged(was, next)) return { pose: was.pose, written: false };
+  await put(c, "alfred", "launcher", next);
+  return { pose: next.pose, written: true, moments: next.moments.length };
 }
 
 // ---------- The calendar, for the Ledger ----------
