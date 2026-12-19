@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-19 · PR #??? · Session goals count Peloton classes by their length
+## 2026-12-19 · PR #184 · Session goals count Peloton classes by their length
 - For Alfred: a session goal's count (`goals/*` `progress`) now includes a Peloton class at least `minMinutes` long that James did at least half of, even when Peloton's clock reads it short (an 18-minute 20-minute class, a 30-minute class stopped at 19). December's figure goes up when the page next opens, and its pace may change from "a little behind" to "on pace". Nothing else changes in how you read or mention goals.
 - Data: no new keys. `goals/*` session counting widened (DATA.md). The page now carries each Peloton workout's `class_minutes` into the sessions it counts; `fitness/*` rows are unchanged.
 
