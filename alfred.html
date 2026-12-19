@@ -130,7 +130,7 @@ import { openStore } from "./js/sync.js";
 import { settleFollowup, weekPlan } from "./js/study.js";
 import { openTasks, todoBucket, choreOwner, nextRepeat, mirrorSoon } from "./js/rooms.js";
 import { SCENE } from "./js/alfred-scene.js";
-import { POSES, pickPose, dayMoments, isEvening, dueFollowups, freshReading, minutesOf } from "./js/alfred-page.js";
+import { pickPose, dayMoments, isEvening, dueFollowups, freshReading, minutesOf, ny } from "./js/alfred-page.js";
 mountShell(null);
 
 const $ = (id) => document.getElementById(id);
@@ -146,8 +146,9 @@ const pic = (name) => pics[name] || (pics[name] = new Promise((ok) => { const i 
 
 // ---------- What's showing ----------
 let now = new Date(), shown = null; // { pose, line, from, moment }
-function events() { return st.alfred.get("calendar/" + ymd(now))?.events || []; }
-function meetings() { return weekPlan(st.shutdown, now).blocks.filter((b) => b.day === ymd(now)); }
+const nyDay = () => ny(now).day; // New York, like the sync
+function events() { return st.alfred.get("calendar/" + nyDay())?.events || []; }
+function meetings() { return weekPlan(st.shutdown, now).blocks.filter((b) => b.day === nyDay()); }
 function choose() {
   now = new Date();
   return pickPose({ row: st.alfred.get("launcher"), events: events(), meetings: meetings(), now });
@@ -272,7 +273,7 @@ function paintRoom() {
 // ---------- The panel ----------
 const fmt = (hm) => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 function paintMoments() {
-  const ms = dayMoments({ events: events(), meetings: meetings() }, ymd(now)), m = minutesOf(now);
+  const ms = dayMoments({ events: events(), meetings: meetings() }, nyDay()), m = minutesOf(now);
   const toMin = (s) => { const [h, mm] = s.split(":").map(Number); return h * 60 + mm; };
   $("moments-s").hidden = !ms.length;
   $("moments").innerHTML = ms.map((x) => {
