@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-19 · PR #NNN · The calendar sync writes Alfred's tile row
+## 2026-12-19 · PR #181 · The calendar sync writes Alfred's tile row
 - For Alfred: you no longer write `alfred` / `launcher` yourself, and the morning-note step for it is dropped. The calendar sync (alfred-gtasks, every 5 minutes) now writes it from today's calendar, the week's meetings and the clock, using the same rules as the Alfred page (`supabase/functions/alfred-gtasks/pose.js`). It rewrites the row when the date, pose or moments change, and at least every 20 hours. To change which pose shows when, change pose.js in a PR; never hand-edit the row. Meetings show as "Meeting", never a topic.
 - Data: `launcher` drops `validUntil` (the launcher's default runs to 4 am New York) and its `moments` now cover the whole day in two-digit New York times, with nothing past midnight. `gtasks/state` gains `launcher` (`{ pose, written, moments }` or an error). No table or policy change.
 
