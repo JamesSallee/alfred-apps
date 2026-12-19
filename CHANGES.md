@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-19 · PR #182 · The tile sees Family meals
+- For Alfred: the tile now reads today's Family-calendar meals too (read-only, never copied into `calendar/*`). A dinner out (a place set on the event, or "at …" / "out" in the title) shows Alfred leaving from half an hour before; a dinner at home changes nothing. So when you book a meal out, put the place in the title or the location.
+- Data: `gtasks/state` gains `familyCalendar` (the Family calendar's id, kept private there because the repo is public).
+
 ## 2026-12-19 · PR #181 · The calendar sync writes Alfred's tile row
 - For Alfred: you no longer write `alfred` / `launcher` yourself, and the morning-note step for it is dropped. The calendar sync (alfred-gtasks, every 5 minutes) now writes it from today's calendar, the week's meetings and the clock, using the same rules as the Alfred page (`supabase/functions/alfred-gtasks/pose.js`). It rewrites the row when the date, pose or moments change, and at least every 20 hours. To change which pose shows when, change pose.js in a PR; never hand-edit the row. Meetings show as "Meeting", never a topic.
 - Data: `launcher` drops `validUntil` (the launcher's default runs to 4 am New York) and its `moments` now cover the whole day in two-digit New York times, with nothing past midnight. `gtasks/state` gains `launcher` (`{ pose, written, moments }` or an error). No table or policy change.
