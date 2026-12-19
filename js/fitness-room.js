@@ -23,7 +23,7 @@ export function fitnessRoom({ store, $, openSheet, closeSheet, toast }) {
   function compute() {
     const t = today(), from = addDays(t, -HISTORY);
     const peloton = store.list("workouts/").map((x) => x.value).filter((w) => w?.start && dayOf(w.start) >= from)
-      .map((w) => ({ id: w.id, start: w.start, title: w.title, minutes: w.minutes, kind: KIND(w.discipline), hr: w.hr }));
+      .map((w) => ({ id: w.id, start: w.start, title: w.title, minutes: w.minutes, classMinutes: w.class_minutes, kind: KIND(w.discipline), hr: w.hr }));
     const watch = store.list("body/").filter((r) => r.key.slice(5) >= from).map((r) => ({ day: r.key.slice(5), workouts: r.value?.workouts || [] }));
     const recentFrom = addDays(t, -MAX_HR_DAYS);
     const seen = [...peloton.filter((p) => dayOf(p.start) >= recentFrom).map((p) => p.hr?.max),

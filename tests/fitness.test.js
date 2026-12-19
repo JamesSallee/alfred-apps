@@ -145,3 +145,14 @@ test("TCX trackpoints are read; a route becomes a fingerprint with no coordinate
   assert.notEqual(routeFingerprint(square(10.3, 20)).cell, fp.cell, "a walk elsewhere starts in another cell");
   assert.equal(routeFingerprint(square().slice(0, 5)), null);
 });
+
+test("a Peloton class keeps its class length, alone or matched to the watch (goals count full classes by it)", () => {
+  const out = F.sessionsByDay({ dayOf, maxHr: 190,
+    peloton: [
+      { id: "p1", start: "2026-03-02T12:00:00Z", minutes: 18, classMinutes: 20, kind: "strength", hr: null },
+      { id: "p2", start: "2026-03-03T12:00:00Z", minutes: 19, classMinutes: 30, kind: "strength", hr: null },
+    ],
+    watch: [{ day: "2026-03-03", workouts: [{ id: "w1", start: "2026-03-03T12:01:00Z", kind: "strength", minutes: 19, peloton: "p2" }] }] });
+  assert.equal(out["2026-03-02"][0].classMinutes, 20);
+  assert.equal(out["2026-03-03"][0].classMinutes, 30);
+});
