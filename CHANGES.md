@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-19 · PR #NNN · The tile sees Family meals
+## 2026-12-19 · PR #182 · The tile sees Family meals
 - For Alfred: the tile now reads today's Family-calendar meals too (read-only, never copied into `calendar/*`). A dinner out (a place set on the event, or "at …" / "out" in the title) shows Alfred leaving from half an hour before; a dinner at home changes nothing. So when you book a meal out, put the place in the title or the location.
 - Data: `gtasks/state` gains `familyCalendar` (the Family calendar's id, kept private there because the repo is public).
 
