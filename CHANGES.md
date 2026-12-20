@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-19 · PR #182 · The tile sees Family meals
+- For Alfred: the tile now reads today's Family-calendar meals too (read-only, never copied into `calendar/*`). A dinner out (a place set on the event, or "at …" / "out" in the title) shows Alfred leaving from half an hour before; a dinner at home changes nothing. So when you book a meal out, put the place in the title or the location.
+- Data: `gtasks/state` gains `familyCalendar` (the Family calendar's id, kept private there because the repo is public).
+
 ## 2026-12-19 · PR #184 · Session goals count Peloton classes by their length
 - For Alfred: a session goal's count (`goals/*` `progress`) now includes a Peloton class at least `minMinutes` long that James did at least half of, even when Peloton's clock reads it short (an 18-minute 20-minute class, a 30-minute class stopped at 19). December's figure goes up when the page next opens, and its pace may change from "a little behind" to "on pace". Nothing else changes in how you read or mention goals.
 - Data: no new keys. `goals/*` session counting widened (DATA.md). The page now carries each Peloton workout's `class_minutes` into the sessions it counts; `fitness/*` rows are unchanged.

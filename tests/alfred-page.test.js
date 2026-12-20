@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { POSES, poseForTitle, pickPose, dayMoments, rowFresh, dueFollowups, freshReading, isEvening, dayRuns, launcherRow } from "../js/alfred-page.js";
-import { rowChanged } from "../supabase/functions/alfred-gtasks/pose.js";
+import { rowChanged, isOut } from "../supabase/functions/alfred-gtasks/pose.js";
 import { SCENE } from "../js/alfred-scene.js";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -54,6 +54,20 @@ test("the day's moments cover the day in launcher-readable runs", () => {
   assert.equal(poseAt("21:20"), "piano");
   assert.equal(poseAt("23:30"), "off-duty");
   assert.ok(!JSON.stringify(runs).includes('"B"'), "never a meeting's topic");
+});
+
+test("Family meals: out gets the pocket watch, at home leaves him be", () => {
+  assert.equal(isOut("◆ Dinner with Maggie"), false);
+  assert.equal(isOut("◆ Dinner at home"), false);
+  assert.equal(isOut("◆ Dinner at the Corner Bistro"), true);
+  assert.equal(isOut("◆ Dinner out"), true);
+  assert.equal(isOut("◆ Dinner with Maggie", "Somewhere, 1 Main St"), true);
+  const fam = (title, from, to, out) => ev(title, from, to, "2026-12-18", { alfred: true, family: true, out });
+  const runs = dayRuns({ events: [fam("◆ Dinner with Maggie", "18:30", "19:30", false), fam("◆ Dinner at the Corner Bistro", "20:30", "21:30", true)] }, "2026-12-18");
+  const poseAt = (t) => runs.find((r) => r.from <= t && t < r.to).pose;
+  assert.equal(poseAt("18:45"), "tea", "dinner at home: as he was");
+  assert.equal(poseAt("20:05"), "leave", "half an hour before a dinner out");
+  assert.equal(poseAt("21:00"), "leave");
 });
 
 test("the launcher row: required fields, no validUntil, the pose now", () => {

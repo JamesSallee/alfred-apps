@@ -36,7 +36,7 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
 import { nextRepeat } from "./repeat.js";
-import { launcherRow, rowChanged } from "./pose.js";
+import { launcherRow, rowChanged, isOut } from "./pose.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -387,7 +387,7 @@ async function sync(c: Ctx) {
 
     // Alfred's pose for the phone's tile and the Alfred page (pose.js). Its own try, after the calendar, never blocking.
     let launcher: unknown;
-    try { launcher = (calendar as any).ok ? await writeLauncher(c) : "skipped: no calendar"; }
+    try { launcher = (calendar as any).ok ? await writeLauncher(c, token, st.familyCalendar) : "skipped: no calendar"; }
     catch (e) { launcher = { error: e instanceof Error ? e.message : String(e) }; }
 
     await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, launcher, lastSync: new Date().toISOString(), lastError: null });
@@ -437,9 +437,9 @@ function larderAdder(c: Ctx) {
 // (shutdown plans/<Monday>: times only). Written only when the day, the pose now or the moments change, or the row
 // is 20 hours old, so the launcher always finds one saved within 28 hours.
 
-async function writeLauncher(c: Ctx) {
+async function writeLauncher(c: Ctx, token: string, familyCalendar?: string) {
   const t = today(), monday = plusDays(t, -((weekday(t) + 6) % 7));
-  const events = (await row(c, "alfred", `calendar/${t}`))?.events || [];
+  const events = [...((await row(c, "alfred", `calendar/${t}`))?.events || []), ...(await familyMeals(token, familyCalendar, t))];
   const plan = await row(c, "shutdown", `plans/${monday}`);
   const meetings = Array.isArray(plan?.blocks) ? plan.blocks : [];
   const next = launcherRow({ events, meetings, now: new Date() });
@@ -447,6 +447,23 @@ async function writeLauncher(c: Ctx) {
   if (!rowChanged(was, next)) return { pose: was.pose, written: false };
   await put(c, "alfred", "launcher", next);
   return { pose: next.pose, written: true, moments: next.moments.length };
+}
+
+/** Today's Family-calendar meals (read-only), for the tile only: never copied into calendar/<date>. The calendar's id
+ *  lives in gtasks/state `familyCalendar` (private), never in this public repo. No id, or any trouble: no meals. */
+async function familyMeals(token: string, id: string | undefined, t: string) {
+  if (!id) return [];
+  const p = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", maxResults: "50",
+    timeMin: `${plusDays(t, -1)}T12:00:00Z`, timeMax: `${plusDays(t, 1)}T12:00:00Z`,
+    fields: "items(id,status,summary,location,start,end,eventType)" });
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?${p}`,
+    { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return [];
+  const out = await res.json().catch(() => ({}));
+  return ((out.items || []) as (GEvent & { location?: string })[])
+    .filter((e) => e.status !== "cancelled" && e.start?.dateTime && clean(e.summary))
+    .map((e) => ({ id: e.id, title: clean(e.summary), start: e.start!.dateTime, end: e.end?.dateTime || null, allDay: false,
+      alfred: true, family: true, out: isOut(clean(e.summary), e.location) }));
 }
 
 // ---------- The calendar, for the Ledger ----------
