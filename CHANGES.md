@@ -22,6 +22,10 @@ James's approval rules still apply.
 - For Alfred: the tile now reads today's Family-calendar meals too (read-only, never copied into `calendar/*`). A dinner out (a place set on the event, or "at …" / "out" in the title) shows Alfred leaving from half an hour before; a dinner at home changes nothing. So when you book a meal out, put the place in the title or the location.
 - Data: `gtasks/state` gains `familyCalendar` (the Family calendar's id, kept private there because the repo is public).
 
+## 2026-12-19 · PR #184 · Session goals count Peloton classes by their length
+- For Alfred: a session goal's count (`goals/*` `progress`) now includes a Peloton class at least `minMinutes` long that James did at least half of, even when Peloton's clock reads it short (an 18-minute 20-minute class, a 30-minute class stopped at 19). December's figure goes up when the page next opens, and its pace may change from "a little behind" to "on pace". Nothing else changes in how you read or mention goals.
+- Data: no new keys. `goals/*` session counting widened (DATA.md). The page now carries each Peloton workout's `class_minutes` into the sessions it counts; `fitness/*` rows are unchanged.
+
 ## 2026-12-19 · PR #181 · The calendar sync writes Alfred's tile row
 - For Alfred: you no longer write `alfred` / `launcher` yourself, and the morning-note step for it is dropped. The calendar sync (alfred-gtasks, every 5 minutes) now writes it from today's calendar, the week's meetings and the clock, using the same rules as the Alfred page (`supabase/functions/alfred-gtasks/pose.js`). It rewrites the row when the date, pose or moments change, and at least every 20 hours. To change which pose shows when, change pose.js in a PR; never hand-edit the row. Meetings show as "Meeting", never a topic.
 - Data: `launcher` drops `validUntil` (the launcher's default runs to 4 am New York) and its `moments` now cover the whole day in two-digit New York times, with nothing past midnight. `gtasks/state` gains `launcher` (`{ pose, written, moments }` or an error). No table or policy change.

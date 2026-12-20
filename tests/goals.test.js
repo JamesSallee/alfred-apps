@@ -21,6 +21,19 @@ test("only full sessions count towards a session goal; minutes count everything 
   assert.equal(G.counts({ measure: "distance", kind: "walk" }, s("walk", 40, 3200)), 3200);
 });
 
+test("a class at least the full length counts once half done; a short warm-up never does", () => {
+  const sess = { measure: "sessions", kind: "strength", minMinutes: 20 };
+  const cls = (minutes, classMinutes) => ({ kind: "strength", minutes, classMinutes });
+  assert.equal(G.counts(sess, cls(18, 20)), 1); // a 20-minute class on an 18-minute clock
+  assert.equal(G.counts(sess, cls(19, 30)), 1); // a 30-minute class finished early
+  assert.equal(G.counts(sess, cls(12, 30)), 0); // under half
+  assert.equal(G.counts(sess, cls(5, 5)), 0);   // a warm-up
+  assert.equal(G.counts(sess, s("strength", 18)), 0); // not a class: the minutes decide
+  const goal = { period: "month", start: "2026-03-01", measure: "sessions", target: 5, minMinutes: 20 };
+  const byDay = { "2026-03-02": [cls(26, 30)], "2026-03-05": [cls(22, 30)], "2026-03-06": [cls(30, 30)], "2026-03-09": [cls(18, 20)], "2026-03-11": [cls(19, 30)] };
+  assert.equal(G.progressOf({ goal, byDay, today: "2026-03-12" }).value, 5);
+});
+
 test("progress: reached on the day it tips over; pace is calm", () => {
   const goal = { period: "month", start: "2026-03-01", measure: "sessions", target: 4, minMinutes: 20 };
   const byDay = { "2026-03-02": [s("strength", 30)], "2026-03-04": [s("yoga", 25)], "2026-03-09": [s("cardio", 45), s("walk", 15)], "2026-03-12": [s("strength", 30)] };

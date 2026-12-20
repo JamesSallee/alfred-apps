@@ -70,12 +70,14 @@ export function sessionsByDay({ peloton, watch, strava, maxHr, dayOf }) {
       if (p) usedPel.add(p.id);
       const kind = p?.kind || w.kind || "other";
       const minutes = p?.minutes ?? w.minutes;
+      const classMinutes = p?.classMinutes;
       let load = null, src = "";
       if (w.hrHist && maxHr) { load = edwards(zonesFromHist(w.hrHist, maxHr)); src = "watch"; }
       else if (p?.hr?.zones?.some((m) => m > 0)) { load = edwards(p.hr.zones); src = "peloton"; }
       add(dayOf(p?.start || w.start), {
         id: p ? p.id : w.id, name: p?.title || w.name, kind, minutes, start: p?.start || w.start,
         load: load ?? estimate(minutes, kind), soft: load == null, src: src || "estimate",
+        ...(classMinutes ? { classMinutes } : {}),
         ...(w.distanceM ? { distanceM: w.distanceM } : {}),
       });
     }
@@ -85,7 +87,8 @@ export function sessionsByDay({ peloton, watch, strava, maxHr, dayOf }) {
     const z = p.hr?.zones;
     const has = Array.isArray(z) && z.some((m) => m > 0);
     add(dayOf(p.start), { id: p.id, name: p.title, kind: p.kind || "other", minutes: p.minutes, start: p.start,
-      load: has ? edwards(z) : estimate(p.minutes, p.kind), soft: !has, src: has ? "peloton" : "estimate" });
+      load: has ? edwards(z) : estimate(p.minutes, p.kind), soft: !has, src: has ? "peloton" : "estimate",
+      ...(p.classMinutes ? { classMinutes: p.classMinutes } : {}) });
   }
   const near = (iso) => {
     const t = Date.parse(iso);

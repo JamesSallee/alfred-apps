@@ -18,13 +18,21 @@ export function periodOf(goal) {
   return { first: `${y}-${String(m).padStart(2, "0")}-01`, last: addDays(next, -1) };
 }
 
+/** Whether a session is a full one for a session goal. At least `min` minutes of it; or a class at least `min`
+ *  minutes long that was at least half done (Peloton's clock often reads a 20-minute class as 18, and a class
+ *  finished early is still the class). A five-minute warm-up never counts, however long it ran. */
+export function fullSession(s, min = DEFAULT_MIN_MINUTES) {
+  const did = Number(s.minutes) || 0, cls = Number(s.classMinutes) || 0;
+  return did >= min || (cls >= min && did >= cls / 2);
+}
+
 /** What one session adds to a goal (0 when it doesn't count). Minutes and distance count everything of the kind;
- *  a session goal counts only full sessions (at least `minMinutes`). Distance in metres. */
+ *  a session goal counts only full sessions (see fullSession). Distance in metres. */
 export function counts(goal, s) {
   if (goal.kind && s.kind !== goal.kind) return 0;
   if (goal.measure === "minutes") return Number(s.minutes) || 0;
   if (goal.measure === "distance") return Number(s.distanceM) || 0;
-  return (Number(s.minutes) || 0) >= (goal.minMinutes ?? DEFAULT_MIN_MINUTES) ? 1 : 0;
+  return fullSession(s, goal.minMinutes ?? DEFAULT_MIN_MINUTES) ? 1 : 0;
 }
 
 /** The target after light weeks: each light day in the period takes its share of 40% off. Says by how much. */

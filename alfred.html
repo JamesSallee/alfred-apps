@@ -14,7 +14,8 @@
 <style>
 /* The Alfred page: the door between the phone's home screen and the Study. The launcher's Alfred tile opens it.
    Top: Alfred's room, drawn in pixels on a 206×280 grid and scaled up by whole numbers' worth of crispness
-   (image-rendering: pixelated). Everything tappable in the room is also in the paper panel below it. */
+   (image-rendering: pixelated). Everything tappable in the room is also in the paper panel below it,
+   which opens with the two doors (Talk to Alfred, Open the Study) so they're in reach without scrolling. */
 body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;background:var(--bg)}
 .alf{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
 
@@ -88,6 +89,17 @@ body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-heigh
 
   <div class="panel">
     <section>
+      <div class="doors">
+        <a class="btn solid" id="talk" href="#">Talk to Alfred</a>
+        <a class="btn" href="./">Open the Study</a>
+      </div>
+      <div class="chat-set" id="chat-set" hidden>
+        <span>The button opens Claude. Paste the Alfred chat's link here and it'll open that instead.</span>
+        <form id="chat-form"><input id="chat-url" type="url" placeholder="https://claude.ai/…" inputmode="url" autocomplete="off"><button class="btn sm" type="submit">Keep</button></form>
+      </div>
+    </section>
+
+    <section>
       <span class="eyebrow" data-today></span>
       <h2 class="voice" id="line">At your service.</h2>
       <a class="note-link" id="note" href="index.html#morning" hidden>This morning's note</a>
@@ -109,14 +121,6 @@ body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-heigh
     </section>
 
     <section>
-      <div class="doors">
-        <a class="btn solid" id="talk" href="#">Talk to Alfred</a>
-        <a class="btn" href="./">Open the Study</a>
-      </div>
-      <div class="chat-set" id="chat-set" hidden>
-        <span>The button opens Claude. Paste the Alfred chat's link here and it'll open that instead.</span>
-        <form id="chat-form"><input id="chat-url" type="url" placeholder="https://claude.ai/…" inputmode="url" autocomplete="off"><button class="btn sm" type="submit">Keep</button></form>
-      </div>
       <button class="link" type="button" id="chat-change">Change the chat link</button>
     </section>
   </div>
