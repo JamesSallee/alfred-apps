@@ -167,9 +167,10 @@ export const activeHabits = (ledger) => ledger.list("habits/").map((x) => ({ id:
 
 // ---------- Writing Desk + Focus Room ----------
 
-const FINISHED = { ilkwim: "Out", fiction: "Done", comedy: "Done" };
+// ILKWIM posts finish "Out"; every other kind (fiction, comedy, wufr, note, scrap) finishes "Done".
+const finishedStage = (track) => track === "ilkwim" ? "Out" : "Done";
 export const openIlkwim = (desk) => desk.list("pieces/").map((x) => ({ id: x.key.slice(7), ...x.value }))
-  .filter((p) => p.track === "ilkwim" && p.stage !== FINISHED.ilkwim && p.stage !== "Skipped");
+  .filter((p) => p.track === "ilkwim" && p.stage !== finishedStage("ilkwim") && p.stage !== "Skipped");
 /** The next ILKWIM post by publish date: the one writing time goes to unless another is picked. */
 export function nextPost(desk) {
   const t = ymd(new Date());
@@ -201,7 +202,7 @@ export function radioScripts(podcast, desk) {
   const air = onAir(podcast);
   return Object.keys(air).filter((id) => air[id].some((a) => a.role === "link"))
     .map((id) => { const v = desk.get("pieces/" + id); return v && { id, ...v, onAir: air[id] }; })
-    .filter((p) => p && p.stage !== FINISHED[p.track] && p.stage !== "Skipped");
+    .filter((p) => p && p.stage !== finishedStage(p.track) && p.stage !== "Skipped");
 }
 export const fmtMins = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}`;
 

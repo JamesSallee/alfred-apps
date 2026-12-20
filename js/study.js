@@ -51,8 +51,7 @@ export function todaysNote({ study, desk, wardrobe, todo }, now = new Date()) {
 // The Writing Desk adds its own lines: publish day, draft day, and an empty bank (Sundays and Mondays).
 function deskNotes(deskStore, t, day) {
   const ps = deskStore.list("pieces/").map((x) => x.value);
-  const last = { ilkwim: "Out", fiction: "Done", comedy: "Done" };
-  const open = ps.filter((p) => p.stage !== last[p.track]);
+  const open = ps.filter((p) => p.stage !== (p.track === "ilkwim" ? "Out" : "Done"));
   const next = open.filter((p) => p.track === "ilkwim" && p.publish && p.publish >= t).sort((a, b) => a.publish.localeCompare(b.publish))[0];
   const desk = '<a href="desk.html">Writing Desk</a>';
   const out = [];

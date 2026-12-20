@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-20 · PR #NNN · Three more idea pills in the Writing Desk
+- For Alfred: Desk pieces can now have `track` wufr, note or scrap as well as ilkwim, fiction and comedy. WUFR ideas count as marked "could be WUFR" (read only, as before). Notes and scraps are raw material: read them as context, don't plan blocks for them unless James names one. The Notion Writing Desk copy will show Kind WUFR, Note or Scrap once the alfred-notion function is redeployed.
+- Data: `desk` `pieces/*` `track` gains `wufr` (stages Idea, Done; saved with `wufr: true`), `note` (Note, Done) and `scrap` (Scrap, Done). No new keys.
+
 ## 2026-12-19 · PR #184 · Session goals count Peloton classes by their length
 - For Alfred: a session goal's count (`goals/*` `progress`) now includes a Peloton class at least `minMinutes` long that James did at least half of, even when Peloton's clock reads it short (an 18-minute 20-minute class, a 30-minute class stopped at 19). December's figure goes up when the page next opens, and its pace may change from "a little behind" to "on pace". Nothing else changes in how you read or mention goals.
 - Data: no new keys. `goals/*` session counting widened (DATA.md). The page now carries each Peloton workout's `class_minutes` into the sessions it counts; `fitness/*` rows are unchanged.
