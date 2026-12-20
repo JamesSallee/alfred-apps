@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-20 · PR #??? · The tile sees Dolphins games
+## 2026-12-20 · PR #186 · The tile sees Dolphins games
 - For Alfred: Dolphins games on the shared "James + Maggie are BUSY" calendar now come into `calendar/<date>` (read-only, `game: true`), so the tile shows the Dolphins pose during a game, the Study's game-day line fires, and the console's Coming up lists games. Only Dolphins games are copied from that calendar; nothing else of it ever is. Read the BUSY calendar as before; never write to it.
 - Data: `calendar/<date>` events may carry `game: true`. `gtasks/state` gains `busyCalendar` (that calendar's id, kept private there because the repo is public).
 
