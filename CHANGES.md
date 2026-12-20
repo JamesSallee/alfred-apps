@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-20 · PR #185 · Three more idea pills in the Writing Desk
+- For Alfred: Desk pieces can now have `track` wufr, note or scrap as well as ilkwim, fiction and comedy. WUFR ideas count as marked "could be WUFR" (read only, as before). Notes and scraps are raw material: read them as context, don't plan blocks for them unless James names one. The Notion Writing Desk copy will show Kind WUFR, Note or Scrap once the alfred-notion function is redeployed.
+- Data: `desk` `pieces/*` `track` gains `wufr` (stages Idea, Done; saved with `wufr: true`), `note` (Note, Done) and `scrap` (Scrap, Done). No new keys.
+
 ## 2026-12-20 · PR #186 · The tile sees Dolphins and Cornell hockey games
 - For Alfred: Dolphins and Cornell hockey games on the shared "James + Maggie are BUSY" calendar now come into `calendar/<date>` (read-only, `game: true`), so the tile shows the Dolphins pose during a game, the Study's game-day line fires, and the console's Coming up lists games. Cornell hockey uses the same game-day pose for now (the Study's game-day line stays Dolphins only). Only these games are copied from that calendar; nothing else of it ever is. Read the BUSY calendar as before; never write to it.
 - Data: `calendar/<date>` events may carry `game: true`. `gtasks/state` gains `busyCalendar` (that calendar's id, kept private there because the repo is public).

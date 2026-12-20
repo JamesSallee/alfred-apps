@@ -166,8 +166,8 @@ function taskProps(t: any) {
 
 // ---------- The Writing Desk -> Notion "Writing Desk" ----------
 
-const KIND: Record<string, string> = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy" };
-const LAST: Record<string, string> = { ilkwim: "Out", fiction: "Done", comedy: "Done" };
+const KIND: Record<string, string> = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy", wufr: "WUFR", note: "Note", scrap: "Scrap" };
+const LAST: Record<string, string> = { ilkwim: "Out", fiction: "Done", comedy: "Done", wufr: "Done", note: "Done", scrap: "Done" };
 const opt = (v?: string) => v ? { name: String(v).replace(/,/g, " ").slice(0, 100) } : null;
 const day = (v?: string) => ({ date: v ? { start: v } : null });
 

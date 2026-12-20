@@ -118,16 +118,24 @@ Receipt prices are read but not stored (pending James).
 | `pieces/<id>` | `{ title, series, stage, publish, due, draft, link, notes, gather, gathers, banked, track, from, auto, created, wufr?, pitched? }` | Posts, ideas (stage Idea) and podcast link scripts. Ids are readable (`p-…` posts, `i-…` ideas). The ILKWIM schedule lives here and copies one way to Notion. |
 | `settings` | `{ checklist, remedies, tips }` | Stage checklist and stuck-remedies. |
 
+`track` is the kind, one pill each in the Desk: `ilkwim` (stages Idea, Gather, Draft, Polish, Scheduled, Out), `fiction`
+and `comedy` (Sketch, Outline, Draft, Revise, Done), and three short kinds added 20 Dec 2026: `wufr` (Idea, Done) for a
+radio bit meant for WUFR, `note` (Note, Done) for a jotting, and `scrap` (Scrap, Done) for a leftover line or fragment
+to use somewhere. Every kind but ILKWIM finishes at Done. Only ILKWIM pieces have dates, a series or the bank.
+
 `wufr: true` marks an idea that "could be WUFR" (a radio bit for the podcast rather than a post or story; undecided).
 `pitched: [{ at, doc, ep? }]` has one entry per "Send to WUFR": `at` ISO time, `doc` the starter Google Doc's link in the
 Newsroom's Inbox, `ep` the WUFR episode id when it was sent to an existing episode (none = a new episode). Both are
 written only by the Desk; the doc is made by the `wufr-pitch` edge function, which only ever creates files.
 
 **Alfred:** read every Sunday for posts due. Change posts, dates and walks here (never in Notion), after James approves.
-Read ideas marked `wufr` and their `pitched` marks only as context; never write `wufr` or `pitched`.
+Read ideas marked `wufr` (and `track` wufr, which the Desk always saves with `wufr: true`) and their `pitched` marks
+only as context; never write `wufr` or `pitched`. Notes and scraps are raw material: don't plan writing blocks for
+them unless James names one.
 
 **Pocket** (James's Android home screen, outside this repo) adds new ideas only: `{ title, track, stage, created }`, with
-`track` ilkwim (stage Idea), fiction or comedy (stage Sketch). No `id` inside the value: take it from the key. It never
+`track` ilkwim (stage Idea), fiction or comedy (stage Sketch). It doesn't offer wufr, note or scrap yet; if it learns
+them, they start at stage Idea, Note and Scrap. No `id` inside the value: take it from the key. It never
 edits or removes a piece, and never touches the Journal.
 
 ### `training`: the Training Room

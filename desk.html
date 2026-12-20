@@ -130,6 +130,7 @@ details.all[open] summary{margin-bottom:10px}
 .idea .meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);align-items:center}
 .kind{letter-spacing:.06em;text-transform:uppercase;font-weight:700}
 .kind.ilkwim{color:var(--brass-ink)} .kind.fiction{color:var(--green)} .kind.comedy{color:var(--rust)}
+.kind.wufr{color:var(--ink)} .kind.note{color:var(--muted)} .kind.scrap{color:var(--muted);font-style:italic}
 .idea .ser{color:var(--muted)}
 .air{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--rust-soft);color:var(--rust);text-decoration:none;font-weight:600}
 .wtag{border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap;background:var(--brass-soft,rgba(176,132,40,.14));color:var(--brass-ink);font-weight:600;text-decoration:none}
@@ -306,6 +307,9 @@ body.in-journal #journal{display:flex}
           <button class="chip" type="button" aria-pressed="true" data-k="ilkwim">ILKWIM</button>
           <button class="chip" type="button" aria-pressed="false" data-k="fiction">Fiction</button>
           <button class="chip" type="button" aria-pressed="false" data-k="comedy">Comedy</button>
+          <button class="chip" type="button" aria-pressed="false" data-k="wufr">WUFR</button>
+          <button class="chip" type="button" aria-pressed="false" data-k="note">Note</button>
+          <button class="chip" type="button" aria-pressed="false" data-k="scrap">Scrap</button>
         </div>
         <div class="row"><button class="btn solid" type="button" id="capSave">Put it on the shelf</button></div>
         <span class="saved" id="capSaved" aria-live="polite"></span>
@@ -318,7 +322,9 @@ body.in-journal #journal{display:flex}
           <button class="chip" type="button" aria-pressed="false" data-f="ilkwim">ILKWIM</button>
           <button class="chip" type="button" aria-pressed="false" data-f="fiction">Fiction</button>
           <button class="chip" type="button" aria-pressed="false" data-f="comedy">Comedy</button>
-          <button class="chip" type="button" aria-pressed="false" data-f="wufr" title="Ideas marked could be WUFR, sent or not">Radio</button>
+          <button class="chip" type="button" aria-pressed="false" data-f="wufr" title="WUFR ideas, and any idea marked could be WUFR, sent or not">WUFR</button>
+          <button class="chip" type="button" aria-pressed="false" data-f="note">Note</button>
+          <button class="chip" type="button" aria-pressed="false" data-f="scrap">Scrap</button>
         </div>
         <div class="ideas" id="shelf"></div>
       </article>
@@ -344,7 +350,7 @@ body.in-journal #journal{display:flex}
     <div class="f"><label class="label" for="edTitle">Title</label><input id="edTitle" required></div>
     <div class="grid2">
       <div class="f"><label class="label" for="edTrack">Kind</label>
-        <select id="edTrack"><option value="ilkwim">ILKWIM</option><option value="fiction">Fiction</option><option value="comedy">Comedy</option></select></div>
+        <select id="edTrack"><option value="ilkwim">ILKWIM</option><option value="fiction">Fiction</option><option value="comedy">Comedy</option><option value="wufr">WUFR</option><option value="note">Note</option><option value="scrap">Scrap</option></select></div>
       <div class="f"><label class="label" for="edStage">Stage</label><select id="edStage"></select></div>
     </div>
     <div class="f" id="edSeriesF"><label class="label" for="edSeries">Series</label>
@@ -365,7 +371,7 @@ body.in-journal #journal{display:flex}
       <p class="rhythm"><span id="edRhythmTxt"></span> <button class="link" type="button" id="edRhythm">Reset to the rhythm</button></p>
     </div>
     <label class="tick" id="edBankedF"><input type="checkbox" id="edBanked"> This is the banked post</label>
-    <label class="tick"><input type="checkbox" id="edWufr"> Could be WUFR (it might be a radio bit instead)</label>
+    <label class="tick" id="edWufrF"><input type="checkbox" id="edWufr"> Could be WUFR (it might be a radio bit instead)</label>
     <div class="f"><label class="label" for="edNotes">Notes</label><textarea id="edNotes"></textarea></div>
     <div class="foot">
       <button class="btn danger" type="button" id="edDelete">Delete</button>
@@ -438,7 +444,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // ---------- Data ----------
 // Store "desk":
-//   pieces/<id>  { title, track: ilkwim|fiction|comedy, series, stage, link, publish, gather, draft, due,
+//   pieces/<id>  { title, track: ilkwim|fiction|comedy|wufr|note|scrap, series, stage, link, publish, gather, draft, due,
 //                  gathers: [dates] (every gather session; gather = the last of them),
 //                  auto: { gather, draft, due } (true = follows the publish date; see rhythm()),
 //                  banked, notes, checks: {i: true}, askSnooze: "YYYY-MM-DD", created }
@@ -454,14 +460,20 @@ const wufrEps = () => mergeEpisodes(podStore.list("episodes/"), podStore.list("p
 const wufrTag = (p) => {
   const last = (p.pitched || []).at(-1);
   if (last) return `<a class="wtag" href="${esc(last.doc)}" target="_blank" rel="noopener" title="Open the starter in the Drive">${esc(pitchLabel(p, wufrEps()))}</a>`;
-  return p.wufr ? `<span class="wtag">WUFR?</span>` : "";
+  return p.wufr && p.track !== "wufr" ? `<span class="wtag">WUFR?</span>` : "";
 };
 const STAGES = {
   ilkwim: ["Idea", "Gather", "Draft", "Polish", "Scheduled", "Out"],
   fiction: ["Sketch", "Outline", "Draft", "Revise", "Done"],
   comedy: ["Sketch", "Outline", "Draft", "Revise", "Done"],
+  // Short kinds: a WUFR idea goes on to the Newsroom; a note or a scrap is kept until it's been used.
+  wufr: ["Idea", "Done"],
+  note: ["Note", "Done"],
+  scrap: ["Scrap", "Done"],
 };
-const TRACK = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy" };
+const TRACK = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy", wufr: "WUFR", note: "Note", scrap: "Scrap" };
+// A WUFR idea is a radio bit by kind; any other idea can be marked "could be WUFR" as well.
+const isWufr = (p) => p.track === "wufr" || !!p.wufr;
 const DEFAULTS = {
   remedies: [
     "Cut it in half and publish the half that's done.",
@@ -577,7 +589,7 @@ function renderComing(all, next) {
 function comingRow(p, late) {
   const mins = writingTime(focusStore, p.id).minutes;
   const sub = [p.series, p.stage, mins ? fmtMins(mins) + " written" : "", late ? "publish date has passed" : "", p.notes].filter(Boolean).join(" · ");
-  const ask = !p.link && stageIdx(p) >= stagesOf(p).indexOf("Draft") && p.askSnooze !== ymd(today0());
+  const ask = !p.link && stagesOf(p).includes("Draft") && stageIdx(p) >= stagesOf(p).indexOf("Draft") && p.askSnooze !== ymd(today0());
   return `<li class="${late ? "late" : ""}"><span class="when">${esc(dm(p.publish))}</span>
     <span style="min-width:0">${esc(p.title)}<span class="sub">${esc(sub)}</span>${ask ? askHtml(p) : ""}</span>
     <span class="acts">${p.link ? `<a class="link" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}<button class="link" type="button" data-edit="${p.id}">Edit</button></span></li>`;
@@ -638,8 +650,8 @@ function renderBank(all) {
   else el.innerHTML = `<span class="light" aria-hidden="true"></span><div class="txt"><span><b>Bank: empty.</b></span><span class="muted">Tick "This is the banked post" on any piece to fill it.</span></div>`;
 }
 
-// "Radio" is a filter on the WUFR mark, not a kind: a Fiction idea can be a possible radio bit too.
-const shelfShows = (p) => shelfFilter === "all" || (shelfFilter === "wufr" ? !!p.wufr || !!(p.pitched || []).length : p.track === shelfFilter);
+// The WUFR filter shows WUFR ideas and anything marked could be WUFR: a Fiction idea can be a possible radio bit too.
+const shelfShows = (p) => shelfFilter === "all" || (shelfFilter === "wufr" ? isWufr(p) || !!(p.pitched || []).length : p.track === shelfFilter);
 function renderShelf(all) {
   const shelf = all.filter((p) => !p.publish && !isFinished(p) && shelfShows(p))
     .sort((a, b) => (b.created || "").localeCompare(a.created || ""));
@@ -651,11 +663,11 @@ function renderShelf(all) {
     if (p.link) acts.push(`<a class="link" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>`);
     if (i < st.length - 1) acts.push(`<button class="link" type="button" data-adv="${p.id}">Move to ${st[i + 1]}</button>`);
     if (p.track === "ilkwim") acts.push(`<button class="link" type="button" data-edit="${p.id}" data-slot="1">Give it a date</button>`);
-    acts.push(p.wufr ? `<button class="link" type="button" data-wufr="${p.id}">Send to WUFR</button>`
+    acts.push(isWufr(p) ? `<button class="link" type="button" data-wufr="${p.id}">Send to WUFR</button>`
       : `<button class="link" type="button" data-wufrmark="${p.id}">Could be WUFR</button>`);
     acts.push(`<button class="link" type="button" data-edit="${p.id}">Edit</button>`);
-    const ask = !p.link && i >= st.indexOf("Draft") && p.askSnooze !== ymd(today0());
-    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}${wufrTag(p)}<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span></span></div>
+    const ask = !p.link && st.includes("Draft") && i >= st.indexOf("Draft") && p.askSnooze !== ymd(today0());
+    return `<div class="idea"><div class="meta"><span><span class="kind ${p.track}">${kind}</span><span style="display:flex;gap:6px;align-items:center">${airTag(p)}${wufrTag(p)}${p.stage === TRACK[p.track] ? "" : `<span class="stg">${esc(p.stage)}${p.banked ? " · banked" : ""}</span>`}</span></div>
       <span>${esc(p.title)}</span>${p.notes ? `<span class="sub">${esc(p.notes)}</span>` : ""}
       ${ask ? askHtml(p) : ""}<div class="acts">${acts.join("")}</div></div>`;
   }).join("") : `<p class="empty">The shelf is clear. Catch an idea above and it lands here.</p>`;
@@ -772,7 +784,7 @@ $("capKind").addEventListener("click", (e) => {
 $("capSave").addEventListener("click", () => {
   const text = $("capText").value.trim();
   if (!text) { $("capSaved").textContent = "Type the idea first."; $("capText").focus(); return; }
-  savePiece({ id: newId(), title: text, track: capK, stage: STAGES[capK][0], created: new Date().toISOString() });
+  savePiece({ id: newId(), title: text, track: capK, stage: STAGES[capK][0], ...(capK === "wufr" ? { wufr: true } : {}), created: new Date().toISOString() });
   $("capText").value = "";
   $("capSaved").textContent = `On the shelf under ${TRACK[capK]}.`;
   setTimeout(() => { $("capSaved").textContent = ""; }, 4000);
@@ -787,6 +799,7 @@ function fillStages(track, current) {
 function syncEditorFields() {
   const il = $("edTrack").value === "ilkwim";
   $("edSeriesF").hidden = !il; $("edDates").hidden = !il; $("edBankedF").hidden = !il;
+  $("edWufrF").hidden = $("edTrack").value === "wufr";
 }
 function openEditor(p, focusDate = false) {
   editing = p ? { ...p } : { id: newId(), track: "ilkwim", stage: "Idea", created: new Date().toISOString() };
@@ -871,7 +884,7 @@ $("edForm").addEventListener("submit", (e) => {
     gathers: il ? [...editing.gathers].sort() : [], gather: il ? [...editing.gathers].sort().pop() || null : null,
     auto: editing.auto,
     draft: il ? $("edDraft").value || null : null, due: il ? $("edDue").value || null : null,
-    banked: il && $("edBanked").checked, wufr: $("edWufr").checked || null, notes: $("edNotes").value.trim() || null };
+    banked: il && $("edBanked").checked, wufr: $("edTrack").value === "wufr" || $("edWufr").checked || null, notes: $("edNotes").value.trim() || null };
   if (p.banked) pieces().filter((x) => x.banked && x.id !== p.id).forEach((x) => { x.banked = false; savePiece(x); });
   savePiece(p);
   ed.close();
@@ -885,7 +898,7 @@ const licText = (t) => t.licence === "CC0" ? "CC0 1.0" : t.licence === "PD" ? "P
 const podTracks = () => podStore.list("tracks/").map((x) => ({ id: x.key.slice(7), ...x.value })).filter((t) => t.title)
   .sort((a, b) => (b.created || "").localeCompare(a.created || ""));
 function openWufr(id) {
-  const marked = pieces().filter((p) => p.wufr && !isFinished(p) || p.id === id)
+  const marked = pieces().filter((p) => isWufr(p) && !isFinished(p) || p.id === id)
     .sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : (b.created || "").localeCompare(a.created || "")));
   $("wsIdeas").innerHTML = marked.map((p) => `<label><input type="checkbox" value="${p.id}" ${p.id === id ? "checked" : ""}>
     <span>${esc(p.title)}<small>${esc(TRACK[p.track] || "")}${(p.pitched || []).length ? " · " + esc(pitchLabel(p, wufrEps())) : ""}</small></span></label>`).join("");

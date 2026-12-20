@@ -3,7 +3,7 @@
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const KINDS = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy" };
+const KINDS = { ilkwim: "ILKWIM", fiction: "Fiction", comedy: "Comedy", wufr: "WUFR", note: "Note", scrap: "Scrap" };
 // Generous caps: they stop abuse, not pitches. A quick capture keeps the whole idea in its title, so a title is
 // never cut to fit a heading here; the doc gets a short name (shortTitle) and the full text goes in its body.
 const TITLE_MAX = 8000, NOTES_MAX = 60000, NAME_MAX = 90;
