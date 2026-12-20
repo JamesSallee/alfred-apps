@@ -44,7 +44,7 @@ const RULES = [
   [/mara games|mara:|clubhouse/i, "mara-games"],
   [/walk mara|mara walk|\bwalk\b/i, "walk"],
   [/piano/i, "piano"],
-  [/dolphins/i, "dolphins"],
+  [/dolphins|\bcornell\b.*(hockey|🏒|\bvs\b|\s@\s)|(hockey|🏒).*\bcornell\b|big red hockey/i, "dolphins"], // game day (Cornell hockey too, until it has its own pose)
   [/podcast|wufr|radio|booth|record(ing)?\b/i, "podcast"],
   [/writ|ilkwim|draft|\bedit|fieri|slaps/i, "writing"],
   [/workout|yoga|strength|cardio|\brun\b|\bride\b|gym|peloton|stretch|swim/i, "workout"],
@@ -68,9 +68,14 @@ export function isOut(title, location) {
   const t = plainTitle(title);
   return !/\bat home\b|\bin\b/i.test(t) && /\b(at|out|restaurant)\b/i.test(t);
 }
-/** Is this a Dolphins game? Used to pick games (and only games) off the shared calendar, which carries them as
- *  "🐬 - Miami Dolphins @ GB". All Dolphins games are James's. */
-export const isGame = (title) => /\bdolphins\b/i.test(String(title || ""));
+/** Is this a Dolphins or Cornell hockey game? Used to pick games (and only games) off the shared calendar, which
+ *  carries them as "🐬 - Miami Dolphins @ GB". Both teams' games are James's (20 Dec). A Cornell event counts only
+ *  when it looks like a game: "hockey", a 🏒, or "vs" / "@" an opponent. */
+const DOLPHINS = /\bdolphins\b/i;
+const CORNELL = /\bcornell\b.*(hockey|🏒|\bvs\b|\s@\s)|(hockey|🏒).*\bcornell\b|big red hockey/i;
+export const isGame = (title) => DOLPHINS.test(String(title || "")) || CORNELL.test(String(title || ""));
+/** What to search the shared calendar for (Google's free-text q); isGame then decides. */
+export const GAME_SEARCHES = ["Dolphins", "Cornell"];
 export const plainTitle = (t) => String(t || "").replace(/^◆\s*/, "").trim();
 
 const pad = (n) => String(n).padStart(2, "0");

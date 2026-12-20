@@ -73,6 +73,10 @@ test("Family meals: out gets the pocket watch, at home leaves him be", () => {
 test("a Dolphins game from the shared calendar puts him in his scarf for the game", () => {
   assert.equal(isGame("🐬 - Miami Dolphins @ GB"), true);
   assert.equal(isGame("Dinner with Maggie"), false);
+  assert.equal(isGame("🏒 Cornell vs Harvard"), true);
+  assert.equal(isGame("Cornell Big Red Hockey @ Yale"), true);
+  assert.equal(isGame("Cornell reunion drinks"), false);
+  assert.equal(poseForTitle("Cornell hockey vs Clarkson"), "dolphins");
   const game = ev("🐬 - Miami Dolphins @ GB", "13:00", "16:00", "2026-12-20", { alfred: false, game: true });
   const runs = dayRuns({ events: [game] }, "2026-12-20");
   const poseAt = (t) => runs.find((r) => r.from <= t && t < r.to).pose;
