@@ -68,6 +68,9 @@ export function isOut(title, location) {
   const t = plainTitle(title);
   return !/\bat home\b|\bin\b/i.test(t) && /\b(at|out|restaurant)\b/i.test(t);
 }
+/** Is this a Dolphins game? Used to pick games (and only games) off the shared calendar, which carries them as
+ *  "🐬 - Miami Dolphins @ GB". All Dolphins games are James's. */
+export const isGame = (title) => /\bdolphins\b/i.test(String(title || ""));
 export const plainTitle = (t) => String(t || "").replace(/^◆\s*/, "").trim();
 
 const pad = (n) => String(n).padStart(2, "0");
