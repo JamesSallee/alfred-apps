@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-20 · PR #NNN · Three more idea pills in the Writing Desk
+## 2026-12-20 · PR #185 · Three more idea pills in the Writing Desk
 - For Alfred: Desk pieces can now have `track` wufr, note or scrap as well as ilkwim, fiction and comedy. WUFR ideas count as marked "could be WUFR" (read only, as before). Notes and scraps are raw material: read them as context, don't plan blocks for them unless James names one. The Notion Writing Desk copy will show Kind WUFR, Note or Scrap once the alfred-notion function is redeployed.
 - Data: `desk` `pieces/*` `track` gains `wufr` (stages Idea, Done; saved with `wufr: true`), `note` (Note, Done) and `scrap` (Scrap, Done). No new keys.
 
