@@ -17,7 +17,9 @@
 // It also reads the primary Google Calendar (read-only) from yesterday to two weeks ahead, so the Daily Ledger can
 // treat a calendar block and its habit or errand as one item (js/calendar.js), and the console can show what's coming
 // up (a trip, tomorrow's first block). Only events James created himself are
-// kept (Alfred's ◆ blocks are made under his account); invitations and events anyone else created are dropped.
+// kept (Alfred's ◆ blocks are made under his account); invitations and events anyone else created are dropped,
+// except Dolphins and Cornell hockey games on the shared "busy" calendar (gtasks/state busyCalendar), which are his
+// and come in as game: true.
 // They're written to app "alfred", key "calendar/<YYYY-MM-DD>": { day, events: [{ id, rid, title, start, end,
 // allDay, alfred }], at }. Days older than 14 are cleared. Calendar access was added on 28 Nov 2026: until the owner
 // reconnects (?a=start) to grant it, the calendar step records "needs permission" and the Tasks sync carries on.
@@ -36,7 +38,7 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
 import { nextRepeat } from "./repeat.js";
-import { launcherRow, rowChanged } from "./pose.js";
+import { launcherRow, rowChanged, isOut, isGame, GAME_SEARCHES } from "./pose.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -382,12 +384,12 @@ async function sync(c: Ctx) {
 
     // The calendar, for the Ledger. Its own try: a calendar problem never stops the errands reaching the watch.
     let calendar: Record<string, unknown>;
-    try { calendar = await syncCalendar(c, token); }
+    try { calendar = await syncCalendar(c, token, st.busyCalendar); }
     catch (e) { calendar = { ok: false, error: e instanceof Error ? e.message : String(e), at: new Date().toISOString() }; }
 
     // Alfred's pose for the phone's tile and the Alfred page (pose.js). Its own try, after the calendar, never blocking.
     let launcher: unknown;
-    try { launcher = (calendar as any).ok ? await writeLauncher(c) : "skipped: no calendar"; }
+    try { launcher = (calendar as any).ok ? await writeLauncher(c, token, st.familyCalendar) : "skipped: no calendar"; }
     catch (e) { launcher = { error: e instanceof Error ? e.message : String(e) }; }
 
     await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, launcher, lastSync: new Date().toISOString(), lastError: null });
@@ -437,9 +439,9 @@ function larderAdder(c: Ctx) {
 // (shutdown plans/<Monday>: times only). Written only when the day, the pose now or the moments change, or the row
 // is 20 hours old, so the launcher always finds one saved within 28 hours.
 
-async function writeLauncher(c: Ctx) {
+async function writeLauncher(c: Ctx, token: string, familyCalendar?: string) {
   const t = today(), monday = plusDays(t, -((weekday(t) + 6) % 7));
-  const events = (await row(c, "alfred", `calendar/${t}`))?.events || [];
+  const events = [...((await row(c, "alfred", `calendar/${t}`))?.events || []), ...(await familyMeals(token, familyCalendar, t))];
   const plan = await row(c, "shutdown", `plans/${monday}`);
   const meetings = Array.isArray(plan?.blocks) ? plan.blocks : [];
   const next = launcherRow({ events, meetings, now: new Date() });
@@ -447,6 +449,43 @@ async function writeLauncher(c: Ctx) {
   if (!rowChanged(was, next)) return { pose: was.pose, written: false };
   await put(c, "alfred", "launcher", next);
   return { pose: next.pose, written: true, moments: next.moments.length };
+}
+
+/** Today's Family-calendar meals (read-only), for the tile only: never copied into calendar/<date>. The calendar's id
+ *  lives in gtasks/state `familyCalendar` (private), never in this public repo. No id, or any trouble: no meals. */
+async function familyMeals(token: string, id: string | undefined, t: string) {
+  if (!id) return [];
+  const p = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", maxResults: "50",
+    timeMin: `${plusDays(t, -1)}T12:00:00Z`, timeMax: `${plusDays(t, 1)}T12:00:00Z`,
+    fields: "items(id,status,summary,location,start,end,eventType)" });
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?${p}`,
+    { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return [];
+  const out = await res.json().catch(() => ({}));
+  return ((out.items || []) as (GEvent & { location?: string })[])
+    .filter((e) => e.status !== "cancelled" && e.start?.dateTime && clean(e.summary))
+    .map((e) => ({ id: e.id, title: clean(e.summary), start: e.start!.dateTime, end: e.end?.dateTime || null, allDay: false,
+      alfred: true, family: true, out: isOut(clean(e.summary), e.location) }));
+}
+
+/** Games (isGame) on the shared "busy" calendar, read-only. Its id lives in gtasks/state `busyCalendar` (private),
+ *  never in this public repo. No id, or any trouble: no games, and the rest of the calendar carries on. */
+async function sharedGames(token: string, id: string | undefined, timeMin: string, timeMax: string) {
+  if (!id) return [];
+  const items: GEvent[] = [];
+  for (const q of GAME_SEARCHES) {
+    const p = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", maxResults: "250", timeMin, timeMax, q,
+      fields: "items(id,status,summary,recurringEventId,start,end,eventType)" });
+    const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?${p}`,
+      { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) continue;
+    const out = await res.json().catch(() => ({}));
+    for (const e of (out.items || []) as GEvent[]) if (!items.some((x) => x.id === e.id)) items.push(e);
+  }
+  return items
+    .filter((e) => e.status !== "cancelled" && e.start && isGame(clean(e.summary)))
+    .map((e) => ({ id: e.id, rid: e.recurringEventId || null, title: clean(e.summary), allDay: !!e.start!.date,
+      start: e.start!.dateTime || e.start!.date || null, end: e.end?.dateTime || e.end?.date || null, alfred: false, game: true }));
 }
 
 // ---------- The calendar, for the Ledger ----------
@@ -459,7 +498,7 @@ type GEvent = {
 };
 const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
 
-async function syncCalendar(c: Ctx, token: string) {
+async function syncCalendar(c: Ctx, token: string, busyCalendar?: string) {
   const t = today(), days = Array.from({ length: CAL_AHEAD_DAYS + 2 }, (_, i) => plusDays(t, i - 1)); // yesterday .. two weeks ahead
   const items: GEvent[] = [];
   let pageToken = "";
@@ -500,6 +539,14 @@ async function syncCalendar(c: Ctx, token: string) {
       start: e.start.dateTime || e.start.date || null, end: e.end?.dateTime || e.end?.date || null,
       alfred: title.startsWith("◆") || /scheduled by alfred/i.test(e.description || ""),
     });
+  }
+  // Dolphins and Cornell hockey games from the shared "busy" calendar (all are James's), so the tile, game day and the
+  // console see them. Only games are copied; nothing else of that calendar ever is.
+  for (const g of await sharedGames(token, busyCalendar, `${plusDays(t, -2)}T12:00:00Z`, `${plusDays(t, CAL_AHEAD_DAYS + 1)}T12:00:00Z`)) {
+    const day = g.allDay ? g.start!.slice(0, 10) : dayOf(g.start!);
+    if (!byDay[day] || byDay[day].some((e: any) => e.id === g.id)) continue;
+    byDay[day].push(g);
+    (byDay[day] as any[]).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   }
   const at = new Date().toISOString();
   // Rewrite a day only when its events changed, so the rooms aren't sent the same day every 5 minutes.

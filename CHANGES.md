@@ -22,6 +22,14 @@ James's approval rules still apply.
 - For Alfred: Desk pieces can now have `track` wufr, note or scrap as well as ilkwim, fiction and comedy. WUFR ideas count as marked "could be WUFR" (read only, as before). Notes and scraps are raw material: read them as context, don't plan blocks for them unless James names one. The Notion Writing Desk copy will show Kind WUFR, Note or Scrap once the alfred-notion function is redeployed.
 - Data: `desk` `pieces/*` `track` gains `wufr` (stages Idea, Done; saved with `wufr: true`), `note` (Note, Done) and `scrap` (Scrap, Done). No new keys.
 
+## 2026-12-20 · PR #186 · The tile sees Dolphins and Cornell hockey games
+- For Alfred: Dolphins and Cornell hockey games on the shared "James + Maggie are BUSY" calendar now come into `calendar/<date>` (read-only, `game: true`), so the tile shows the Dolphins pose during a game, the Study's game-day line fires, and the console's Coming up lists games. Cornell hockey uses the same game-day pose for now (the Study's game-day line stays Dolphins only). Only these games are copied from that calendar; nothing else of it ever is. Read the BUSY calendar as before; never write to it.
+- Data: `calendar/<date>` events may carry `game: true`. `gtasks/state` gains `busyCalendar` (that calendar's id, kept private there because the repo is public).
+
+## 2026-12-19 · PR #182 · The tile sees Family meals
+- For Alfred: the tile now reads today's Family-calendar meals too (read-only, never copied into `calendar/*`). A dinner out (a place set on the event, or "at …" / "out" in the title) shows Alfred leaving from half an hour before; a dinner at home changes nothing. So when you book a meal out, put the place in the title or the location.
+- Data: `gtasks/state` gains `familyCalendar` (the Family calendar's id, kept private there because the repo is public).
+
 ## 2026-12-19 · PR #184 · Session goals count Peloton classes by their length
 - For Alfred: a session goal's count (`goals/*` `progress`) now includes a Peloton class at least `minMinutes` long that James did at least half of, even when Peloton's clock reads it short (an 18-minute 20-minute class, a 30-minute class stopped at 19). December's figure goes up when the page next opens, and its pace may change from "a little behind" to "on pace". Nothing else changes in how you read or mention goals.
 - Data: no new keys. `goals/*` session counting widened (DATA.md). The page now carries each Peloton workout's `class_minutes` into the sessions it counts; `fitness/*` rows are unchanged.
