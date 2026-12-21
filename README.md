@@ -207,8 +207,8 @@ and nor does a running Focus Room session, a weekend, or a day with an all-day "
 
 ## The morning note on the phone
 
-Alfred's morning note (his `alfred` `outbox/<date>`, the one `alfred-mail` emails) can also tap the phone and watch
-once, when it is sent, and the tap opens the note in the Study (`index.html#morning?d=<date>`). "Alfred's morning
+Alfred's morning note (his `alfred` `outbox/<date>`) lives in the Study; it is no longer emailed. `alfred-mail` taps the
+phone and watch once, when Alfred posts it, and the tap opens the note in the Study (`index.html#morning?d=<date>`). "Alfred's morning
 note" at the bottom of Today's note opens it by hand; its own switch, "Tell me when it's ready, on this device", sits
 at the bottom of that sheet, separate from the Breather's. The tap goes through the Breather's wiring (`push.ts`,
 same VAPID key); `alfred-mail/tap.js` has the words. Set up: deploy `alfred-mail` (`--no-verify-jwt`, it bundles

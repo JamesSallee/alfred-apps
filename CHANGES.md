@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-21 · PR #NNN · The morning note stops emailing
+- For Alfred: the morning note is no longer emailed (James, 21 Dec: the Study has its own spot for it, and the email came on top of the phone's tap). Keep writing `outbox/<date>` and calling `public.alfred_mail_send` as before: once `alfred-mail` is redeployed it only taps the phone and stamps `sentAt` (now meaning "posted"). Stop searching Gmail for replies to settle follow-ups (he settles them in the Study), drop the Gmail fallback (if posting fails, the note is still in the Study: say so in your one-line result), and don't write "reply to this email" in a sign-off.
+- Data: `alfred` `outbox/<date>`: `sentAt` means posted; no new `resendId`. No new keys.
+
 ## 2026-12-20 · PR #185 · Three more idea pills in the Writing Desk
 - For Alfred: Desk pieces can now have `track` wufr, note or scrap as well as ilkwim, fiction and comedy. WUFR ideas count as marked "could be WUFR" (read only, as before). Notes and scraps are raw material: read them as context, don't plan blocks for them unless James names one. The Notion Writing Desk copy will show Kind WUFR, Note or Scrap once the alfred-notion function is redeployed.
 - Data: `desk` `pieces/*` `track` gains `wufr` (stages Idea, Done; saved with `wufr: true`), `note` (Note, Done) and `scrap` (Scrap, Done). No new keys.
