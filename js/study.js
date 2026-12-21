@@ -182,9 +182,9 @@ export function weekFigures({ ledger, focus, training, reading }, now = new Date
 export const mins = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 
 // ---------- Alfred's morning note, read in the Study (index.html#morning) ----------
-// The note is Alfred's own `alfred` outbox/<date> row, the same one alfred-mail emails. Its push tap opens it here.
+// The note is Alfred's own `alfred` outbox/<date> row, which alfred-mail posts (no email). Its push tap opens it here.
 
-/** The patch for a follow-up answered in the Study (the same as the email's links, settledBy "study"). */
+/** The patch for a follow-up answered in the Study (as the old email's links did, settledBy "study"). */
 export function settleFollowup(a, today) {
   return a === "done" ? { status: "done", settledAt: today, settledBy: "study" }
     : a === "drop" ? { status: "dropped", settledAt: today, settledBy: "study" }
