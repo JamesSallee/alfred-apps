@@ -16,7 +16,7 @@ import { JOURNAL_PROMPTS } from "./whimsy-data.js";
 import {
   createJournal, unlock, changePassphrase, newRecovery, sealEntry, openEntry, newEntryId, suggestWords,
   onThisDay, search, recentPlaces, monthGrid, shiftMonth, stripEvents, stripTicks, sky, pickPrompt,
-  sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE,
+  sealPhoto, openPhoto, fitSize, newPhotoId, PHOTO_EDGE, THUMB_EDGE, backupPhotoName, backupCheckSummary, backupCheckLine,
   makeDropBox, dropKeyFor, sealDropped, openDropped, aesKey, b64, unb64, formatHtml, plainOf, applyMark, withHeadline, HEADLINE_MAX,
 } from "./journal-core.js";
 import { readZip, oldEntries } from "./journal-import.js";
@@ -318,7 +318,11 @@ function menuHtml() {
     <div class="row"><button class="btn quiet" type="button" data-act="download">Download my journal</button></div>
     ${yearsWritten(entries()).length ? `<div class="row"><select id="jBookYear" aria-label="Which year">${yearsWritten(entries()).map((y) => `<option>${y}</option>`).join("")}</select>
       <button class="btn quiet" type="button" data-act="book">Print a year</button></div>
-    <p class="muted">Opens the print page: choose "Save as PDF" for a book-ready file (6 × 9 inch pages).</p>` : ""}`;
+    <p class="muted">Opens the print page: choose "Save as PDF" for a book-ready file (6 × 9 inch pages).</p>` : ""}
+    <h3>Check a backup</h3>
+    <p class="muted">The NAS keeps a weekly copy of your photos, still locked. Pick the files in its journal folder (on a computer, open the folder and select them all) and each is opened here with your key, to prove the copy would bring them back. Nothing is uploaded, saved or changed.</p>
+    <div class="row"><button class="btn quiet" type="button" data-act="check">Choose the copies…</button></div>
+    <input type="file" id="jCheck" multiple hidden>`;
 }
 
 function card(e, { showDate = true } = {}) {
@@ -537,6 +541,7 @@ async function onClick(ev) {
   if (d.act === "book") { printYear(d.year || root.querySelector("#jBookYear")?.value); return; }
   if (d.act === "book-later") { markOffered(); render(); return; }
   if (d.act === "import") { picking = true; root.querySelector("#jZip").click(); return; }
+  if (d.act === "check") { picking = true; root.querySelector("#jCheck").click(); return; }
   if (d.act === "recode") { const r = await newRecovery(store.get("keys"), key); store.set("keys", r.keys); renderRecoveryCode(r.code, () => render("The old recovery code no longer works.")); return; }
   if (!editing) return;
   if (d.act === "prompt") {
@@ -578,6 +583,7 @@ function onInput(ev) {
 async function onChange(ev) {
   if (ev.target.id === "jLockMin") { store.set("settings", { ...(store.get("settings") || {}), lockMinutes: +ev.target.value }); nudgeIdle(); return; }
   if (ev.target.id === "jZip") { picking = false; const f = ev.target.files[0]; if (f) runImport(f); return; }
+  if (ev.target.id === "jCheck") { picking = false; const fs = [...ev.target.files]; if (fs.length) checkBackup(fs); return; }
   if (!editing) return;
   if (ev.target.id === "jPhotoIn") {
     picking = false;
@@ -781,6 +787,46 @@ async function downloadAll(btn) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([writeZip(files)], { type: "application/zip" })), download: `journal-${today()}.zip` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   render(`Downloaded ${all.length} ${all.length === 1 ? "entry" : "entries"}${photos.length - missed ? ` and ${photos.length - missed} photo${photos.length - missed === 1 ? "" : "s"}` : ""}.${missed ? ` ${missed} photos weren't reachable offline.` : ""}`);
+}
+
+// ---------- checking a backup (agreed 21 Dec 2026) ----------
+// The NAS copy (nas/photo-backup.sh) holds the bucket's sealed files. Each picked file is opened with the key, here,
+// as a trial restore: nothing is uploaded, cached or saved. A few thumbnails are shown as proof, then let go.
+
+async function checkBackup(files) {
+  const g = gen;
+  const known = new Set(entries().flatMap((e) => (e.photos || []).map((p) => p.id)));
+  const outcomes = [], shown = [];
+  let others = 0, n = 0;
+  const btn = root.querySelector('[data-act="check"]');
+  if (btn) btn.disabled = true;
+  for (const f of files) {
+    if (gen !== g) return;
+    if (btn) btn.textContent = `Opening ${++n} of ${files.length}`;
+    const name = backupPhotoName(f.webkitRelativePath || f.name);
+    if (!name) { others++; continue; }
+    if (!known.has(name.id)) { outcomes.push({ ...name, ok: null }); continue; }
+    try {
+      const own = photoKeys.get(name.id), k = own ? await aesKey(unb64(own)) : key;
+      const bytes = await openPhoto(k, name.id, name.kind, await f.arrayBuffer());
+      outcomes.push({ ...name, ok: true });
+      if (name.kind === "t" && shown.length < 6) shown.push(bytes);
+    } catch { outcomes.push({ ...name, ok: false }); }
+  }
+  if (gen !== g) return;
+  render();
+  const box = document.createElement("div");
+  box.className = "j-viewer j-checked"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Backup check");
+  const urls = shown.map((b, i) => { const u = URL.createObjectURL(new Blob([b], { type: "image/jpeg" })); photoUrls.set(`check-${i}`, u); return u; });
+  box.innerHTML = `<p class="voice">${esc(backupCheckLine(backupCheckSummary(outcomes, known, others)))}</p>
+    ${urls.length ? `<div class="j-check-grid">${urls.map(() => `<img alt="">`).join("")}</div>` : ""}
+    <div class="row"><button class="btn" type="button">Close</button></div>`;
+  box.querySelectorAll("img").forEach((img, i) => { img.src = urls[i]; });
+  box.querySelector("button").addEventListener("click", () => {
+    box.remove();
+    urls.forEach((u, i) => { URL.revokeObjectURL(u); photoUrls.delete(`check-${i}`); });
+  });
+  root.appendChild(box);
 }
 
 function markOffered() { store.set("settings", { ...(store.get("settings") || {}), bookOffered: today().slice(0, 4) }); }
