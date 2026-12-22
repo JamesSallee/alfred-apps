@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-22 · PR #NNN · The Alfred page is retired
+- For Alfred: the Alfred page (`alfred.html`) is gone at James's word. A tap on his launcher tile now opens the Study or Claude (set in the launcher). The tile, its poses and the `launcher` row carry on unchanged, still written by the calendar sync. Follow-ups are still answered in the morning note. Don't point James to the Alfred page or "Talk to Alfred" there.
+- Data: `study` `alfred` (`chatUrl`) is no longer read; left in place. `launcher` `line` is kept but nothing shows it. No table or policy change.
+
 ## 2026-12-21 · PR #187 · The morning note stops emailing
 - For Alfred: the morning note is no longer emailed (James, 21 Dec: the Study has its own spot for it, and the email came on top of the phone's tap). Keep writing `outbox/<date>` and calling `public.alfred_mail_send` as before: once `alfred-mail` is redeployed it only taps the phone and stamps `sentAt` (now meaning "posted"). Stop searching Gmail for replies to settle follow-ups (he settles them in the Study), drop the Gmail fallback (if posting fails, the note is still in the Study: say so in your one-line result), and don't write "reply to this email" in a sign-off.
 - Data: `alfred` `outbox/<date>`: `sentAt` means posted; no new `resendId`. No new keys.

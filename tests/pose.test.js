@@ -1,11 +1,9 @@
-// The Alfred page and the launcher row (js/alfred-page.js, supabase/functions/alfred-gtasks/pose.js).
+// The launcher row: Alfred's pose for the phone's tile (supabase/functions/alfred-gtasks/pose.js).
 // Times are New York times written with their offset, so the tests read the same in any time zone.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { POSES, poseForTitle, pickPose, dayMoments, rowFresh, dueFollowups, freshReading, isEvening, dayRuns, launcherRow } from "../js/alfred-page.js";
-import { rowChanged, isOut, isGame } from "../supabase/functions/alfred-gtasks/pose.js";
-import { SCENE } from "../js/alfred-scene.js";
-import { existsSync, readFileSync } from "node:fs";
+import { POSES, poseForTitle, dayRuns, launcherRow, rowChanged, isOut, isGame } from "../supabase/functions/alfred-gtasks/pose.js";
+import { readFileSync } from "node:fs";
 
 const at = (s) => new Date(s + "-05:00");
 const ev = (title, from, to, day = "2026-12-18", extra = {}) => ({ id: title, title, start: `${day}T${from}:00-05:00`, end: `${day}T${to}:00-05:00`, ...extra });
@@ -14,15 +12,6 @@ const DAY = [ev("◆ Writing · Short piece: second draft", "08:00", "08:30"), e
 test("pose.js stands alone, so the edge function deploys without the site's files", () => {
   const src = readFileSync(new URL("../supabase/functions/alfred-gtasks/pose.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /^import /m);
-});
-
-test("every pose has a picture in the room, and every picture exists", () => {
-  for (const p of Object.keys(POSES)) assert.ok(SCENE.poses[p], `no scene for ${p}`);
-  for (const c of Object.values(SCENE.poses)) for (const f of c.frames) {
-    assert.ok(existsSync(new URL("../img/alfred/" + f.img, import.meta.url)), f.img);
-    if (f.blink) assert.ok(existsSync(new URL("../img/alfred/" + f.blink.img, import.meta.url)), f.blink.img);
-  }
-  for (const r of ["room", "room-nohat", "room-evening", "room-nohat-evening"]) assert.ok(existsSync(new URL(`../img/alfred/${r}.png`, import.meta.url)));
 });
 
 test("calendar titles map to poses, and appointments don't", () => {
@@ -101,29 +90,4 @@ test("the sync only rewrites the row when something changed, or it's getting old
   assert.equal(rowChanged(a, launcherRow({ events: DAY, now: at("2026-12-18T12:50:00") }), at("2026-12-18T12:50:00")), true, "pose changed");
   assert.equal(rowChanged(a, launcherRow({ events: DAY.slice(1), now: at("2026-12-18T12:25:00") }), at("2026-12-18T12:25:00")), true, "calendar changed");
   assert.equal(rowChanged(null, a), true);
-});
-
-test("the page: a fresh row wins, its moment first; stale rows are ignored", () => {
-  const row = { pose: "tea", line: "Nothing pressing.", date: "2026-12-18", updatedAt: "2026-12-18T11:45:00Z", moments: [{ from: "12:15", to: "12:45", pose: "walk", line: "Out we go." }] };
-  assert.deepEqual(pickPose({ row, now: at("2026-12-18T12:20:00") }), { pose: "walk", line: "Out we go.", from: "row" });
-  assert.deepEqual(pickPose({ row, now: at("2026-12-18T15:00:00") }), { pose: "tea", line: "Nothing pressing.", from: "row" });
-  assert.equal(pickPose({ row: { ...row, pose: "juggling" }, now: at("2026-12-18T15:00:00") }).pose, "standby");
-  assert.equal(pickPose({ row, now: at("2026-12-19T00:30:00") }).pose, "tea", "after midnight only the main pose");
-  assert.equal(rowFresh(row, at("2026-12-19T05:00:00")), false);
-  assert.equal(rowFresh({ pose: "tea", date: "2026-12-18" }, at("2026-12-18T12:00:00")), false, "updatedAt is required");
-  assert.equal(pickPose({ events: DAY, now: at("2026-12-18T12:20:00") }).pose, "walk", "no row: the same plan");
-});
-
-test("panel moments, follow-ups due, fresh reading, evenings", () => {
-  const ms = dayMoments({ events: DAY, meetings: [{ day: "2026-12-18", id: "B", start: "10:00", end: "11:00" }] }, "2026-12-18");
-  assert.deepEqual(ms.map((m) => m.from), ["08:00", "10:00", "12:15", "19:00", "21:15"]);
-  assert.equal(ms[1].title, "Meeting");
-  const rows = [{ key: "followups/a", value: { what: "A", status: "open", checkOn: "2026-12-18" } },
-    { key: "followups/b", value: { what: "B", status: "open", checkOn: "2026-12-20" } },
-    { key: "followups/c", value: { what: "C", status: "done" } }];
-  assert.deepEqual(dueFollowups(rows, "2026-12-18").map((f) => f.id), ["a"]);
-  const items = [{ kind: "read", savedAt: "2026-12-17T10:00:00Z" }, { kind: "read", savedAt: "2026-12-01T10:00:00Z" }, { kind: "read", savedAt: "2026-12-17T10:00:00Z", readAt: "x" }];
-  assert.equal(freshReading(items, at("2026-12-18T12:00:00")).length, 1);
-  assert.equal(isEvening(at("2026-12-18T17:00:00")), true);
-  assert.equal(isEvening(new Date("2026-06-18T17:00:00-04:00")), false);
 });

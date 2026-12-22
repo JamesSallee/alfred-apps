@@ -32,7 +32,7 @@
 // The watch token is checked against the SHA-256 at app "alfred", key "watch/token".
 // Sync state (list ids, which Errand Book task is which Google task) lives at app "alfred", key "gtasks/state".
 // Secrets (Supabase -> Edge Functions -> Secrets): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
-// It also writes app "alfred", key "launcher" (pose.js): Alfred's pose for the phone's tile and the Alfred page.
+// It also writes app "alfred", key "launcher" (pose.js): Alfred's pose for the phone's tile.
 // Deploy with verify_jwt off: supabase functions deploy alfred-gtasks --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -387,7 +387,7 @@ async function sync(c: Ctx) {
     try { calendar = await syncCalendar(c, token, st.busyCalendar); }
     catch (e) { calendar = { ok: false, error: e instanceof Error ? e.message : String(e), at: new Date().toISOString() }; }
 
-    // Alfred's pose for the phone's tile and the Alfred page (pose.js). Its own try, after the calendar, never blocking.
+    // Alfred's pose for the phone's tile (pose.js). Its own try, after the calendar, never blocking.
     let launcher: unknown;
     try { launcher = (calendar as any).ok ? await writeLauncher(c, token, st.familyCalendar) : "skipped: no calendar"; }
     catch (e) { launcher = { error: e instanceof Error ? e.message : String(e) }; }
@@ -435,7 +435,7 @@ function larderAdder(c: Ctx) {
 }
 
 // ---------- Alfred's tile on the phone (alfred / launcher) ----------
-// Read by Pocket (the launcher) and alfred.html. Built from today's calendar row and this week's work meetings
+// Read by Pocket (the launcher). Built from today's calendar row and this week's work meetings
 // (shutdown plans/<Monday>: times only). Written only when the day, the pose now or the moments change, or the row
 // is 20 hours old, so the launcher always finds one saved within 28 hours.
 
