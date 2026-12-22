@@ -27,7 +27,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 - **Shared apps** (`SHARED_APPS` in `js/sync.js`): `larder` and `clubhouse`. A household member reads and writes the
   owner's rows of those apps only. Everything else is private to the owner.
 - **Backup.** Every app in `DATA_APPS` (`js/registry.js`: the rooms plus `study` and `wend`) goes into Export backup and
-  the Sunday Notion backup.
+  the Sunday Notion backup. Files in Storage (photos, clips, manuals) go weekly to the NAS instead (see "Outside `app_data`").
 
 ## Who writes what (at a glance)
 
@@ -48,7 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
-| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -372,7 +372,8 @@ Photos (listed inside an entry's ciphertext) live in the private Storage bucket 
 `<owner id>/<photo id>-f` (about 1600 px) and `-t` (400 px), each the IV plus AES-GCM ciphertext, sealed in the
 browser after the picture is redrawn (which drops its location and camera details). Each device keeps the sealed
 files in Cache Storage (`alfred-journal-photos`) and queues uploads while offline. The Notion backup doesn't copy
-them, so the bucket and James's own export are their only homes. `title` is the entry's optional headline ("" for none); an imported entry whose words began "# Headline" shows that line as its headline, and it is saved that way the next time the entry is edited. `importedFrom` is the old journal app's entry id,
+them; from 21 Dec 2026 the NAS keeps a weekly copy, still sealed (`nas/photo-backup.sh`, see `alfred` `photos/backup`),
+and Settings → Check a backup opens picked NAS copies with the key on the device as a trial restore (writes nothing). `title` is the entry's optional headline ("" for none); an imported entry whose words began "# Headline" shows that line as its headline, and it is saved that way the next time the entry is edited. `importedFrom` is the old journal app's entry id,
 kept so the import never brings the same entry in twice; the import runs on James's device from the app's JSON
 export (text, dates, tags, places, weather and photos; no video or audio).
 
@@ -416,8 +417,12 @@ doesn't nudge James to write.
 | `launcher` | `{ pose, line, date, updatedAt, validUntil?, moments?: [{ from, to, pose, line }] }` | Which pose Alfred is in today, read by the Alfred tile on James's phone home screen (Pocket, the Android launcher outside this repo). The Alfred page that also read it was retired on 22 Dec 2026; a tap on the tile now opens the Study or Claude, set in the launcher. `pose` is one of `planning`, `standby`, `tea`, `leave`, `well-done`, `off-duty`, `walk`, `umbrella`, `writing`, `piano`, `reading`, `dolphins`, `armchair`, `workout`, `tinkering`, `meeting`, `writing-club`, `chores`, `texts`, `mara-games`, `podcast`, `bedtime`; anything else shows as `standby`. The tile plays its own GIF of that name (James supplies the GIFs to the launcher) and shows no text; `line` (short, one sentence) is kept but nothing shows it now. `pose`, `date` (the New York day it's for) and `updatedAt` are required, or the launcher treats the row as missing. Leave `validUntil` out: the row is then good until 4 am New York the next day (if ever set, it's UTC). `moments` are two-digit `HH:MM`–`HH:MM` New York times in that day when another pose shows: `to` after `from`, never crossing midnight, no `24:00`, no overlaps; one it can't read is skipped. From midnight to 4 am only the main `pose` counts, so a late-evening rewrite with `pose: "off-duty"` (same `date`) keeps him asleep. The launcher also wants the row saved within the last 28 hours (server `updated_at`) and reads it at most every 15 minutes. One row, overwritten. **Written every 5 minutes by `alfred-gtasks`** (from 19 Dec, James's go) from today's `calendar/<date>`, today's Family-calendar meals (read live, never copied into `calendar/*`: a meal out, with a place set or "at …"/"out" in the title, gets `leave` from half an hour before; a meal at home changes nothing) and the week's `shutdown` `plans/<Monday>` meetings (times only), using `supabase/functions/alfred-gtasks/pose.js`: `moments` cover the whole day (00:00–23:59) with the resting pose by the clock underneath, the pose now in `pose`, written only when something changed or the row is 20 hours old. Read-only for the launcher, through its existing sign-in; when the row is missing, stale or can't be read the tile shows the Study's bell. Nothing comes back. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, launcher, familyCalendar?, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. `familyCalendar` is the Family calendar's id (kept here because the repo is public), set once with James's OK so the tile can see Family meals. `busyCalendar` is the shared "James + Maggie are BUSY" calendar's id, kept here for the same reason, set once with James's OK so Dolphins and Cornell hockey games reach `calendar/<date>`. |
 | `watch/token` | `{ hash, created }` | Never touch. |
+| `photos/token` | `{ hash, created }` | SHA-256 of the NAS photo token for `photo-backup` (the token lives only on the NAS). Set up once. Never touch. |
+| `photos/backup` | `{ at, files, bytes, copied, kept, problems }` | How the last weekly photo copy to the NAS went (from 21 Dec 2026), written by `photo-backup` when `nas/photo-backup.sh` reports. `at` ISO time; `files`/`bytes` what the four buckets hold; `copied` fetched this run (new, changed or damaged); `kept` copies on the NAS of files since gone from the Study (never deleted); `problems` files it couldn't fetch or that didn't match. Numbers only. |
 
-**Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*` and `gtasks/state` only.
+**Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*`, `gtasks/state` and `photos/backup` only.
+In the Sunday plan, if `photos/backup` is missing, its `at` is more than 15 days old, or `problems` is above 0, say so in one line under Home
+(the NAS copy needs a look; the README has the steps). Otherwise say nothing about it. Never write `photos/*`.
 Doesn't write `launcher` by hand: the calendar sync keeps it (see above). To change how Alfred's day is posed, change `pose.js`
 (a PR). The rules it follows: a resting pose and line for the day, and `moments` for
 that day's calendar items (writing, Walk Mara, piano, workouts, meetings, Writing Club, chores, texts and calls, Mara games,
@@ -434,7 +439,11 @@ or TV time, never a score or a miss, never anything about work beyond "Your next
 - `island` schema (`supabase/wend.sql`): the Isle of Wend's world, chronicle and omens.
 - `household_members`, `allowed_users`, `signup_passes` (`supabase/larder.sql`, `supabase/allow-list.sql`): who can get in.
 - `ai_usage` (`supabase/larder.sql`): every paid Claude call and the monthly cap.
-- Storage bucket `wardrobe`: piece thumbnails.
+- Storage bucket `wardrobe`: piece photos.
+- Storage bucket `garage` (`supabase/garage.sql`): the cars' owner's manuals (see `garage` `manual-file/<car>`).
+- The files in `journal`, `wardrobe`, `booth` and `garage` (owner's folders) are copied weekly to James's NAS by
+  `nas/photo-backup.sh` through `supabase/functions/photo-backup` (read-only: it lists and hands out two-minute download
+  links, never uploads or removes). The NAS never deletes a copy. See `alfred` `photos/backup`.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
 - Vault secrets `alfred_wufr_drive_refresh` and `alfred_wufr_drive_account`: the sign-in and address of the Google account
