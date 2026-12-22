@@ -9,7 +9,7 @@ Personal habit apps, hosted on GitHub Pages with data synced through Supabase.
 | `ledger.html` | The Daily Ledger: habits, points, and the fun-money store (points unlock spending; sums in `js/money.js`, one-off data change in `supabase/ledger-money.sql`), a link to Mara's training in the Clubhouse, and today's calendar blocks as tickable items: a block for a habit replaces its row, a block for an errand ticks it in the Errand Book for job points, "+ …" events add a done task (rules in `js/calendar.js`; the calendar is read by `alfred-gtasks`) | `ledger` (reads `alfred` calendar/*, writes `todo` and `desk` on a tap) |
 | `focus.html` | The Focus Room: timer, soundscapes, focus log | `focus` |
 | `larder.html` | The Larder: shared grocery lists, pantry, cookbook and Claude's meal ideas | `larder` (shared with the household) |
-| `desk.html` | The Writing Desk: Coming up (next post opened out; dates follow the publish date), bank, idea shelf, and a collapsed Everything list. Also **the Journal** (`desk.html#journal`, its own home-screen icon via `journal.webmanifest`): a diary encrypted on the device with a passphrase and a printed recovery code, written without the passphrase (entries are locked away the moment they're saved) and read only with it; reading locks again when the phone is put down and after 5 minutes idle. Today's page with one-line days, the day's strip (weather, own events, Ledger ticks), prompts only when asked, light formatting (bold, italic, lists and quotes; an earlier day opens formatted to read), photos (sealed before upload to the private `journal` bucket, `supabase/journal.sql`), a month calendar, On this day and search, all on the device, an import of the old journal app's JSON export (`js/journal-import.js`), and Download my journal (a readable zip) and Print a year (a 6 × 9 inch book through the browser's Save as PDF; offered once each December), both made on the device (`js/journal-export.js`) (`js/journal-core.js`, `js/journal.js`) | `desk`, `journal` (writes `ledger`'s journal tick) |
+| `desk.html` | The Writing Desk: Coming up (next post opened out; dates follow the publish date), bank, idea shelf, and a collapsed Everything list. Also **the Journal** (`desk.html#journal`, its own home-screen icon via `journal.webmanifest`): a diary encrypted on the device with a passphrase and a printed recovery code, written without the passphrase (entries are locked away the moment they're saved) and read only with it; reading locks again when the phone is put down and after 5 minutes idle. Today's page with one-line days, the day's strip (weather, own events, Ledger ticks), prompts only when asked, light formatting (bold, italic, lists and quotes; an earlier day opens formatted to read), photos (sealed before upload to the private `journal` bucket, `supabase/journal.sql`), a month calendar, On this day and search, all on the device, an import of the old journal app's JSON export (`js/journal-import.js`), Download my journal (a readable zip), Check a backup (opens the NAS copy's sealed photos with the key, as a trial restore that writes nothing) and Print a year (a 6 × 9 inch book through the browser's Save as PDF; offered once each December), both made on the device (`js/journal-export.js`) (`js/journal-core.js`, `js/journal.js`) | `desk`, `journal` (writes `ledger`'s journal tick) |
 | `wardrobe.html` | The Wardrobe: today's outfit, the rail, a dressing board and saved looks, fit and tailoring, the buying plan, occasions and packing | `wardrobe` |
 | `todo.html` | The Errand Book: to-dos by Today / This week / Later / Someday, snooze, waiting on, done shelf, slot requests | `todo` |
 | `podcast.html` | The Recording Booth: each episode's status from the WUFR Newsroom (read-only), the running order and run sheet, the music licence log, the credits and a soundboard | `podcast` |
@@ -127,6 +127,36 @@ The one app shared with another person. Everything else stays private to its own
 2. Share Home with the integration (••• → Connections), so it reaches Tasks, the Writing Desk database and Alfred backups.
 3. Supabase → Edge Functions → Secrets: `NOTION_TOKEN` = that secret.
 4. Run `supabase/notion.sql` with its placeholders filled in, and deploy with `supabase functions deploy alfred-notion --no-verify-jwt`.
+
+## The weekly photo copy on the NAS
+
+The Notion backup holds every room's data but no files. The files live only in four private Storage buckets:
+`journal` (sealed photos), `wardrobe` (piece photos), `booth` (soundboard clips, covers) and `garage` (owner's manuals).
+So once a week a small container on James's NAS (`nas/photo-backup.sh`, `nas/photo-backup.compose.yml`) copies them:
+
+- It asks `supabase/functions/photo-backup` for the list (owner's folders only), re-checks every copy it already has
+  (size and MD5), and fetches only what's new, changed or damaged, through two-minute signed links.
+- It never deletes. A copy about to be replaced moves to `.replaced/<date>/`; a file gone from the Study stays.
+  `manifest.tsv` beside the copies is the list as it stood.
+- Journal photos stay sealed on the NAS: only the passphrase or recovery code opens them.
+- Each run reports its counts to `alfred` / `photos/backup`, so Alfred can tell when a copy is overdue.
+- **Trial restore, without touching anything live:** the Journal's Settings → **Check a backup** opens picked files from
+  the NAS copy with the key, on the device, and shows a few. Nothing is uploaded or saved. Wardrobe photos and Booth
+  clips are ordinary JPEGs and audio: open one from the NAS.
+
+### Setting it up
+
+1. Make a token (`openssl rand -hex 32`). Save its SHA-256 (not the token) as `alfred` / `photos/token` `{ "hash": "…", "created": "YYYY-MM-DD" }`.
+2. Deploy: `supabase functions deploy photo-backup --no-verify-jwt`.
+3. On the NAS: a Compose project (for example `/volume1/docker/photo-backup/`) with `photo-backup.compose.yml` as
+   `docker-compose.yml`, `photo-backup.sh` beside it, and a `.env` with `PHOTO_BACKUP_URL` and `PHOTO_BACKUP_TOKEN`.
+   It runs once on start, then every Sunday at about 4:30 am.
+
+### Bringing the files back (if Supabase loses them)
+
+Upload each folder of the copy into its bucket under the owner's id (`<owner id>/<path>`), for example with the
+Supabase CLI or the dashboard, after restoring the room data from the Notion backup. Journal photos then open as
+before, since the entries hold their ids and the journal key. Do it only with James's go.
 
 ## How the rooms connect
 

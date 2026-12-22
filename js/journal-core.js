@@ -239,6 +239,43 @@ export function fitSize(w, h, max) {
 }
 export const newPhotoId = () => "p" + Date.now().toString(36) + b64(rand(4)).replace(/[+/=]/g, "x");
 
+// ---------- checking a backup (the NAS copy made by nas/photo-backup.sh, agreed 21 Dec 2026) ----------
+// The copy holds the bucket's files as they are: "<photo id>-f" and "-t", sealed. Checking one opens each picked
+// file with the key, here on the device, and writes nothing anywhere.
+
+/** A backup file's name ("p…-f" or "p…-t", any folder in front) -> { id, kind }, or null for anything else. */
+export function backupPhotoName(name) {
+  const m = /^(p[0-9A-Za-z]+)-([ft])$/.exec(String(name || "").split("/").pop());
+  return m ? { id: m[1], kind: m[2] } : null;
+}
+
+/** outcomes: [{ id, kind, ok }] with ok true (opened), false (wouldn't open) or null (no entry lists that photo).
+ *  knownIds: the photo ids the entries list. -> { opened, failed, strangers, missing, others } */
+export function backupCheckSummary(outcomes, knownIds, others = 0) {
+  const seen = new Set(outcomes.map((o) => o.id));
+  return {
+    opened: outcomes.filter((o) => o.ok === true).length,
+    failed: outcomes.filter((o) => o.ok === false).length,
+    strangers: outcomes.filter((o) => o.ok === null).length,
+    missing: [...new Set(knownIds)].filter((id) => !seen.has(id)).length,
+    others,
+  };
+}
+
+/** The check's result in a few plain sentences. */
+export function backupCheckLine(s) {
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const out = [];
+  if (!s.opened && !s.failed && !s.strangers) out.push("None of those files were journal photos. Pick the files inside the copy's journal folder.");
+  else if (!s.failed) out.push(`All ${n(s.opened, "copy", "copies")} opened with your key. The backup would bring them back.`);
+  else out.push(`${n(s.opened, "copy", "copies")} opened; ${n(s.failed, "copy", "copies")} wouldn't. Let the NAS copy run again, and if they still won't open, tell Alfred.`);
+  if (s.opened && s.missing) out.push(`${n(s.missing, "photo", "photos")} in your entries ${s.missing === 1 ? "wasn't" : "weren't"} among the files picked (fine if you picked only some).`);
+  if (s.strangers) out.push(`${n(s.strangers, "file belongs", "files belong")} to photos since taken out of entries; the copy keeps them, sealed.`);
+  if (s.others) out.push(`${n(s.others, "other file was", "other files were")} skipped.`);
+  out.push("Nothing was uploaded, saved or changed.");
+  return out.join(" ");
+}
+
 // ---------- the drop box: writing without the passphrase (James, 9 Dec 2026) ----------
 // Like a letterbox: anyone holding the phone can post an entry in, only the passphrase opens it. The journal has
 // a P-256 key pair. Its public half is stored readable (`keys.drop.pub`); its private half is sealed under the

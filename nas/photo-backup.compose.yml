@@ -1,0 +1,25 @@
+# The Study's weekly photo copy, as a UGOS Docker Compose project (for example /volume1/docker/photo-backup/).
+# Copy this file there as docker-compose.yml, with photo-backup.sh beside it, and put the two secrets in a .env file
+# beside them (never in the repo):
+#   PHOTO_BACKUP_URL=https://<project>.supabase.co/functions/v1/photo-backup
+#   PHOTO_BACKUP_TOKEN=<the NAS photo token>
+# The copies go to the folder mounted at /backup (change the left-hand side to suit).
+services:
+  photo-backup:
+    image: alpine:3.20
+    container_name: photo-backup
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - DEST=/backup
+      - TZ=America/New_York
+    volumes:
+      - ./photo-backup.sh:/photo-backup.sh:ro
+      - "/volume2/media/Backups/Study photos:/backup"
+    # Once now, then every Sunday at about 4:30 am.
+    command: >
+      sh -c "apk add --no-cache curl jq coreutils tzdata >/dev/null &&
+             sh /photo-backup.sh;
+             while true; do now=$$(date +%s); next=$$(date -d \"$$(date +%Y-%m-%d) 04:30\" +%s 2>/dev/null || echo $$((now+86400)));
+             [ $$next -le $$now ] && next=$$((next+86400)); sleep $$((next-now));
+             [ $$(date +%u) = 7 ] && { sh /photo-backup.sh || true; }; done"
