@@ -1,5 +1,5 @@
 // Alfred's morning note, posted to the Study. The name is from when it was emailed; since 21 Dec 2026 it sends no
-// email: James reads the note in the Study (index.html#morning) and on the Alfred page, and the phone's tap is the
+// email: James reads the note in the Study (index.html#morning), and the phone's tap is the
 // one alert.
 //
 // POST { action: "send", key: "outbox/<YYYY-MM-DD>" }  with x-cron-secret
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
 });
 
 // ---------- Posting ----------
-// The note lives in the Study (index.html#morning) and on the Alfred page; the phone's tap is the only alert.
+// The note lives in the Study (index.html#morning); the phone's tap is the only alert.
 // There is no email any more (James, 21 Dec 2026): it arrived on top of the tap and the Study's copy.
 
 type Note = { subject: string; preheader?: string; sentAt?: string; pushedAt?: string };

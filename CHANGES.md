@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-22 · PR #189 · The Alfred page is retired
+- For Alfred: the Alfred page (`alfred.html`) is gone at James's word. A tap on his launcher tile now opens the Study or Claude (set in the launcher). The tile, its poses and the `launcher` row carry on unchanged, still written by the calendar sync. Follow-ups are still answered in the morning note. Don't point James to the Alfred page or "Talk to Alfred" there.
+- Data: `study` `alfred` (`chatUrl`) is no longer read; left in place. `launcher` `line` is kept but nothing shows it. No table or policy change.
+
 ## 2026-12-22 · PR #188 · A weekly copy of the Study's photos on the NAS
 - For Alfred: the files in Storage (Journal photos, sealed; Wardrobe photos; Booth clips and covers; Garage manuals) now get a weekly copy on James's NAS, once it's set up. Read `alfred` `photos/backup`: in the Sunday plan, if it's missing, more than 15 days old, or shows problems, say so in one line under Home; otherwise say nothing. Never write `photos/*`. Stop saying the journal photos have no second copy. The Journal's Settings has "Check a backup", James's own trial restore (writes nothing); don't nudge him to run it.
 - Data: `alfred` gains `photos/token` (hash only, never touch) and `photos/backup` `{ at, files, bytes, copied, kept, problems }`, written by the new `photo-backup` function.

@@ -1,6 +1,6 @@
-// Alfred's pose through the day: the `alfred` / `launcher` row that the phone's Alfred tile (Pocket) and the Alfred
-// page (alfred.html) read. Pure functions, no imports, so the same file serves the page (through js/alfred-page.js)
-// and the 5-minute calendar sync (index.ts), which writes the row. Tests: tests/alfred-page.test.js.
+// Alfred's pose through the day: the `alfred` / `launcher` row that the phone's Alfred tile (Pocket) reads, written
+// by the 5-minute calendar sync (index.ts). Pure functions, no imports, so node --test can check them.
+// Tests: tests/pose.test.js.
 //
 // The day is laid out minute by minute in New York time: a resting pose by the clock underneath (planning first
 // thing, standby through the workday, tea, the armchair, bed, asleep), then James's own calendar events on top
