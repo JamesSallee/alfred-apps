@@ -309,6 +309,7 @@ import { tickables, isTicked, cleanTitle, habitsOnCalendar } from "./js/calendar
 import { tickJob, tickTask, untickTask } from "./js/calendar-ticks.js";
 import { isEveningHabit, isOutdoor, sky, hourAt, localIso, blockWeather, whatToWear, nextTrip, daysAway, nextDeskDate } from "./js/console-day.js";
 import { greeting, todaysNote, weekPlan, mins } from "./js/study.js";
+import { loadForecast, WX_KEY } from "./js/today.js";
 import { createAudio, IDEAS, runningRow, resumedRow } from "./js/focus-core.js";
 import { pad, addDays } from "./js/dates.js";
 import { mountAquarium } from "./js/fx-aquarium.js";
@@ -853,21 +854,12 @@ function renderSoon() {
 // Today's weather by the hour from Open-Meteo (free, no key), for the town set in the Wardrobe, cached for half an
 // hour. Outdoor blocks (Walk Mara, yard jobs) are marked on it with a line each. It suggests a drier hour but never
 // moves a block. What to wear: Alfred's outfit from the Wardrobe if one was picked today, else a plain rule.
-const WXKEY = "alfred:console:wx";
-let wx = lsGet(WXKEY, null);
+let wx = lsGet(WX_KEY, null);
 const wxLoc = () => st.wardrobe.get("settings")?.location || null;
 async function loadWx(force) {
   const loc = wxLoc(); if (!loc) return;
-  const key = `${loc.lat},${loc.lon}`;
-  if (!force && wx && wx.key === key && Date.now() - wx.at < 30 * 60e3) return;
-  if (!navigator.onLine) return;
-  try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,precipitation_probability,weather_code&daily=sunset,temperature_2m_max,temperature_2m_min&current=temperature_2m,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=2`;
-    const j = await (await fetch(u)).json();
-    if (!j.hourly) return;
-    wx = { key, at: Date.now(), hourly: j.hourly, daily: j.daily, current: j.current };
-    lsSet(WXKEY, wx); renderOutside(); renderToday();
-  } catch { /* keep the old one */ }
+  const got = await loadForecast(loc, { force });
+  if (got && got !== wx && got.at !== wx?.at) { wx = got; renderOutside(); renderToday(); }
 }
 const sunsetOf = (day) => { const i = wx?.daily?.time?.indexOf(day) ?? -1; return i >= 0 && wx.daily.sunset?.[i] ? new Date(wx.daily.sunset[i]) : null; };
 /** "dry, 41°" for an outdoor block's moment, for the Today card. */

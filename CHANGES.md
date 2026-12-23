@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-23 · PR #??? · A Today card on the Study's front page
+- For Alfred: the phone Study now has a Today card above Today's note: the weather, the rest of today's calendar, today's errands and tomorrow's first block, read straight from the rows with no AI. It is current all day. Keep the morning note as it is unless James asks to trim it; if a note fails to post, say the Today card still has the day. The card writes nothing.
+- Data: none. It reads `alfred` `calendar/<date>`, `todo` `tasks/*` and `wardrobe` `settings.location` (DATA.md, under `study`).
+
 ## 2026-12-22 · PR #189 · The Alfred page is retired
 - For Alfred: the Alfred page (`alfred.html`) is gone at James's word. A tap on his launcher tile now opens the Study or Claude (set in the launcher). The tile, its poses and the `launcher` row carry on unchanged, still written by the calendar sync. Follow-ups are still answered in the morning note. Don't point James to the Alfred page or "Talk to Alfred" there.
 - Data: `study` `alfred` (`chatUrl`) is no longer read; left in place. `launcher` `line` is kept but nothing shows it. No table or policy change.

@@ -399,6 +399,13 @@ doesn't nudge James to write.
 | `alfred` | `{ chatUrl?, asked? }` | Retired with the Alfred page (22 Dec 2026): nothing reads it now. Left in place; never write it. |
 | `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
 
+**The Today card** (`index.html`, `js/today.js`, from 23 Dec 2026) keeps no rows. It reads `alfred` `calendar/<today>`
+and `calendar/<tomorrow>`, the Errand Book's `tasks/*` and the Wardrobe's `settings.location`, and fetches the weather
+from Open-Meteo (kept on the device as `alfred:console:wx`, shared with the console). It shows the weather, the rest of
+today's calendar, errands due, overdue or booked today that today's calendar doesn't already carry (never Maggie's
+chores, never waiting ones), and tomorrow's first block. No model call, so it works whether or not Alfred has written
+anything that day.
+
 ### `wend`: the Isle of Wend
 
 | Key | Shape | Why / notes |
