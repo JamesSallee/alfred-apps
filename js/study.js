@@ -3,7 +3,7 @@
 // Nothing personal lives here: the note's rules come from the "study" store, the rest from each room's store.
 
 import { WORDS, EFFORT_WORDS } from "./fitness-core.js";
-import { ymd, addDays, mondayOf, openTasks, workoutsOf, KIND } from "./rooms.js";
+import { ymd, addDays, mondayOf, workoutsOf, KIND } from "./rooms.js";
 import { esc } from "./ui.js";
 import { dayTotals, targetsOn } from "./food-core.js";
 
@@ -31,8 +31,9 @@ export function greeting(study, now = new Date()) {
     : `Nearly eleven${name}. The study is closing.`;
 }
 
-/** Today's note as HTML list items' contents: the study rules, then lines from the Desk, the Wardrobe and the Errand Book. */
-export function todaysNote({ study, desk, wardrobe, todo }, now = new Date()) {
+/** Today's note as HTML list items' contents: the study rules, then lines from the Desk and the Wardrobe. The Errand
+ *  Book's overdue and booked lines moved to the Today card (js/today.js) on 23 Dec 2026, James's call. */
+export function todaysNote({ study, desk, wardrobe }, now = new Date()) {
   const N = study.get("notes") || {};
   const day = now.getDay(), date = now.getDate();
   const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -43,7 +44,7 @@ export function todaysNote({ study, desk, wardrobe, todo }, now = new Date()) {
     (!r.days || r.days.includes(day)) && (r.dom == null || r.dom === date) && (!r.publish || pub[r.publish]))
     .map((r) => esc(r.text).replace("{shutdown}", "Sunday plan"));
   const t = ymd(today0);
-  notes.push(...deskNotes(desk, t, day), ...wardrobeNotes(wardrobe, t, day), ...todoNotes(todo, t));
+  notes.push(...deskNotes(desk, t, day), ...wardrobeNotes(wardrobe, t, day));
   if (!notes.length) notes.push(esc(N.fallback || (N.rules ? "Nothing pressing today." : "Sign in to see today's note.")));
   return notes;
 }
@@ -72,19 +73,6 @@ function wardrobeNotes(wardrobeStore, t, day) {
   const ms = wardrobeStore.list("measures/").map((x) => x.key.slice(9)).sort();
   const every = (wardrobeStore.get("settings") || {}).remeasureDays || 30;
   if (ms.length && days(ms.at(-1)) <= -every && day === 0) out.push("Time for the tape measure. Log it in the " + w + ".");
-  return out;
-}
-
-// The Errand Book adds a line for anything overdue, or booked for today.
-function todoNotes(todoStore, t) {
-  const open = openTasks(todoStore, t);
-  const b = '<a href="todo.html">Errand Book</a>';
-  const out = [];
-  const late = open.filter((x) => x.due && x.due < t);
-  if (late.length) out.push((late.length === 1 ? esc(late[0].title) + " is" : late.length + " things are") + " overdue. See the " + b + ".");
-  const booked = open.filter((x) => x.booked?.start && x.booked.start.slice(0, 10) === t)
-    .sort((a, b2) => a.booked.start.localeCompare(b2.booked.start))[0];
-  if (booked) out.push("Booked for today: " + esc(booked.title) + " at " + new Date(booked.booked.start).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".");
   return out;
 }
 
