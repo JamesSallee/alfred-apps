@@ -565,7 +565,7 @@ function pushSwitch({ kind, btn, note, on: onText, off: offText }) {
 
   // Today's note and the greeting come from the database ("study" / "notes") and the rooms, not the code,
   // so nothing personal sits in this public repo. The rules live in js/study.js, shared with the console.
-  const stores = { study: openStore("study"), desk: openStore("desk"), wardrobe: openStore("wardrobe"), todo: openStore("todo") };
+  const stores = { study: openStore("study"), desk: openStore("desk"), wardrobe: openStore("wardrobe") };
   function renderNote() {
     document.getElementById("greet").textContent = greeting(stores.study, now);
     document.getElementById("notes").innerHTML = todaysNote(stores, now).map(n => "<li><span>" + n + "</span></li>").join("");

@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-23 · PR #191 · Today's note stops repeating errands
+- For Alfred: Today's note (the Study's own, in `js/study.js`, on the phone and the console) no longer has its Errand Book lines (overdue, booked for today), because the Today card shows them (James, 23 Dec). The morning note is unchanged.
+- Data: none.
+
 ## 2026-12-23 · PR #190 · A Today card on the Study's front page
 - For Alfred: the phone Study now has a Today card above Today's note: the weather, the rest of today's calendar, today's errands and tomorrow's first block, read straight from the rows with no AI. It is current all day. Keep the morning note as it is unless James asks to trim it; if a note fails to post, say the Today card still has the day. The card writes nothing.
 - Data: none. It reads `alfred` `calendar/<date>`, `todo` `tasks/*` and `wardrobe` `settings.location` (DATA.md, under `study`).
