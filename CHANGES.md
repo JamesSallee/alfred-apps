@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-23 · PR #??? · Today's note stops repeating errands
+## 2026-12-23 · PR #191 · Today's note stops repeating errands
 - For Alfred: Today's note (the Study's own, in `js/study.js`, on the phone and the console) no longer has its Errand Book lines (overdue, booked for today), because the Today card shows them (James, 23 Dec). The morning note is unchanged.
 - Data: none.
 
