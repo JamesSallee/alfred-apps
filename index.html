@@ -58,6 +58,31 @@ html.w-scene .sky{height:150px}
 .note li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--brass);transform:translateY(-2px)}
 .note a{color:var(--ink);font-weight:700;text-decoration-color:var(--brass);text-underline-offset:3px}
 
+/* Today, straight from the rooms (js/today.js): weather, the rest of the calendar, errands, tomorrow. No AI. */
+.daycard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.daycard[hidden]{display:none}
+.daycard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.daycard h2{font-size:19px}
+.daycard .deg{font-family:var(--display);font-weight:var(--display-w);font-size:22px;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap}
+.daycard .deg small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted);margin-left:6px}
+.daycard .wl{margin:-6px 0 0;font-size:14px;color:var(--muted)}
+.daycard .wl a{color:var(--ink)}
+.daycard .ad{display:flex;flex-wrap:wrap;gap:6px}
+.daycard .ad span{font-size:13px;background:var(--brass-soft);color:var(--brass-ink);border-radius:999px;padding:2px 10px}
+.daycard ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.daycard .ev{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline;font-size:15px}
+.daycard .ev .at{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;text-align:right}
+.daycard .ev.live .at{color:var(--green);font-weight:700}
+.daycard .ev small{display:block;color:var(--muted);font-size:13px}
+.daycard .ev small.warn{color:var(--brass-ink)}
+.daycard .quiet{margin:0;font-size:13.5px;color:var(--muted)}
+.daycard .sub{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
+.daycard .er{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.daycard .er a{color:var(--ink);text-decoration:none}
+.daycard .er span:last-child{color:var(--muted);font-size:13px;white-space:nowrap}
+.daycard .tom{margin:0;font-size:14.5px;display:block}
+.daycard .tom .label{margin-right:8px}
+.daycard .foot{font-size:13.5px;color:var(--muted);text-decoration-color:var(--line);text-underline-offset:3px;align-self:flex-start}
 .label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .rooms{display:flex;flex-direction:column;gap:10px}
 .room{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);text-decoration:none;transition:border-color .15s, transform .15s}
@@ -182,6 +207,11 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
     <p class="surprise" id="surprise" hidden></p>
   </div>
 
+  <section class="daycard" id="day" aria-labelledby="dayh">
+    <div class="dh"><h2 id="dayh">Today</h2><span class="deg" id="day-deg"></span></div>
+    <div id="day-body"></div>
+  </section>
+
   <section class="note" aria-labelledby="noteh">
     <h2 id="noteh">Today's note</h2>
     <ul id="notes"></ul>
@@ -244,7 +274,8 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 
 <script type="module">
 import { esc } from "./js/ui.js";
-import { ymd, daysBetween } from "./js/dates.js";
+import { ymd, daysBetween, addDays } from "./js/dates.js";
+import { todayCard, loadForecast, WX_KEY, clock } from "./js/today.js";
 import { BREATHER_ART } from "./js/fx-breather.js";
 import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./js/push.js";
 import { SUPABASE_URL } from "./js/config.js";
@@ -303,6 +334,53 @@ document.getElementById("touches").addEventListener("click", openTouches);
     tank.keep(isOn("keepsakes") ? keepsakes(days, t) : null);
   };
   ledger.subscribe(paint); onWhimsy(paint);
+}
+
+// ---------- Today (js/today.js): the weather, the rest of the calendar, errands due and tomorrow's first block ----------
+// Read straight from the rooms' rows and Open-Meteo, so it stays current all day and needs no word from Alfred.
+{
+  const alfred = openStore("alfred"), todo = openStore("todo"), wardrobe = openStore("wardrobe");
+  let wx = null;
+  try { wx = JSON.parse(localStorage.getItem(WX_KEY) || "null"); } catch {}
+  const loc = () => wardrobe.get("settings")?.location || null;
+  const calOf = (d) => { const doc = alfred.get("calendar/" + d); return doc && Array.isArray(doc.events) ? doc : null; };
+  const paint = () => {
+    const now = new Date(), t = ymd(now), l = loc();
+    const here = wx && l && wx.key === `${l.lat},${l.lon}` ? wx : null;
+    const c = todayCard({ cal: calOf(t), calTomorrow: calOf(addDays(t, 1)), todo, wx: here, now });
+    const W = c.weather;
+    document.getElementById("day-deg").innerHTML = W ? `${W.temp}°<small>${esc(W.sky)}</small>` : "";
+    let h = "";
+    if (W) h += `<p class="wl">${esc(W.rain[0].toUpperCase() + W.rain.slice(1))}${W.high != null ? ` · high ${W.high}°` : ""}${W.sunset ? ` · sunset ${clock(W.sunset.toISOString())}` : ""}</p>`;
+    else if (!l) h += `<p class="wl">Choose your town in the <a href="wardrobe.html">Wardrobe</a> for the weather.</p>`;
+    if (c.allDay.length) h += `<div class="ad">${c.allDay.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
+    if (!c.synced) h += `<p class="quiet">${alfred.status === "signed-out" ? "Sign in to see today." : "Today's calendar isn't here yet. It syncs every five minutes."}</p>`;
+    else if (c.events.length) {
+      h += `<ul>${c.events.map((e) => {
+        const bits = [e.live ? (e.end ? "until " + clock(e.end) : "") : e.end ? "to " + clock(e.end) : ""].filter(Boolean);
+        if (e.wx) bits.push(`${e.wx.text}, ${e.wx.temp}°${e.wx.better ? `; drier around ${e.wx.better}` : ""}`);
+        return `<li class="ev${e.live ? " live" : ""}"><span class="at">${e.live ? "Now" : clock(e.start)}</span><span>${esc(e.title)}${bits.length ? `<small${e.wx?.warn ? ' class="warn"' : ""}>${esc(bits.join(" · "))}</small>` : ""}</span></li>`;
+      }).join("")}</ul>`;
+      if (c.more) h += `<p class="quiet">And ${c.more} more later.</p>`;
+    } else h += `<p class="quiet">${c.done ? "Nothing more on the calendar today." : "Nothing on the calendar today."}</p>`;
+    if (c.errands.length) {
+      h += `<div class="sub"><span class="label">Errands for today</span>${c.errands.map((x) =>
+        `<div class="er"><a href="todo.html">${esc(x.title)}</a><span>${x.late ? "overdue" : x.at ? x.at : ""}</span></div>`).join("")}`
+        + (c.moreErrands ? `<a class="foot" href="todo.html">${c.moreErrands} more in the Errand Book</a>` : "") + `</div>`;
+    }
+    if (c.tomorrow) {
+      const wet = c.tomorrow.wet ? ` ${c.tomorrow.wet.title} at ${clock(c.tomorrow.wet.start)} looks wet (${c.tomorrow.wet.rain}%).` : "";
+      h += `<p class="tom sub"><span class="label">Tomorrow</span>${esc(c.tomorrow.title)} at ${clock(c.tomorrow.start)} is first.${esc(wet)}</p>`;
+    }
+    h += `<a class="foot" href="ledger.html">Tick it off in the Ledger</a>`;
+    document.getElementById("day-body").innerHTML = h;
+  };
+  const refresh = async (force) => { const got = await loadForecast(loc(), { force }); if (got && got.at !== wx?.at) { wx = got; paint(); } };
+  alfred.subscribe(paint); todo.subscribe(paint);
+  wardrobe.subscribe(() => { paint(); refresh(); });
+  paint(); refresh();
+  setInterval(() => { paint(); if (new Date().getMinutes() % 10 === 0) refresh(); }, 60e3);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { paint(); refresh(); } });
 }
 
 // ---------- The doors, one per room (js/registry.js) ----------
