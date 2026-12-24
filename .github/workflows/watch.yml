@@ -23,6 +23,8 @@ jobs:
       - name: Test and build
         working-directory: watch
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Screens in the log (temporary)
+        run: for f in watch/app/build/screens/*.png; do echo "PNG $(basename $f) $(base64 -w0 $f)"; done
       - name: The app and pictures of its screens
         if: always()
         uses: actions/upload-artifact@v4
