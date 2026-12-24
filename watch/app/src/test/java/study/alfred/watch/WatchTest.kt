@@ -49,7 +49,7 @@ class WatchTest {
         shoot(activity, "got-it")
         activity.show("Alfred", "Bagel logged for breakfast. Milk's on the Weekly shop.")
         shoot(activity, "answer")
-        activity.show("BA7 816", "Say yes in the Study if it shows the same.")
+        activity.show("BA7 816", "Say yes in the Study if it shows the same.", bellToo = false)
         shoot(activity, "code")
     }
 

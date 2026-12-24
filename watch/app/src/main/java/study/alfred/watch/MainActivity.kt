@@ -137,12 +137,12 @@ class MainActivity : ComponentActivity() {
 
     private fun askToPair() {
         current = null
-        show("Pair with the Study", "On your phone: Alfred's Study, From your watch, Pair a watch. Then tap Pair.", "Pair") { pair(0) }
+        show("Pair me", "In the Study on your phone: From your watch, Pair a watch.", "Pair") { pair(0) }
     }
 
     private fun pair(tries: Int) {
         val token = Token.of(this)
-        if (tries == 0) show("Pairing", "One moment.")
+        if (tries == 0) show("Pairing", "One moment.", bellToo = false)
         background {
             val a = try { Study.pair(token) } catch (e: IOException) { null }
             main.post {
@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
                     a.body.optBoolean("paired") -> { setPaired(true); bell.performHapticFeedback(HapticFeedbackConstants.CONFIRM); ready("Paired") }
                     tries >= 60 -> askToPair()
                     else -> {
-                        show(Token.code(token), "Say yes in the Study if it shows the same.")
+                        show(Token.code(token), "Say yes in the Study if it shows the same.", bellToo = false)
                         main.postDelayed({ if (!isFinishing) pair(tries + 1) }, 3_000)
                     }
                 }
@@ -165,15 +165,15 @@ class MainActivity : ComponentActivity() {
 
     // ---------- the screen ----------
 
-    private fun ready(heading: String = "Alfred") = show(heading, "Tap the bell and tell me.")
+    private fun ready(heading: String = "Alfred") = show(heading, "Tap and tell me.")
 
-    internal fun show(heading: String, text: String, button: String? = null, onButton: (() -> Unit)? = null) {
+    internal fun show(heading: String, text: String, button: String? = null, bellToo: Boolean = button == null, onButton: (() -> Unit)? = null) {
         title.text = heading
         words.text = text
         action.visibility = if (button == null) View.GONE else View.VISIBLE
         action.text = button
         action.setOnClickListener { onButton?.invoke() }
-        bell.visibility = if (button == null) View.VISIBLE else View.GONE
+        bell.visibility = if (bellToo) View.VISIBLE else View.GONE
     }
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(28), dp(26), dp(28), dp(26)) // clear of a round screen's edges
+            setPadding(dp(28), dp(26), dp(28), dp(36)) // clear of a round screen's edges
             addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, wrap))
             addView(words, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, wrap))
             addView(bell, LinearLayout.LayoutParams(dp(60), dp(60)))
