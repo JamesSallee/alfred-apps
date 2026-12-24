@@ -44,9 +44,9 @@ test("article HTML becomes tidy, closed XHTML", () => {
 
 test("a big page is tidied quickly", () => {
   const big = "<article>" + "<p>word <em>word</em> <a href='/x'>word</a></p><div><span>w</span></div>".repeat(20000) + "</article>";
-  const t0 = performance.now();
-  toXhtml(big, "https://example.com/");
-  assert.ok(performance.now() - t0 < 500);
+  // Best of three: the test files run side by side, so one go can be slow only because the machine was busy.
+  const took = [1, 2, 3].map(() => { const t0 = performance.now(); toXhtml(big, "https://example.com/"); return performance.now() - t0; });
+  assert.ok(Math.min(...took) < 500, `${took.map(Math.round)} ms`);
 });
 
 test("crc32 matches the standard check value", () => {

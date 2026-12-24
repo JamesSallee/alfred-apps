@@ -48,7 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
-| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -397,7 +397,7 @@ doesn't nudge James to write.
 | `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written only by the `breather` function when it taps, so each window taps once a day. Kept apart from the page's `breather/day` row so the two never overwrite each other. Cleared by the function after 30 days. |
 | `breather/settings` | `{ windows?: [{ from, to }], minMinutes? }` | Optional. When to look for a gap (default 11:15–12:30 and 14:30–15:45 New York time) and the least free time worth a tap (default 10). James's to set; no screen for it yet. |
 | `alfred` | `{ chatUrl?, asked? }` | Retired with the Alfred page (22 Dec 2026): nothing reads it now. Left in place; never write it. |
-| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
+| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning?, heard? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet; `heard`: the From your watch sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
 
 **The Today card** (`index.html`, `js/today.js`, from 23 Dec 2026) keeps no rows. It reads `alfred` `calendar/<today>`
 and `calendar/<tomorrow>`, the Errand Book's `tasks/*` and the Wardrobe's `settings.location`, and fetches the weather
@@ -424,10 +424,29 @@ anything that day.
 | `launcher` | `{ pose, line, date, updatedAt, validUntil?, moments?: [{ from, to, pose, line }] }` | Which pose Alfred is in today, read by the Alfred tile on James's phone home screen (Pocket, the Android launcher outside this repo). The Alfred page that also read it was retired on 22 Dec 2026; a tap on the tile now opens the Study or Claude, set in the launcher. `pose` is one of `planning`, `standby`, `tea`, `leave`, `well-done`, `off-duty`, `walk`, `umbrella`, `writing`, `piano`, `reading`, `dolphins`, `armchair`, `workout`, `tinkering`, `meeting`, `writing-club`, `chores`, `texts`, `mara-games`, `podcast`, `bedtime`; anything else shows as `standby`. The tile plays its own GIF of that name (James supplies the GIFs to the launcher) and shows no text; `line` (short, one sentence) is kept but nothing shows it now. `pose`, `date` (the New York day it's for) and `updatedAt` are required, or the launcher treats the row as missing. Leave `validUntil` out: the row is then good until 4 am New York the next day (if ever set, it's UTC). `moments` are two-digit `HH:MM`–`HH:MM` New York times in that day when another pose shows: `to` after `from`, never crossing midnight, no `24:00`, no overlaps; one it can't read is skipped. From midnight to 4 am only the main `pose` counts, so a late-evening rewrite with `pose: "off-duty"` (same `date`) keeps him asleep. The launcher also wants the row saved within the last 28 hours (server `updated_at`) and reads it at most every 15 minutes. One row, overwritten. **Written every 5 minutes by `alfred-gtasks`** (from 19 Dec, James's go) from today's `calendar/<date>`, today's Family-calendar meals (read live, never copied into `calendar/*`: a meal out, with a place set or "at …"/"out" in the title, gets `leave` from half an hour before; a meal at home changes nothing) and the week's `shutdown` `plans/<Monday>` meetings (times only), using `supabase/functions/alfred-gtasks/pose.js`: `moments` cover the whole day (00:00–23:59) with the resting pose by the clock underneath, the pose now in `pose`, written only when something changed or the row is 20 hours old. Read-only for the launcher, through its existing sign-in; when the row is missing, stale or can't be read the tile shows the Study's bell. Nothing comes back. |
 | `gtasks/state` | `{ map, lastSync, lastError, lastErrorAt, calendar, launcher, familyCalendar?, errandsList, ideasList, groceriesList, connectedAt, defaultSince }` | Google Tasks sync state. Never edit by hand. `familyCalendar` is the Family calendar's id (kept here because the repo is public), set once with James's OK so the tile can see Family meals. `busyCalendar` is the shared "James + Maggie are BUSY" calendar's id, kept here for the same reason, set once with James's OK so Dolphins and Cornell hockey games reach `calendar/<date>`. |
 | `watch/token` | `{ hash, created }` | Never touch. |
+| `heard/<id>` | `{ text, at, by: "watch", status, claimedAt?, filedAt?, reply?, say?, items?: [{ room, what, undo?, undone?, said? }], trouble? }` | One thing James said to Alfred on his watch. `alfred-heard` saves it (`status: "waiting"`) before it wakes Alfred. `status` waiting \| filing (Alfred has claimed it) \| filed. `reply` is Alfred's short answer, shown on the watch and in the push. `items`: one per thing he did, `room` and `what` in plain words. `say: true` shows `reply` on the card even when there are items. `trouble`: why Alfred couldn't be woken. `undone` and `said` are written by the page when James taps Undo. Cleared after 30 days. `undo` is described below. |
+| `watch/app` | `{ hash, created }` | SHA-256 of the paired watch's token (made on the watch, never stored here). Written by the page when James says yes to a pairing. Never touch. |
+| `watch/pairing` | `{ until, hash? }` | "Pair a watch" is open in the Study until `until` (ten minutes); `hash` once a watch has knocked. Never touch. |
 | `photos/token` | `{ hash, created }` | SHA-256 of the NAS photo token for `photo-backup` (the token lives only on the NAS). Set up once. Never touch. |
 | `photos/backup` | `{ at, files, bytes, copied, kept, problems }` | How the last weekly photo copy to the NAS went (from 21 Dec 2026), written by `photo-backup` when `nas/photo-backup.sh` reports. `at` ISO time; `files`/`bytes` what the four buckets hold; `copied` fetched this run (new, changed or damaged); `kept` copies on the NAS of files since gone from the Study (never deleted); `problems` files it couldn't fetch or that didn't match. Numbers only. |
 
-**Alfred:** writes `followups/*` and `outbox/*` (the Study also settles a follow-up when James answers it there). Reads `calendar/*`, `gtasks/state` and `photos/backup` only.
+**Undo steps** (`heard/<id>` `items[].undo`, read by `js/heard.js`): how to take back exactly what Alfred added, listed in the
+order he did it. Each names the room's `app` and `key`:
+- `{ do: "row", app, key }`: he made this row; Undo removes it.
+- `{ do: "entry", app, key, list, id }`: he added an object with this `id` to the array `list` (a food entry).
+- `{ do: "value", app, key, list, value }`: he added this plain value to the array `list` (a date in a piece's `wears`).
+- `{ do: "field", app, key, path: [..], now, was? }`: he set the field at `path` to `now`; `was` is what it held before
+  (leave `was` out if it wasn't there). If the field no longer holds `now`, Undo leaves James's version alone.
+
+Undo reaches only the rooms (never `alfred`, `journal` or plumbing). An item with nothing to take back has no `undo`.
+
+**Alfred and `heard/*`:** what James says to his watch is him asking in the chat (his word, 24 Dec 2026), so a spoken
+sentence is the "when James asks" that the rooms' own lines need, for that sentence only. His approval rules still hold:
+calendar changes are proposed, nobody is ever contacted. Claim a row (`waiting` to `filing`) before acting so nothing is filed
+twice; write `items` with `undo`, `reply`, `filedAt` and `status: "filed"` in one update; then
+`select public.alfred_heard_tap('heard/<id>')`. If a part fits nowhere, it goes to the Errand Book word for word.
+
+**Alfred:** writes `followups/*`, `outbox/*` and `heard/*` (as above; the Study also settles a follow-up when James answers it there). Reads `calendar/*`, `gtasks/state` and `photos/backup` only.
 In the Sunday plan, if `photos/backup` is missing, its `at` is more than 15 days old, or `problems` is above 0, say so in one line under Home
 (the NAS copy needs a look; the README has the steps). Otherwise say nothing about it. Never write `photos/*`.
 Doesn't write `launcher` by hand: the calendar sync keeps it (see above). To change how Alfred's day is posed, change `pose.js`

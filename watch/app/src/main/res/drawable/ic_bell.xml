@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Study's bell, from icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <group android:translateX="0" android:translateY="0">
+        <path android:fillColor="#F3E7C8" android:pathData="M256,124a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+        <path android:fillColor="#F3E7C8" android:pathData="M246,160h20v40h-20z" />
+        <path android:fillColor="#F3E7C8" android:pathData="M128,332a128,128 0,0 1,256 0z" />
+        <path android:fillColor="#F3E7C8" android:pathData="M119,346h274a15,15 0,0 1,0 30h-274a15,15 0,0 1,0 -30z" />
+    </group>
+</vector>

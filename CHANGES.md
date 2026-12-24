@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-24 · PR #192 · Talk to Alfred from the watch
+- For Alfred: once it's switched on, what James says to the Alfred app on his watch arrives as `alfred` `heard/<id>` and wakes you to file it. Treat it as him asking in the chat, for that sentence only: tick, log, list or note each part in the right room, write back `items` (each with `undo`) and a short `reply`, then call `public.alfred_heard_tap`. Groceries go on the Larder only; something bought for an occasion is its own errand. Calendar changes are still proposals. If a sentence is still `waiting` when you're awake for another reason, leave it: the Study offers James the Errand Book.
+- Data: `alfred` gains `heard/<id>`, `watch/app` and `watch/pairing`; `study` `push/<device>` `kinds` gains `heard`. New function `alfred-heard`. No new tables.
+
 ## 2026-12-23 · PR #191 · Today's note stops repeating errands
 - For Alfred: Today's note (the Study's own, in `js/study.js`, on the phone and the console) no longer has its Errand Book lines (overdue, booked for today), because the Today card shows them (James, 23 Dec). The morning note is unchanged.
 - Data: none.

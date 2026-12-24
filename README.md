@@ -234,6 +234,32 @@ and nor does a running Focus Room session, a weekend, or a day with an all-day "
 3. On the phone, open the Breather and tap "Tap me after meetings, on this device", then allow notifications.
 4. To check a device, POST `{ "a": "test" }` to the function with the cron secret.
 
+## Talk to Alfred from the watch
+
+A small Wear OS app called Alfred (`watch/`). Tap the bell (on the watch face, the tile or the app list), say anything,
+and Alfred files each part in the right room: food, groceries, errands, ideas, habit ticks, what you're wearing.
+
+- The watch's own dictation turns speech into words. The app has no microphone permission and never sees the sound.
+- `supabase/functions/alfred-heard` saves the words first (`alfred` `heard/<id>`), then starts a scheduled task in James's
+  Claude project, where Alfred files them. With no signal the watch keeps them and sends later.
+- His answer shows on the watch if you wait, and as a push if a device has "Tell me what you filed" on.
+- The Study shows **Heard from your watch** for a day, with Undo on each thing (`js/heard.js`); the footer's **From your
+  watch** has the last month, the push switch and pairing. If Alfred can't be woken, the sentence waits there with a
+  button to put it in the Errand Book: no AI needed.
+
+### Setting it up
+
+1. Deploy: `supabase functions deploy alfred-heard --no-verify-jwt`, then run `supabase/heard.sql`.
+2. On claude.ai, open the scheduled task that files these, add an **API** trigger and generate its token. Save the address
+   and token as the Supabase secrets `HEARD_FIRE_URL` and `HEARD_FIRE_TOKEN`.
+3. Get the app: the **Watch app** check on GitHub keeps `app-debug.apk` in its `alfred-watch` download.
+4. On the watch: Settings → System → About → tap Build number seven times, then Developer options → Wireless debugging.
+   From a computer on the same Wi-Fi: `adb pair <ip:port>`, `adb connect <ip:port>`, `adb install app-debug.apk`.
+5. In the Study, **From your watch** → **Pair a watch**, tap Pair on the watch, and say yes if both show the same code.
+   The watch makes its own token; only its hash is stored. **Unpair** stops a lost watch at once.
+
+Each GitHub build is signed with a fresh debug key, so a newer version means uninstalling the old one and pairing again.
+
 ## The morning note on the phone
 
 Alfred's morning note (his `alfred` `outbox/<date>`) lives in the Study; it is no longer emailed. `alfred-mail` taps the

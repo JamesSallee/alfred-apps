@@ -194,6 +194,30 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .morning .m-fu.solid{background:var(--green);color:var(--on-green, #fff);border-color:var(--green)}
 .morning .m-said{display:block;margin-top:4px;color:var(--muted);font-size:14px}
 .away{display:inline-block;margin-right:4px}
+/* Heard from your watch (js/heard.js): what James said to Alfred from his wrist and what each part became, with Undo. */
+.heard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.heard[hidden]{display:none}
+.heard h2{font-size:19px}
+.heard .foot{font-size:13.5px;color:var(--muted);text-decoration-color:var(--line);text-underline-offset:3px;align-self:flex-start}
+.heard-one{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.heard-one + .heard-one{border-top:1px solid var(--rule);padding-top:12px}
+.heard-one p{margin:0}
+.h-words{font-size:15px;line-height:1.4}
+.h-words small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.h-say{color:var(--muted);font-size:15px}
+.heard-one ul{margin:0;padding:0;list-style:none}
+.heard-one li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:var(--tap);font-size:15px;line-height:1.35}
+.heard-one li b{font-weight:600;font-size:13px;color:var(--brass-ink);margin-right:4px}
+.heard-one li small{display:block;color:var(--muted);font-size:13px}
+.heard-one li.off{color:var(--muted)}
+.h-btn{flex:none;align-self:flex-start;min-height:var(--tap);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:none;color:var(--ink);border:1px solid var(--line)}
+.heard-one li .h-btn{align-self:center}
+.h-btn[disabled]{opacity:.5}
+.heard-sheet .h-list{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.heard-sheet .pair{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.heard-sheet .pair p{margin:0;font-size:14.5px;line-height:1.45}
+.heard-sheet .code{font-family:var(--display);font-weight:var(--display-w);font-size:30px;letter-spacing:.08em;color:var(--green);font-variant-numeric:tabular-nums}
+.heard-sheet .pair .row{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 
 <div class="wrap">
@@ -210,6 +234,12 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   <section class="daycard" id="day" aria-labelledby="dayh">
     <div class="dh"><h2 id="dayh">Today</h2><span class="deg" id="day-deg"></span></div>
     <div id="day-body"></div>
+  </section>
+
+  <section class="heard" id="heard-card" aria-labelledby="heardh" hidden>
+    <h2 id="heardh">Heard from your watch</h2>
+    <div id="heard-list" style="display:contents"></div>
+    <a class="foot" href="#heard">Everything from the last month</a>
   </section>
 
   <section class="note" aria-labelledby="noteh">
@@ -241,7 +271,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </section>
 
   <footer id="foot">Pin this page or add it to your home screen. Everything else is one tap away.
-    <div><a class="touches away" href="#breather">Ten minutes away</a><button type="button" class="touches" id="touches">Touches</button></div>
+    <div><a class="touches away" href="#breather">Ten minutes away</a><a class="touches away" href="#heard">From your watch</a><button type="button" class="touches" id="touches">Touches</button></div>
     <div class="cup" id="cup">
       <div class="cup-back" aria-hidden="true"></div>
       <a class="cup-bottle" id="cup-bottle" href="wend.html" aria-label="A ship in a bottle" tabindex="-1" aria-hidden="true">
@@ -272,10 +302,21 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </div>
 </section>
 
+<section class="breather heard-sheet" id="heard" hidden role="dialog" aria-modal="true" aria-labelledby="hs-title">
+  <div class="card">
+    <h2 class="when" id="hs-title">Heard from your watch</h2>
+    <div class="h-list" id="hs-list"></div>
+    <div class="acts"><button type="button" class="go-now" id="hs-close">Right</button></div>
+    <div class="taps"><button type="button" id="hs-taps">Tell me what you filed, on this device</button><small id="hs-taps-note">One quiet tap with my answer. The watch shows your phone's taps too.</small></div>
+    <div class="pair" id="hs-pair"></div>
+  </div>
+</section>
+
 <script type="module">
 import { esc } from "./js/ui.js";
 import { ymd, daysBetween, addDays } from "./js/dates.js";
 import { todayCard, loadForecast, WX_KEY, clock } from "./js/today.js";
+import { heardList, heardHtml, undoItem, toErrandBook, openPairing, closePairing, confirmPairing, pairCode, DAY_MS } from "./js/heard.js";
 import { BREATHER_ART } from "./js/fx-breather.js";
 import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./js/push.js";
 import { SUPABASE_URL } from "./js/config.js";
@@ -381,6 +422,71 @@ document.getElementById("touches").addEventListener("click", openTouches);
   paint(); refresh();
   setInterval(() => { paint(); if (new Date().getMinutes() % 10 === 0) refresh(); }, 60e3);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { paint(); refresh(); } });
+}
+
+// ---------- Heard from your watch (js/heard.js; #heard, or #heard?i=<id> from its tap) ----------
+// Alfred files what James says to his watch; this shows it back with Undo, and pairs the watch.
+{
+  const alfred = openStore("alfred"), box = document.getElementById("heard"), pair = document.getElementById("hs-pair");
+  // A room's rows have to be here before anything is taken back, or a row not fetched yet would look already gone.
+  const ready = (store) => new Promise((resolve) => {
+    let off = () => {}, over = false;
+    const end = (ok) => { if (!over) { over = true; clearTimeout(t); setTimeout(() => off(), 0); resolve(ok); } };
+    const t = setTimeout(() => end(false), 8000);
+    off = store.onStatus((s) => { if (s === "saved") end(true); else if (s === "offline" || s === "signed-out") end(false); });
+  });
+  const draw = (el, html) => { if (el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } };
+  const paint = () => {
+    const now = new Date(), all = heardList(alfred), fresh = all.filter((h) => now - new Date(h.at) < DAY_MS).slice(0, 3);
+    document.getElementById("heard-card").hidden = !fresh.length;
+    draw(document.getElementById("heard-list"), fresh.map((h) => heardHtml(h, now)).join(""));
+    if (box.hidden) return;
+    draw(document.getElementById("hs-list"), all.length ? all.map((h) => heardHtml(h, now)).join("") : `<p class="h-say voice">Nothing yet. Tap Alfred on your watch and say what's on your mind.</p>`);
+    const app = alfred.get("watch/app"), p = alfred.get("watch/pairing"), open = p && new Date(p.until) > now, code = open ? pairCode(p.hash) : "";
+    draw(pair, code ? `<p>A watch is asking to pair. Does it show this?</p><span class="code">${code}</span><div class="row"><button type="button" class="h-btn" data-pair="yes" data-code="${code}">Yes, that's mine</button><button type="button" class="h-btn" data-pair="no">No</button></div>`
+      : open ? `<p>Now open Alfred on the watch and tap Pair. I'll show its code here.</p><button type="button" class="h-btn" data-pair="no">Never mind</button>`
+      : app ? `<p>Your watch is paired.</p><div class="row"><button type="button" class="h-btn" data-pair="open">Pair a different watch</button><button type="button" class="h-btn" data-pair="off">Unpair</button></div>`
+      : `<p>No watch is paired yet.</p><button type="button" class="h-btn" data-pair="open">Pair a watch</button>`);
+  };
+  const tapped = async (e) => {
+    const b = e.target.closest("button.h-btn"), one = b?.closest(".heard-one");
+    if (!one) return;
+    const id = one.dataset.id, i = Number(b.dataset.undo), item = alfred.get("heard/" + id)?.items?.[i];
+    b.disabled = true;
+    const rooms = b.dataset.errand != null ? ["todo"] : [...new Set((item?.undo || []).map((s) => s.app))];
+    const ok = (await Promise.all(["alfred", ...rooms].map((a) => ready(openStore(a))))).every(Boolean);
+    if (!ok) { b.disabled = false; b.textContent = "Offline: try again"; return; }
+    if (b.dataset.errand != null) toErrandBook(alfred, openStore("todo"), id); else undoItem(alfred, openStore, id, i);
+    paint();
+  };
+  document.getElementById("heard-list").addEventListener("click", tapped);
+  document.getElementById("hs-list").addEventListener("click", tapped);
+  pair.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-pair]");
+    if (!b) return;
+    if (b.dataset.pair === "open") openPairing(alfred);
+    if (b.dataset.pair === "no") closePairing(alfred);
+    if (b.dataset.pair === "off") alfred.remove("watch/app");
+    if (b.dataset.pair === "yes") confirmPairing(alfred, b.dataset.code);
+    paint();
+  });
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; if (location.hash.startsWith("#heard")) history.replaceState(null, "", location.pathname + location.search); };
+  const route = () => {
+    if (location.hash.startsWith("#heard")) {
+      box.hidden = false; document.body.style.overflow = "hidden"; paint();
+      document.getElementById("hs-close").focus({ preventScroll: true });
+      const id = new URLSearchParams(location.hash.split("?")[1] || "").get("i");
+      if (id) [...document.querySelectorAll("#hs-list .heard-one")].find((x) => x.dataset.id === id)?.scrollIntoView({ block: "center" });
+    } else if (!box.hidden) close();
+  };
+  alfred.subscribe(paint);
+  setInterval(paint, 60e3);
+  pushSwitch({ kind: "heard", btn: document.getElementById("hs-taps"), note: document.getElementById("hs-taps-note"),
+    on: "I'll tell this device what I filed. Turn it off", off: "Tell me what you filed, on this device" });
+  document.getElementById("hs-close").addEventListener("click", close);
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("hashchange", route);
+  route();
 }
 
 // ---------- The doors, one per room (js/registry.js) ----------
