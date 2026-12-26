@@ -10,8 +10,8 @@ android {
         applicationId = "study.alfred.watch"
         minSdk = 30 // Wear OS 3, so every Pixel Watch
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

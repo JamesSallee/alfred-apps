@@ -243,6 +243,9 @@ and Alfred files each part in the right room: food, groceries, errands, ideas, h
 - `supabase/functions/alfred-heard` saves the words first (`alfred` `heard/<id>`), then starts a scheduled task in James's
   Claude project, where Alfred files them. With no signal the watch keeps them and sends later.
 - His answer shows on the watch if you wait, and as a push if a device has "Tell me what you filed" on.
+- Under his answer on the watch is **Undo**. "Undo that" and "make it two slices" work too, by voice. If a sentence needs a
+  calendar change, the watch and the Study show exactly what would change with **Yes** and **No**; nothing moves until Yes.
+  Swipe away the listening screen and the last answer is there again, for twelve hours.
 - The Study shows **Heard from your watch** for a day, with Undo on each thing (`js/heard.js`); the footer's **From your
   watch** has the last month, the push switch and pairing. If Alfred can't be woken, the sentence waits there with a
   button to put it in the Errand Book: no AI needed.
@@ -257,6 +260,8 @@ and Alfred files each part in the right room: food, groceries, errands, ideas, h
    From a computer on the same Wi-Fi: `adb pair <ip:port>`, `adb connect <ip:port>`, `adb install app-debug.apk`.
 5. In the Study, **From your watch** → **Pair a watch**, tap Pair on the watch, and say yes if both show the same code.
    The watch makes its own token; only its hash is stored. **Unpair** stops a lost watch at once.
+6. To update the app, install the new `app-debug.apk` the same way. GitHub signs each build with a fresh debug key, so the
+   watch may refuse it: then `adb uninstall study.alfred.watch` first, and pair again.
 
 Each GitHub build is signed with a fresh debug key, so a newer version means uninstalling the old one and pairing again.
 

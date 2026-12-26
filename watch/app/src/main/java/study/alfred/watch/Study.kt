@@ -57,5 +57,7 @@ object Study {
 
     fun pair(token: String) = post(token, JSONObject().put("action", "pair"))
     fun say(token: String, id: String, text: String) = post(token, JSONObject().put("action", "say").put("id", id).put("text", text))
+    fun undo(token: String, id: String) = post(token, JSONObject().put("action", "undo").put("id", id))
+    fun answer(token: String, id: String, yes: Boolean) = post(token, JSONObject().put("action", "answer").put("id", id).put("yes", yes))
     fun status(token: String, id: String) = post(token, JSONObject().put("action", "status").put("id", id))
 }

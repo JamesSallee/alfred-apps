@@ -212,6 +212,10 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .heard-one li.off{color:var(--muted)}
 .h-btn{flex:none;align-self:flex-start;min-height:var(--tap);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:none;color:var(--ink);border:1px solid var(--line)}
 .heard-one li .h-btn{align-self:center}
+.heard-one .h-ask{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.4}
+.heard-one .h-ask .row{display:flex;gap:8px}
+.heard-one .h-ask small{color:var(--muted);font-size:13px}
+.heard-one .h-ask.off{color:var(--muted);gap:2px}
 .h-btn[disabled]{opacity:.5}
 .heard-sheet .h-list{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .heard-sheet .pair{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
@@ -322,7 +326,7 @@ import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./j
 import { SUPABASE_URL } from "./js/config.js";
 import { pickBreather, recentSeen, minutesLine, liftsFrom, curiosFrom, maraGame, curioLink } from "./js/breather.js";
 import { mountShell } from "./js/shell.js";
-import { openStore } from "./js/sync.js";
+import { supabase, openStore } from "./js/sync.js";
 import { greeting, todaysNote, weekFigures, morningNoteHtml, settleFollowup } from "./js/study.js";
 import { ROOMS } from "./js/registry.js";
 import { iconSvg } from "./js/icons.js";
@@ -453,6 +457,11 @@ document.getElementById("touches").addEventListener("click", openTouches);
     if (!one) return;
     const id = one.dataset.id, i = Number(b.dataset.undo), item = alfred.get("heard/" + id)?.items?.[i];
     b.disabled = true;
+    if (b.dataset.answer) { // a calendar change: Alfred makes it, so this only passes on the yes or no
+      const { data, error } = await supabase.functions.invoke("alfred-heard", { body: { action: "answer", id, yes: b.dataset.answer === "yes" } }).catch((e) => ({ error: e }));
+      if (error || data?.woke === false) { b.disabled = false; b.textContent = error?.context?.status === 409 ? "Too late: say it again" : "Alfred is out: try again"; }
+      return; // the row comes back by sync with what became of it
+    }
     const rooms = b.dataset.errand != null ? ["todo"] : [...new Set((item?.undo || []).map((s) => s.app))];
     const ok = (await Promise.all(["alfred", ...rooms].map((a) => ready(openStore(a))))).every(Boolean);
     if (!ok) { b.disabled = false; b.textContent = "Offline: try again"; return; }

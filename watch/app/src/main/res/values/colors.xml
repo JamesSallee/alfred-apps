@@ -2,5 +2,6 @@
 <resources>
     <color name="green">#1F4D3A</color>
     <color name="cream">#F3E7C8</color>
+    <color name="quiet">#3A3A38</color>
     <color name="muted">#B9B2A0</color>
 </resources>

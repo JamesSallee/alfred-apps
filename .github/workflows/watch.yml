@@ -23,6 +23,12 @@ jobs:
       - name: Test and build
         working-directory: watch
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Its screens, in the log too (base64), for anyone who can't open the download
+        if: always()
+        run: |
+          echo "::group::Screens"
+          for f in watch/app/build/screens/*.png; do [ -f "$f" ] && echo "PNG $(basename "$f") $(base64 -w0 "$f")"; done
+          echo "::endgroup::"
       - name: The app and pictures of its screens
         if: always()
         uses: actions/upload-artifact@v4
