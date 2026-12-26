@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-26 · PR #193 · Undo, and Yes or No, on the watch
+- For Alfred: James can now fix things from his wrist. "Undo that" means `public.alfred_heard_undo` on his last sentence (or only the item he names); a correction is that undo, then filing it again right. When a sentence needs a calendar change, write it as `ask` on the row and don't make it: the watch and the Study show Yes and No. A row that comes back `waiting` with `ask.state: "yes"` is his approval for exactly `ask.change`. Check the event is still as you described, make that change only, then set `state: "done"`. Never write "yes" yourself, and never take a spoken "yes" for one.
+- Data: `alfred` `heard/<id>` gains `ask`. `alfred-heard` gains `undo` and `answer`, and may now take back in the rooms exactly what an `undo` lists. New SQL function `alfred_heard_undo`. No new tables.
+
 ## 2026-12-24 · PR #192 · Talk to Alfred from the watch
 - For Alfred: once it's switched on, what James says to the Alfred app on his watch arrives as `alfred` `heard/<id>` and wakes you to file it. Treat it as him asking in the chat, for that sentence only: tick, log, list or note each part in the right room, write back `items` (each with `undo`) and a short `reply`, then call `public.alfred_heard_tap`. Groceries go on the Larder only; something bought for an occasion is its own errand. Calendar changes are still proposals. If a sentence is still `waiting` when you're awake for another reason, leave it: the Study offers James the Errand Book.
 - Data: `alfred` gains `heard/<id>`, `watch/app` and `watch/pairing`; `study` `push/<device>` `kinds` gains `heard`. New function `alfred-heard`. No new tables.

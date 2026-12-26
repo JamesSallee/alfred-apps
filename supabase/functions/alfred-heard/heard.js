@@ -1,5 +1,7 @@
 // What James says to his watch, without the network: checking what arrived, the row it becomes, and the tap that says
-// what Alfred did with it. Pure and import-free, so index.ts (Deno) and tests/heard.test.js (Node) share it.
+// what Alfred did with it. Pure, so index.ts (Deno), js/heard.js (the page) and tests/heard.test.js (Node) share it.
+
+import { undoable } from "./undo.js";
 
 export const MAX_WORDS = 1000; // characters: a long ramble, not a recording
 export const KEEP_DAYS = 30;
@@ -20,12 +22,29 @@ export const newRow = (text, at) => ({ text, at, status: "waiting", by: "watch" 
 /** Whether the Study has a "Pair a watch" window open. */
 export const pairingOpen = (row, now) => !!row?.until && new Date(row.until).getTime() > now;
 
-/** What the watch may see of a sentence: how it's getting on and Alfred's short answer, nothing else. */
-export const forWatch = (row) => ({ status: row?.status || "gone", reply: row?.status === "filed" ? String(row.reply || "") : "" });
+/** Whether a sentence has a change waiting for James's yes: { text, change, until, state: "open" }. */
+export const askOpen = (row, now) => row?.ask?.state === "open" && !!row.ask.text && new Date(row.ask.until).getTime() > now;
+
+/** What the watch may see of a sentence: how it's getting on, Alfred's short answer, how many things can be undone and
+ *  a change waiting for a yes. Nothing else. */
+export function forWatch(row, now) {
+  if (row?.status !== "filed") return { status: row?.status || "gone", reply: "" };
+  const out = { status: "filed", reply: String(row.reply || ""), undo: undoable(row).length };
+  return askOpen(row, now) ? { ...out, ask: String(row.ask.text) } : out;
+}
+
+/** The row once James has tapped Yes or No. Yes puts it back in the queue, so Alfred is woken to do exactly `ask.change`. */
+export function answered(row, yes, at) {
+  const ask = { ...row.ask, state: yes ? "yes" : "no", answeredAt: at };
+  if (!yes) return { ...row, ask, reply: "Left as it was." };
+  const { trouble, claimedAt, ...rest } = row;
+  return { ...rest, ask, status: "waiting" };
+}
 
 /** The tap once a sentence is filed: Alfred's short answer, opening the list with Undo in the Study. */
 export function heardTap(row, key) {
-  return { title: "Alfred", body: String(row?.reply || "").trim() || "Filed. It's in the Study.",
+  const said = [row?.reply, row?.ask?.state === "open" ? row.ask.text : ""].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+  return { title: row?.ask?.state === "open" ? "Alfred: shall I?" : "Alfred", body: said || "Filed. It's in the Study.",
     open: `index.html#heard?i=${encodeURIComponent(String(key).slice("heard/".length))}` };
 }
 
