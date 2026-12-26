@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-26 · PR #194 · The Saturday Three
+- For Alfred: reading suggestions now come on Saturdays: two pieces from James's shelf and one new find. Add the new find to the shelf as one `items/alf<YYYYMMDD>` row (`source: "alfred"`), after checking its link isn't there already; write nothing else in the room. The Sunday plan no longer suggests its two reads. Its From-the-feed pick stays.
+- Data: `reading` `items/<id>` `source` gains `alfred`. No new keys or tables.
+
 ## 2026-12-26 · PR #193 · Undo, and Yes or No, on the watch
 - For Alfred: James can now fix things from his wrist. "Undo that" means `public.alfred_heard_undo` on his last sentence (or only the item he names); a correction is that undo, then filing it again right. When a sentence needs a calendar change, write it as `ask` on the row and don't make it: the watch and the Study show Yes and No. A row that comes back `waiting` with `ask.state: "yes"` is his approval for exactly `ask.change`. Check the event is still as you described, make that change only, then set `state: "done"`. Never write "yes" yourself, and never take a spoken "yes" for one.
 - Data: `alfred` `heard/<id>` gains `ask`. `alfred-heard` gains `undo` and `answer`, and may now take back in the rooms exactly what an `undo` lists. New SQL function `alfred_heard_undo`. No new tables.

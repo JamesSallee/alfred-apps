@@ -42,7 +42,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
 | `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
-| `reading` | Reading Room | the room, Chrome extension, Android share | read; add to Wants & gifts when asked |
+| `reading` | Reading Room | the room, Chrome extension, Android share; Alfred (one new find a week) | read; add one new find each Saturday; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
 | `clubhouse` | Good Girl Clubhouse (shared) | the room (both people) | read |
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
@@ -244,7 +244,7 @@ order); never comment on how often he plays them.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt, readVia }` | `kind` read \| curio. `readVia: "kindle"` when it was finished on the Kindle (`reading-kindle` writes it with `readAt`); `source: "kindle"` for a link added there. Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
+| `items/<id>` | `{ kind, title, url, site, minutes, drawer, tags, note, source, savedAt, openedAt, readAt, paywalled, looksSite, shot, rec, sentAt, sentTo, forWho, gotAt, price?, image?, desk, errands, folioSavedAt, readVia }` | `kind` read \| curio. `readVia: "kindle"` when it was finished on the Kindle (`reading-kindle` writes it with `readAt`); `source: "kindle"` for a link added there. `source: "alfred"` for the Saturday find (key `items/alf<YYYYMMDD>`, `note` says why it was picked). Wants & gifts drawer: `forWho`, `gotAt`, `price`. From the feed: `rec` `{ kind: book \| album \| song \| artist \| podcast \| film \| tv \| unsure, ... }`; `sentAt` once suggested. |
 | `settings` | `{ drawers, atticDays, archive, sitesAdded, feedAdded, libby }` | Drawers and attic rule (60 days). `libby` `[{ name, key }]`: his Libby cards, so each book gets a borrow link per library (James adds them in the room). |
 | `books/<id>` | `{ title, authors, isbn, year, cover, forms, lent, lends, note, readAt?, addedAt, source }` | The Library: books James owns. `forms` says which copies he has: `paper { where: "Office", spot? }`, `nas { cid }` (a NAS ebook he has saved a note or a read tick on, or the paper book it matched; NAS-only books otherwise live in `nas-books` and get a row only when he saves something on one), `kindle { asin }` (bought on his own Amazon account; `asin` may be "" when added by hand). A book can have several. `readAt` (YYYY-MM-DD) when he taps "I've read it". `isbn` is 13 digits or "". `lent` `{ to, at (YYYY-MM-DD), askedAt? }` while a book is out, else null; "It's back" moves it to `lends` `[{ to, at, back }]`. `note` is "What I took from it". `source` scan \| search \| hand \| photo (read from a shelf photo by larder-ai `r_shelf`, ticked by James) \| kindle (from a Kindle list file). James writes these in the room. |
 | `goodreads` | `{ importedAt, books: [{ gid, title, author, isbn, shelf, rating, dateRead, dateAdded }] }` | His Goodreads shelves (`shelf` currently-reading \| to-read \| read), from the library export he loads in the room now and then. Goodreads switched off its shelf feeds, so this is only as fresh as his last export; `importedAt` says how fresh. Goodreads stays where he keeps want-to-read and reading; nothing goes back to it. |
@@ -271,9 +271,13 @@ the borrower is enjoying the book (by its title and their name), then set `lent.
 the only thing Alfred writes here. Never ask twice, never chase the book back, never mention it again. Don't add, edit
 or remove books, shelves or loans unless James asks ("I lent X to Y" → set `lent`). If he asks whether he owns
 something, check the Library before suggesting a purchase or a gift. The Sunday plan may suggest one book he owns
-alongside the reads, never as a to-do.
+in its text, never as a to-do.
 
-**Alfred:** suggest at most two reads in the Sunday plan text and one From-the-feed pick. Gift ideas come from Wants & gifts. Never counts as to-dos.
+**The Saturday Three** (from 26 Dec 2026, James's yes): each Saturday Alfred suggests two unread pieces from the shelf and
+one new find from elsewhere. The new find is the only one he writes: one new `items/alf<YYYYMMDD>` row, `kind: "read"`,
+`source: "alfred"`, skipped if its `url` is already in the room. He never edits, ticks or removes a piece.
+
+**Alfred:** no article suggestions in the Sunday plan (the Saturday Three does that); one From-the-feed pick there is fine. Gift ideas come from Wants & gifts. Never counts as to-dos.
 
 ### `people`: the Address book (inside the Reading Room)
 Names, routes and dates only. **Never message text, never phone numbers.**
