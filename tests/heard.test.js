@@ -4,7 +4,7 @@ import { fakeStore } from "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answered, askOpen, cleanSay, forWatch, goodFireUrl, heardTap, newRow, pairingOpen, MAX_WORDS } from "../supabase/functions/alfred-heard/heard.js";
-import { closePairing, confirmPairing, heardHtml, heardList, isStuck, openPairing, pairCode, toErrandBook, undoItem } from "../js/heard.js";
+import { closePairing, confirmPairing, heardHtml, heardList, isStuck, openPairing, pairCode, toErrandBook, unanswered, undoItem } from "../js/heard.js";
 import { payloadToNotice } from "../supabase/functions/breather/notice.js";
 
 const NOW = new Date("2026-03-04T15:00:00Z"), ago = (min) => new Date(NOW - min * 60e3).toISOString();
@@ -171,4 +171,14 @@ test("the card asks for a yes with the exact change, then says what became of it
     assert.ok(out.includes(words) && !out.includes("data-answer"));
   }
   assert.ok(heardHtml(h, new Date(+NOW + 2 * 3600e3)).includes("ran out"));
+});
+
+test("the front page asks only what he hasn't answered, once the watch has had its turn", () => {
+  const h = { id: "a", text: "x", at: ago(10), status: "filed", filedAt: ago(9), reply: "", ask: ASK };
+  assert.equal(unanswered(h, +NOW), true);
+  assert.equal(unanswered({ ...h, filedAt: ago(1) }, +NOW), false, "still on his wrist");
+  assert.equal(unanswered(h, +NOW + 2 * 3600e3), false, "it ran out");
+  assert.equal(unanswered({ ...h, ask: undefined }, +NOW), false, "an answer with nothing to decide");
+  for (const yes of [true, false]) assert.equal(unanswered(answered(h, yes, ago(0)), +NOW), false);
+  assert.equal(unanswered({ ...h, ask: { ...ASK, state: "done" } }, +NOW), false, "no confirmation afterwards");
 });

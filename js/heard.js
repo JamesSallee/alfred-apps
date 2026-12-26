@@ -10,7 +10,6 @@ import { ymd } from "./dates.js";
 import { mayUndo, takeBack, undoSaid } from "../supabase/functions/alfred-heard/undo.js";
 import { askOpen } from "../supabase/functions/alfred-heard/heard.js";
 
-export const DAY_MS = 864e5;
 /** How long before James is offered the Errand Book instead: Alfred usually answers within a minute. */
 export const SLOW_MS = 5 * 60e3;
 const STUCK_MS = 20 * 60e3; // claimed by Alfred but never finished
@@ -18,6 +17,12 @@ const STUCK_MS = 20 * 60e3; // claimed by Alfred but never finished
 /** Sentences, newest first: [{ id, ...row }]. */
 export const heardList = (alfred) => alfred.list("heard/").filter((x) => x.value?.text)
   .map(({ key, value }) => ({ id: key.slice(6), ...value })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+
+/** How long the question is left to the watch before the Study's front page asks it too. */
+export const ASK_MS = 2 * 60e3;
+
+/** Whether Alfred asked for a yes or no and James hasn't given one: the only thing the front page shows from the watch. */
+export const unanswered = (h, now = Date.now()) => h.status === "filed" && askOpen(h, now) && !(now - new Date(h.filedAt || h.at).getTime() < ASK_MS);
 
 /** Whether a sentence has waited long enough to offer the Errand Book instead. */
 export function isStuck(h, now = Date.now()) {

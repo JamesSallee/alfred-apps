@@ -198,7 +198,6 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 .heard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .heard[hidden]{display:none}
 .heard h2{font-size:19px}
-.heard .foot{font-size:13.5px;color:var(--muted);text-decoration-color:var(--line);text-underline-offset:3px;align-self:flex-start}
 .heard-one{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .heard-one + .heard-one{border-top:1px solid var(--rule);padding-top:12px}
 .heard-one p{margin:0}
@@ -241,9 +240,8 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
   </section>
 
   <section class="heard" id="heard-card" aria-labelledby="heardh" hidden>
-    <h2 id="heardh">Heard from your watch</h2>
+    <h2 id="heardh">From your watch: shall I?</h2>
     <div id="heard-list" style="display:contents"></div>
-    <a class="foot" href="#heard">Everything from the last month</a>
   </section>
 
   <section class="note" aria-labelledby="noteh">
@@ -320,7 +318,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
 import { esc } from "./js/ui.js";
 import { ymd, daysBetween, addDays } from "./js/dates.js";
 import { todayCard, loadForecast, WX_KEY, clock } from "./js/today.js";
-import { heardList, heardHtml, undoItem, toErrandBook, openPairing, closePairing, confirmPairing, pairCode, DAY_MS } from "./js/heard.js";
+import { heardList, heardHtml, unanswered, undoItem, toErrandBook, openPairing, closePairing, confirmPairing, pairCode } from "./js/heard.js";
 import { BREATHER_ART } from "./js/fx-breather.js";
 import { KEY_URL, b64urlToBytes, subscriptionRow, deviceId, withKind } from "./js/push.js";
 import { SUPABASE_URL } from "./js/config.js";
@@ -441,9 +439,9 @@ document.getElementById("touches").addEventListener("click", openTouches);
   });
   const draw = (el, html) => { if (el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } };
   const paint = () => {
-    const now = new Date(), all = heardList(alfred), fresh = all.filter((h) => now - new Date(h.at) < DAY_MS).slice(0, 3);
-    document.getElementById("heard-card").hidden = !fresh.length;
-    draw(document.getElementById("heard-list"), fresh.map((h) => heardHtml(h, now)).join(""));
+    const now = new Date(), all = heardList(alfred), missed = all.filter((h) => unanswered(h, now.getTime()));
+    document.getElementById("heard-card").hidden = !missed.length; // the front page only has what still needs his yes or no
+    draw(document.getElementById("heard-list"), missed.map((h) => heardHtml(h, now)).join(""));
     if (box.hidden) return;
     draw(document.getElementById("hs-list"), all.length ? all.map((h) => heardHtml(h, now)).join("") : `<p class="h-say voice">Nothing yet. Tap Alfred on your watch and say what's on your mind.</p>`);
     const app = alfred.get("watch/app"), p = alfred.get("watch/pairing"), open = p && new Date(p.until) > now, code = open ? pairCode(p.hash) : "";
