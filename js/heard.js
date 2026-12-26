@@ -10,7 +10,6 @@ import { ymd } from "./dates.js";
 import { mayUndo, takeBack, undoSaid } from "../supabase/functions/alfred-heard/undo.js";
 import { askOpen } from "../supabase/functions/alfred-heard/heard.js";
 
-export const DAY_MS = 864e5;
 /** How long before James is offered the Errand Book instead: Alfred usually answers within a minute. */
 export const SLOW_MS = 5 * 60e3;
 const STUCK_MS = 20 * 60e3; // claimed by Alfred but never finished

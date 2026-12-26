@@ -246,9 +246,9 @@ and Alfred files each part in the right room: food, groceries, errands, ideas, h
 - Under his answer on the watch is **Undo**. "Undo that" and "make it two slices" work too, by voice. If a sentence needs a
   calendar change, the watch and the Study show exactly what would change with **Yes** and **No**; nothing moves until Yes.
   Swipe away the listening screen and the last answer is there again, for twelve hours.
-- The Study shows **Heard from your watch** for a day, with Undo on each thing (`js/heard.js`); the footer's **From your
-  watch** has the last month, the push switch and pairing. If Alfred can't be woken, the sentence waits there with a
-  button to put it in the Errand Book: no AI needed.
+- **From your watch**, in the Study's footer, has everything from the last month with Undo on each thing (`js/heard.js`),
+  the push switch and pairing. Nothing from the watch shows on the front page itself. If Alfred can't be woken, the
+  sentence waits there with a button to put it in the Errand Book: no AI needed.
 
 ### Setting it up
 
