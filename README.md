@@ -247,8 +247,9 @@ and Alfred files each part in the right room: food, groceries, errands, ideas, h
   calendar change, the watch and the Study show exactly what would change with **Yes** and **No**; nothing moves until Yes.
   Swipe away the listening screen and the last answer is there again, for twelve hours.
 - **From your watch**, in the Study's footer, has everything from the last month with Undo on each thing (`js/heard.js`),
-  the push switch and pairing. Nothing from the watch shows on the front page itself. If Alfred can't be woken, the
-  sentence waits there with a button to put it in the Errand Book: no AI needed.
+  the push switch and pairing. The front page shows only a question you haven't answered, until you do or it runs out.
+  If Alfred can't be woken, the sentence waits in From your watch with a button to put it in the Errand Book: no AI
+  needed.
 
 ### Setting it up
 
