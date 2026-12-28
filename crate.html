@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a2e2e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>The crate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<style>
+/* The shared crate: what guests see from the QR code in the Library. No sign-in: the link's token lets them browse the
+   records the host owns and leave a request (supabase/functions/records-share). Nothing else of the Study is here. */
+:root{--ox:#7a2e2e;--on-ox:#fbf3ef;--wood:#8a5a32;--wood-dk:#6b4224}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ox:#e0938a;--on-ox:#2a1513;--wood:#6e4a2c;--wood-dk:#4d321d}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--ox);color:var(--on-ox);padding:22px max(16px, env(safe-area-inset-left, 0px)) 18px}
+header h1{margin:0;font-family:var(--display);font-weight:var(--display-w);font-size:28px}
+header p{margin:2px 0 0;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:14px max(14px, env(safe-area-inset-left, 0px)) 80px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.tools input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:9px 16px}
+.tools select{border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:9px 12px}
+.count{color:var(--muted);font-size:var(--t-sm);margin:4px 0 10px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px}
+@media (max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}}
+.grid button{border:0;background:none;padding:0;text-align:left;cursor:pointer;width:100%;color:var(--ink)}
+.sl{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:3px;background:var(--c);color:#f6eedd;overflow:hidden;
+  font:700 44px var(--display);box-shadow:0 6px 14px rgba(0,0,0,.25);transition:transform .2s}
+.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.grid button:hover .sl,.grid button:focus-visible .sl{transform:translateY(-3px) rotate(-1deg)}
+.sl .asked{position:absolute;top:6px;right:6px;background:var(--brass);color:#2b2218;font:700 10px var(--body);letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;z-index:2}
+.t{display:block;font-weight:600;line-height:1.25;margin-top:7px}
+.s{display:block;color:var(--muted);font-size:var(--t-sm)}
+.msg{text-align:center;color:var(--muted);padding:40px 10px}
+dialog{border:0;border-radius:16px;padding:0;max-width:420px;width:calc(100% - 28px);background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(20,14,10,.55)}
+.sheet{padding:18px}
+.sheet .sl{width:100%;font-size:72px}
+.sheet h2{margin:12px 0 0;font-family:var(--display);font-weight:var(--display-w)}
+.sheet label{display:block;font-weight:600;font-size:var(--t-sm);margin-top:12px}
+.sheet input{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 18px;font-weight:600;cursor:pointer}
+.btn.ox{background:var(--ox);border-color:var(--ox);color:var(--on-ox)}
+.done{color:var(--ink);font-weight:600;margin-top:12px;font-size:var(--t-md)}
+@media (prefers-reduced-motion: reduce){.sl{transition:none}}
+</style>
+<header><h1>The crate</h1><p>Have a flip through. Tap a record to ask for it.</p></header>
+<main>
+  <div class="tools"><label for="q" hidden>Search</label><input id="q" type="search" placeholder="Search artists and albums…" autocomplete="off">
+    <label for="g" hidden>Genre</label><select id="g"><option value="">Every genre</option></select></div>
+  <p class="count" id="count"></p>
+  <ul class="grid" id="grid"></ul>
+  <p class="msg" id="msg">Fetching the crate…</p>
+</main>
+<dialog id="dlg"><form class="sheet" id="ask" method="dialog"></form></dialog>
+<script type="module">
+import { SUPABASE_URL } from "./js/config.js";
+import { esc } from "./js/ui.js";
+import { sortRecords, sleeveOf, sortName, matchesQuery } from "./js/records-core.js";
+
+const FN = `${SUPABASE_URL}/functions/v1/records-share`;
+const k = new URLSearchParams(location.search).get("k") || "";
+const $ = (id) => document.getElementById(id);
+let records = [], requested = new Set();
+const initial = (r) => { const c = sortName(r.artist || r.album).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "♪"; };
+const sleeve = (r) => `<span class="sl" style="--c:${sleeveOf(r)}">${esc(initial(r))}${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${requested.has(r.id) ? '<span class="asked">asked for</span>' : ""}</span>`;
+
+async function load() {
+  if (!k) { $("msg").textContent = "This link is missing its key. Ask the host for the QR code."; return; }
+  try {
+    const res = await fetch(`${FN}?k=${encodeURIComponent(k)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "The crate wouldn't open.");
+    records = sortRecords(data.records || []); requested = new Set(data.requested || []);
+    const genres = [...new Set(records.flatMap((r) => r.genres || []))].sort();
+    $("g").innerHTML = '<option value="">Every genre</option>' + genres.map((g) => `<option>${esc(g)}</option>`).join("");
+    $("msg").hidden = true; draw();
+  } catch (e) { $("msg").textContent = e.message || "The crate wouldn't open. Check the Wi-Fi and try again."; }
+}
+
+function draw() {
+  const q = $("q").value, g = $("g").value;
+  const shown = records.filter((r) => matchesQuery(r, q) && (!g || (r.genres || []).includes(g)));
+  $("count").textContent = `${shown.length} of ${records.length} records`;
+  $("grid").innerHTML = shown.map((r) => `<li><button type="button" data-id="${esc(r.id)}">${sleeve(r)}<span class="t">${esc(r.album)}</span>
+    <span class="s">${esc([r.artist, r.year].filter(Boolean).join(" · "))}</span></button></li>`).join("");
+  $("grid").querySelectorAll("img").forEach((img) => img.addEventListener("error", () => img.remove(), { once: true }));
+}
+
+function open(id) {
+  const r = records.find((x) => x.id === id); if (!r) return;
+  let name = ""; try { name = localStorage.getItem("crate-name") || ""; } catch { /* private mode */ }
+  $("ask").innerHTML = `${sleeve(r)}<h2>${esc(r.album)}</h2><span class="s">${esc([r.artist, r.year].filter(Boolean).join(" · "))}</span>
+    <label for="nm">Your name</label><input id="nm" maxlength="40" autocomplete="given-name" value="${esc(name)}" required>
+    <label for="nt">A note (optional)</label><input id="nt" maxlength="140" placeholder="Side two, please" autocomplete="off">
+    <p class="s" id="say" aria-live="polite"></p>
+    <div class="row"><button class="btn" type="button" value="close" id="no">Not this one</button><button class="btn ox" type="submit" id="go">Ask for it</button></div>`;
+  $("ask").querySelector("img")?.addEventListener("error", (e) => e.target.remove(), { once: true });
+  $("no").onclick = () => $("dlg").close();
+  $("ask").onsubmit = async (e) => {
+    e.preventDefault();
+    const nm = $("nm").value.trim(); if (!nm) { $("nm").focus(); return; }
+    try { localStorage.setItem("crate-name", nm); } catch { /* private mode */ }
+    $("go").disabled = true; $("say").textContent = "Sending…";
+    try {
+      const res = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, id, name: nm, note: $("nt").value.trim() }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "That didn't go through.");
+      requested.add(id); draw();
+      $("say").outerHTML = '<p class="done">✓ Asked. The host will see it.</p>';
+      $("go").remove(); $("no").textContent = "Back to the crate";
+    } catch (err) { $("say").textContent = err.message; $("go").disabled = false; }
+  };
+  $("dlg").showModal();
+}
+
+$("q").addEventListener("input", draw);
+$("g").addEventListener("change", draw);
+$("grid").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) open(b.dataset.id); });
+$("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
+load();
+</script>
