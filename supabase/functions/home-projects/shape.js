@@ -83,3 +83,46 @@ export function closeRow(row, how, now = new Date()) {
   if (how === "done") return { value: { ...row.value, status: "done", doneAt: now.toISOString(), wantsSlot: false }, deleted: false };
   throw new Error('how must be "done" or "remove".');
 }
+
+// ---------- The house list: Home Projects' short copy for Alfred ----------
+// Sent nightly and on Sunday afternoons; each send replaces the last, whole, at alfred/house. Home Projects stays the
+// source. Titles, dates, status, safety, who it's for and how often it repeats: no notes, costs or contractors.
+
+export const HOUSE_KEY = "house";
+const WHO = ["james", "maggie", "both"];
+const UNITS = ["week", "month", "year"];
+
+/** A target or due date: "YYYY-MM-DD" or a month "YYYY-MM". Anything else is null. */
+const when = (v) => (realDay(v) ? v : typeof v === "string" && MONTH.test(v) && Number(v.slice(5)) >= 1 && Number(v.slice(5)) <= 12 ? v : null);
+
+/** One project or upkeep job from the list -> its short copy, or throws with a plain reason. */
+export function cleanProject(x) {
+  if (!x || typeof x !== "object") throw new Error("A project must be an object.");
+  const id = str(x.id, 64);
+  if (!ID.test(id)) throw new Error(`Project id "${id}" isn't a Home Projects id (letters, digits, - _ .).`);
+  const title = str(x.title, 200);
+  if (!title) throw new Error(`Project ${id}: needs a title.`);
+  const who = str(x.for, 10).toLowerCase();
+  const n = Number(x.every?.n), unit = x.every?.unit;
+  return {
+    id, title,
+    status: str(x.status, 40),
+    due: when(x.due), target: when(x.target),
+    safety: x.safety === true,
+    for: WHO.includes(who) ? who : null,
+    every: Number.isInteger(n) && n >= 1 && n <= 60 && UNITS.includes(unit) ? { n, unit } : null,
+  };
+}
+
+/** The whole list -> { value, skipped } for alfred/house. Ids appear once (the first wins). */
+export function cleanList(list, now = new Date()) {
+  const projects = [], skipped = [], seen = new Set();
+  for (const x of list) {
+    try {
+      const p = cleanProject(x);
+      if (seen.has(p.id)) throw new Error(`Project ${p.id}: sent twice.`);
+      seen.add(p.id); projects.push(p);
+    } catch (e) { skipped.push({ id: String(x?.id ?? "?").slice(0, 64), why: e.message }); }
+  }
+  return { value: { projects, at: now.toISOString(), by: SOURCE }, skipped };
+}

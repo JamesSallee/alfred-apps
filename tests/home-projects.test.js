@@ -2,7 +2,7 @@
 import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanTask, keyFor, ours, isOpen, readBack, closeRow, SOURCE } from "../supabase/functions/home-projects/shape.js";
+import { cleanTask, keyFor, ours, isOpen, readBack, closeRow, cleanList, cleanProject, SOURCE } from "../supabase/functions/home-projects/shape.js";
 
 const now = new Date("2026-12-28T16:00:00Z");
 
@@ -83,4 +83,23 @@ test("closing ticks or removes, keeps the booking, and leaves repeats and finish
   assert.ok(closeRow({ value: { status: "done" }, deleted: false }, "done").skip);
   assert.ok(closeRow({ value: { status: "todo", repeats: { n: 1, unit: "year" } }, deleted: false }, "done").skip);
   assert.throws(() => closeRow(row, "delete"), /done" or "remove/);
+});
+
+test("the house list keeps only the short copy: no notes, costs or contractors", () => {
+  const { value, skipped } = cleanList([
+    { id: "p1", title: "Gutters", status: "Planned", target: "2027-04", safety: true, for: "James", every: { n: 6, unit: "month" },
+      notes: "private", cost: 400, contractor: "A Firm" },
+    { id: "p2", title: "Repaint hall", due: "2027-02-31", for: "the cat", every: { n: 0, unit: "decade" } },
+    { id: "p1", title: "Again" },
+    { id: "bad id", title: "x" },
+  ], now);
+  assert.deepEqual(value, {
+    projects: [
+      { id: "p1", title: "Gutters", status: "Planned", due: null, target: "2027-04", safety: true, for: "james", every: { n: 6, unit: "month" } },
+      { id: "p2", title: "Repaint hall", status: "", due: null, target: null, safety: false, for: null, every: null },
+    ],
+    at: "2026-12-28T16:00:00.000Z", by: SOURCE,
+  });
+  assert.deepEqual(skipped.map((s) => s.id), ["p1", "bad id"]);
+  assert.throws(() => cleanProject({ id: "p3" }), /needs a title/);
 });

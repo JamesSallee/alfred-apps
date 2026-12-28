@@ -48,7 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
-| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -450,6 +450,12 @@ anything that day.
 | `watch/pairing` | `{ until, hash? }` | "Pair a watch" is open in the Study until `until` (ten minutes); `hash` once a watch has knocked. Never touch. |
 | `photos/token` | `{ hash, created }` | SHA-256 of the NAS photo token for `photo-backup` (the token lives only on the NAS). Set up once. Never touch. |
 | `photos/backup` | `{ at, files, bytes, copied, kept, problems }` | How the last weekly photo copy to the NAS went (from 21 Dec 2026), written by `photo-backup` when `nas/photo-backup.sh` reports. `at` ISO time; `files`/`bytes` what the four buckets hold; `copied` fetched this run (new, changed or damaged); `kept` copies on the NAS of files since gone from the Study (never deleted); `problems` files it couldn't fetch or that didn't match. Numbers only. |
+| `house` | `{ projects: [{ id, title, status, due, target, safety, for, every }], at, by: "home-projects" }` | **Home Projects' short copy of the house list** (from 28 Dec 2026, James's call: Home Projects is the only house list; it replaces Notion House Projects once the two are compared). Written only by the `home-projects` edge function, nightly and on Sunday afternoons; each send replaces the whole row, and an empty send is refused. `id` Home Projects' own id; `status` as Home Projects words it; `due` a real deadline, `target` a hoped-for date, each "YYYY-MM-DD", "YYYY-MM" or null; `safety` true = a safety job; `for` james \| maggie \| both \| null; `every` `{ n, unit: week\|month\|year }` for upkeep that repeats, else null. `at` when it last arrived. No notes, costs or contractors (those stay in Home Projects). |
+
+**The house list** (`house`): read it for the Sunday plan's Home section to suggest house jobs (James's or "both", never
+Maggie's alone), safety jobs first. If `at` is more than three days old, say in one line that the copy looks stale rather
+than planning from it. Never write it; changes are made in Home Projects. When James mentions something (or adds an
+errand) that belongs in Home Projects, tell him so he can reconcile it there.
 
 **Undo steps** (`heard/<id>` `items[].undo`, read by `supabase/functions/alfred-heard/undo.js`, which the page and the function share): how to take back exactly what Alfred added, listed in the
 order he did it. Each names the room's `app` and `key`:
