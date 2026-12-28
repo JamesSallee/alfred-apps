@@ -18,6 +18,11 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-28 · PR #196 · Home Projects' "Find a time" lands in the Errand Book
+- For Alfred: errands with `source` "home-projects" (keys `tasks/home-*`) come from the "Find a time" button in Home Projects. They are always area Home and `wantsSlot`; size them (or leave `triage` for the Sunday plan) and offer slots on Sunday like any other, and set `booked` after booking as usual: Home Projects reads `booked`, `status` and `doneAt` back. Never write `source` or `homeTask`, and never add a `tasks/home-*` row yourself. Home Projects may tick or remove its own errand; if one closes after you've booked it, the calendar block stays until James asks you to move it.
+- For Alfred: Home Projects is now the only house list. Its short copy arrives nightly and on Sunday afternoons at `alfred` / `house` (titles, dates, status, safety, who it's for, how often it repeats). Once the Sunday plan switches over, read it there for house jobs instead of Notion House Projects; if `at` is over three days old, say the copy looks stale. Never write it. When James mentions something that belongs in Home Projects, tell him so he can reconcile it.
+- Data: `todo` `tasks/*` gains `homeTask`, and `source` gains `home-projects`. New `alfred` key `house`. New edge function `home-projects` (secret `HOME_PROJECTS_KEY`). No new apps or tables.
+
 ## 2026-12-26 · PR #194 · The Saturday Three
 - For Alfred: reading suggestions now come on Saturdays: two pieces from James's shelf and one new find. Add the new find to the shelf as one `items/alf<YYYYMMDD>` row (`source: "alfred"`), after checking its link isn't there already; write nothing else in the room. The Sunday plan no longer suggests its two reads. Its From-the-feed pick stays.
 - Data: `reading` `items/<id>` `source` gains `alfred`. No new keys or tables.
