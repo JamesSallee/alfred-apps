@@ -126,3 +126,77 @@ export function cleanList(list, now = new Date()) {
   }
   return { value: { projects, at: now.toISOString(), by: SOURCE }, skipped };
 }
+
+// ---------- Errands moving to Home Projects ("Move to Home Projects" in the Errand Book) ----------
+// The page marks an errand with sendHome { to, at }. Home Projects collects ({"incoming":true}) and answers
+// (received: [{ id, item, link } | { id, refused }]). Nothing is pushed out: salluebs.com opens nothing past its sign-in.
+
+const ITEM = /^(task|project|upkeep)-[A-Za-z0-9_.-]{1,64}$/;
+const ERRAND = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/** A send target as the page wrote it, checked; null if it isn't one. */
+export function cleanTo(to) {
+  if (!to || typeof to !== "object") return null;
+  if (typeof to.project === "string" && /^project-[A-Za-z0-9_.-]{1,64}$/.test(to.project)) return { project: to.project };
+  if (to.newProject === true) return { newProject: true };
+  const u = to.upkeep;
+  if (u && Number.isInteger(u.n) && u.n >= 1 && u.n <= 60 && UNITS.includes(u.unit))
+    return { upkeep: { n: u.n, unit: u.unit, next: realDay(u.next) ? u.next : null } };
+  return null;
+}
+
+/**
+ * Rows ({ key, value, deleted }) -> what Home Projects collects: open errands marked to go and not refused, oldest
+ * mark first, at most 50. Each is repeated on every ask until Home Projects answers it.
+ */
+export function outgoing(rows) {
+  return rows
+    .filter((r) => !r.deleted && r.key.startsWith("tasks/") && r.value?.sendHome && !r.value.sendHome.refused
+      && r.value.status !== "done" && r.value.source !== SOURCE && cleanTo(r.value.sendHome.to))
+    .sort((a, b) => String(a.value.sendHome.at || "").localeCompare(String(b.value.sendHome.at || "")))
+    .slice(0, 50)
+    .map((r) => {
+      const v = r.value;
+      return {
+        id: r.key.slice(6), title: str(v.title, 200), to: cleanTo(v.sendHome.to),
+        due: realDay(v.due) ? v.due : null, priority: PRIORITIES.includes(v.priority) ? v.priority : "Normal",
+        for: "james", notes: typeof v.notes === "string" ? v.notes.trim().slice(0, 2000) : "",
+      };
+    });
+}
+
+/** The mark once Home Projects has collected it, so the page can say so. */
+export const collected = (value, now = new Date()) =>
+  value.sendHome?.collected ? value : { ...value, sendHome: { ...value.sendHome, collected: now.toISOString() } };
+
+/** One answer from Home Projects, checked, or throws with a plain reason. */
+export function cleanReceived(r) {
+  if (!r || typeof r !== "object") throw new Error("An answer must be an object.");
+  const id = typeof r.id === "string" ? r.id.trim() : "";
+  if (!ERRAND.test(id)) throw new Error(`"${id}" isn't an errand id.`);
+  if (typeof r.refused === "string" && r.refused.trim()) return { id, refused: str(r.refused, 300) };
+  const item = typeof r.item === "string" ? r.item.trim() : "";
+  if (!ITEM.test(item)) throw new Error(`Errand ${id}: item must be task-, project- or upkeep- and an id.`);
+  const link = typeof r.link === "string" && /^https:\/\/\S{1,490}$/.test(r.link.trim()) ? r.link.trim() : null;
+  return { id, item, link };
+}
+
+/**
+ * What an answer does to the errand's row. Made: the errand leaves (deleted) with movedTo, even if James pressed Undo
+ * after it was collected (the item already exists, so collection wins; `late` says so). Refused: the errand stays and
+ * shows why. Returns { value, deleted } to write, or { skip: why }.
+ */
+export function applyReceived(row, r, now = new Date()) {
+  if (!row) return { skip: "No such errand." };
+  const v = row.value || {};
+  if (r.refused) {
+    if (row.deleted || !v.sendHome) return { skip: "Not waiting to go." };
+    return { value: { ...v, sendHome: { ...v.sendHome, refused: r.refused } }, deleted: false };
+  }
+  if (v.movedTo) return v.movedTo.item === r.item ? { skip: "Already moved." } : { skip: `Already moved as ${v.movedTo.item}.` };
+  if (row.deleted) return { skip: "Removed in the Errand Book." };
+  return {
+    value: { ...v, movedTo: { item: r.item, ...(r.link ? { link: r.link } : {}), at: now.toISOString(), ...(v.sendHome ? {} : { late: true }) } },
+    deleted: true,
+  };
+}

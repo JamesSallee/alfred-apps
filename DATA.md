@@ -40,7 +40,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
-| `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only); `home-projects` (`tasks/home-*` only, from Home Projects) | read and write (source of truth for to-dos); never the chore board's fields |
+| `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only); `home-projects` (`tasks/home-*`; and `sendHome`, `movedTo`, `deleted` on errands James moves to Home Projects) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share; Alfred (one new find a week) | read; add one new find each Saturday; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
@@ -178,7 +178,8 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, homeTask, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, homeTask, sendHome, movedTo, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+| `settings` | `{ areas, homeSend? }` | The room's areas. `homeSend` true shows "Move to Home Projects" (off until one real test errand has been through). |
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
 
@@ -211,10 +212,25 @@ check `updated_at` hasn't moved since you read it (if it has, read again). Marki
 copy too (same fields as `nextRepeat`). Remove an errand by setting `deleted = true`, never by deleting the row: other
 devices hear about `deleted` at once, a missing row only at their next full read.
 
+**Moving an errand to Home Projects** (from 28 Dec 2026). "Move to Home Projects" in an errand's ⋯ menu (hidden until
+one real test errand has been through: `settings.homeSend` true shows it, as does opening `todo.html#home-test`). The page
+only writes `sendHome` `{ to, at }`: `to` is `{ project: "project-…" }` (picked from the house list), `{ newProject: true }`,
+or, for a repeating errand, `{ upkeep: { n, unit, next } }`. Home Projects collects marked errands every five minutes
+through the `home-projects` function, which adds `sendHome.collected` (ISO time) as it hands each over, and then answers:
+- made: the function sets `movedTo` `{ item, link?, at, late? }` (`item` is Home Projects' task-, project- or upkeep- id)
+  and `deleted = true`. The errand has left; it is not done. `late` = James pressed "Keep it here" after Home Projects
+  had already collected it (collection wins, so the job is never in both places).
+- refused: `sendHome.refused` holds the reason, and the errand stays until James keeps it here or tries again.
+Only James's errands go: never Maggie's chores, never a `home-projects` row, never a done one. A booked calendar block
+is left alone.
+
 **Alfred and Home Projects errands** (`source` "home-projects"). Treat them like any other errand James added:
 size them (giving a size clears `triage`), slot them at the Sunday plan, set `booked` after the booking. James may edit
 or tick them in the Errand Book as usual. Never write `source` or `homeTask`, and never add a `tasks/home-*` row
 yourself: anything for Home Projects goes through James. Where the errand came from is in `notes` (the link).
+Never write `sendHome` or `movedTo`: when an errand belongs in Home Projects, tell James and point him to "Move to Home
+Projects". An errand with `sendHome` is on its way: don't plan or slot it. A deleted row with `movedTo` lives in Home
+Projects now; don't count it as done or missed.
 
 **Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
 Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these
