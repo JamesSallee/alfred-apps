@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-28 · PR #??? · Home Projects' "Find a time" lands in the Errand Book
+## 2026-12-28 · PR #196 · Home Projects' "Find a time" lands in the Errand Book
 - For Alfred: errands with `source` "home-projects" (keys `tasks/home-*`) come from the "Find a time" button in Home Projects. They are always area Home and `wantsSlot`; size them (or leave `triage` for the Sunday plan) and offer slots on Sunday like any other, and set `booked` after booking as usual: Home Projects reads `booked`, `status` and `doneAt` back. Never write `source` or `homeTask`, and never add a `tasks/home-*` row yourself. Home Projects may tick or remove its own errand; if one closes after you've booked it, the calendar block stays until James asks you to move it.
 - Data: `todo` `tasks/*` gains `homeTask`, and `source` gains `home-projects`. New edge function `home-projects` (secret `HOME_PROJECTS_KEY`). No new keys or tables.
 
