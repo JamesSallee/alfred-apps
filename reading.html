@@ -397,17 +397,35 @@ details.bcase>summary{cursor:pointer;list-style:none}
 /* The records: the crate (owned, flipped through by divider) and the record cabinet (Need and Someday drawers). */
 .records{border-top:1px solid var(--rule);padding-top:12px;margin-top:6px}
 .records .bhead{align-items:center}
-.crate>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-end;gap:12px;padding:4px 0 10px}
-.crate>summary::-webkit-details-marker{display:none}
-.crate[open] .tapnote{display:none}
-.crate[open]>summary{padding-bottom:4px}
-.flip{position:relative;display:block;width:150px;height:64px;border-radius:3px 3px 6px 6px;flex:none;
-  background:linear-gradient(to bottom,transparent 0 24px,var(--wood) 24px 100%);box-shadow:inset 0 -6px 0 var(--wood-dk)}
-.flip i{position:absolute;bottom:14px;left:calc(10px + var(--n) * 21px);width:44px;height:44px;border-radius:2px;background:var(--c);
-  transform:rotate(calc((var(--n) - 2.5) * 3deg));box-shadow:1px 1px 0 rgba(0,0,0,.25);transition:transform .2s}
-.crate>summary:hover .flip i{transform:rotate(calc((var(--n) - 2.5) * 3deg)) translateY(-3px)}
-.crate[open] .flip{height:40px}
-.crate[open] .flip i{height:24px;bottom:10px}
+.vseg.rv{margin-left:0}
+.fliptools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 4px}
+.fliptools select{border:1px solid var(--line);border-radius:var(--r-control);background:var(--paper);padding:5px 10px;font:inherit;color:var(--ink)}
+.fliptools .abc{position:static;background:none;padding:0;margin:0}
+.fliptools .abc button[aria-current="true"]{background:var(--ox);color:var(--on-ox);border-radius:4px}
+/* The crate: the sleeve at the front faces you; the rest lean back either side, as when flipping through a bin. */
+.flipper{position:relative;height:300px;perspective:1100px;overflow:hidden;border-radius:10px;outline-offset:3px;touch-action:pan-y;user-select:none;
+  background:linear-gradient(to bottom,transparent 0 78%,var(--wood) 78% 92%,var(--wood-dk) 92%)}
+.stage{position:absolute;inset:0;transform-style:preserve-3d}
+.fsleeve{--d:0;--w:220px;position:absolute;left:50%;top:16px;width:var(--w);height:var(--w);margin-left:calc(var(--w) / -2);padding:0;border:0;background:none;cursor:pointer;
+  transform:translateX(calc(var(--d) * 64px + clamp(-1, var(--d), 1) * 90px)) translateZ(calc(min(var(--d), 0 - var(--d)) * 40px - 40px * clamp(0, var(--d) * var(--d), 1))) rotateY(calc(clamp(-1, var(--d), 1) * -58deg));
+  transition:transform .42s cubic-bezier(.2,.75,.25,1),opacity .3s;opacity:calc(1.15 - (max(var(--d), 0 - var(--d)) * .18))}
+.fsleeve.front{cursor:zoom-in}
+.fsleeve .sleeve.big{width:100%;height:100%;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.2)}
+.fsleeve.front .sleeve.big{box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.fnav{position:absolute;top:50%;transform:translateY(-60%);z-index:60;width:40px;height:56px;border:0;border-radius:8px;background:rgba(20,16,12,.45);color:#f6eedd;font:400 30px/1 var(--display);cursor:pointer}
+.fnav.prev{left:6px}.fnav.next{right:6px}
+.fnav:hover{background:rgba(20,16,12,.65)}
+.fcap{text-align:center;margin:8px 0 2px;min-height:44px}
+.fcap b{display:block;font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-lg)}
+.fcap .s{color:var(--muted);font-size:var(--t-sm)}
+.fcap .n{display:block;font-size:var(--t-xs)}
+.scrub{width:100%;accent-color:var(--ox)}
+@media (max-width:520px){.flipper{height:236px}.fsleeve{--w:168px;transform:translateX(calc(var(--d) * 38px + clamp(-1, var(--d), 1) * 70px)) translateZ(calc(0px - 40px * clamp(0, var(--d) * var(--d), 1) - max(var(--d), 0 - var(--d)) * 30px)) rotateY(calc(clamp(-1, var(--d), 1) * -62deg))}.fnav{width:34px;height:48px}}
+@media (prefers-reduced-motion: reduce){.fsleeve{transition:none}}
+.sleevepicks{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.sleevepicks button{border:0;background:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);font-size:var(--t-xs);width:100%}
+.sleevepicks img,.sleevepicks .sleeve{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:2px;margin-bottom:3px}
+.sleevepicks li.muted{grid-column:1/-1}
 .rlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));column-gap:24px}
 .rlist li{border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:6px}
 .rlist li.muted{font-style:italic;font-size:var(--t-sm);padding:8px 2px}
@@ -420,7 +438,10 @@ details.bcase>summary{cursor:pointer;list-style:none}
 .sleeve{position:relative;width:36px;height:36px;border-radius:2px;background:var(--c);color:#f6eedd;font:700 var(--t-sm) var(--display);
   display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .sleeve::after{content:"";position:absolute;width:30px;height:30px;right:-15px;top:-15px;border-radius:50%;background:radial-gradient(circle,#c9a85a 0 3px,#1b1712 4px 100%);opacity:.9}
-.sleeve.big{width:96px;height:96px;font-size:var(--t-xxl,32px)}
+.sleeve.art{background:var(--c)}
+.sleeve.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.sleeve.art:has(img)::after{display:none}
+.sleeve.big{width:96px;height:96px;font-size:40px}
 .sleeve.big::after{width:80px;height:80px;right:-40px;top:-40px;background:radial-gradient(circle,#c9a85a 0 8px,#1b1712 9px 100%)}
 .live{display:inline-block;border-radius:999px;background:var(--brass);color:#2b2218;font:700 10px var(--body);padding:1px 6px;margin-left:4px;vertical-align:1px;text-transform:uppercase;letter-spacing:.04em}
 .rcabh{margin-top:18px}
@@ -429,11 +450,9 @@ details.bcase>summary{cursor:pointer;list-style:none}
 .rdrawer .rdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}
 .rdrawer .rdh b{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-md)}
 .rdrawer .rdh::before{content:"";width:22px;height:6px;border-radius:3px;background:var(--brass);align-self:center}
-.rcab .bring{grid-column:1/-1;margin:0;color:#f6eedd;font-size:var(--t-sm);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media (max-width:640px){.rcab{grid-template-columns:1fr}.rlist.want li{flex-wrap:wrap}.rlist.want .rrow{flex-basis:100%}.rlist.want .row{margin:-4px 0 0 46px;padding-bottom:8px}}
 .rcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
 .rcard h2{margin:0 0 4px;font-size:var(--t-xl)}
-@media (prefers-reduced-motion: reduce){.flip i{transition:none}}
 /* One book */
 .bcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
 .bcover{width:96px;border-radius:3px;box-shadow:2px 3px 8px rgba(0,0,0,.25)}
@@ -546,7 +565,7 @@ details.bcase>summary{cursor:pointer;list-style:none}
     <div id="libCases"></div>
     <section class="records" id="records" aria-labelledby="recH">
       <div class="bhead"><b id="recH">The records</b><span class="s" id="recSub"></span>
-        <span class="row" style="margin-left:auto"><button class="btn" type="button" id="recAdd">+ Add a record</button></span></div>
+        <span class="row" style="margin-left:auto"><span class="vseg rv" role="group" aria-label="Show as" id="recViews"></span><button class="btn" type="button" id="recAdd">+ Add a record</button></span></div>
       <div id="recCrate"></div>
       <div class="bhead rcabh"><b>The record cabinet</b><span class="s">What you're after</span>
         <span class="row" style="margin-left:auto"><button class="btn quiet" type="button" id="recWant">+ Want one</button></span></div>
@@ -1890,6 +1909,19 @@ $("drawerDlg").addEventListener("click", (e) => {
       queueMicrotask(() => stop());
       drawerOpen = it.drawer; fillWho(); fillDrawer(); $("drawerDlg").showModal();
       history.replaceState(null, "", location.pathname);
+    });
+  }
+}
+// A link to one record (Pocket's want list uses these): reading.html?record=<id> opens it in the Library, once it has synced.
+{
+  const want = params.get("record");
+  if (want) {
+    if (location.hash !== "#library") location.hash = "#library";
+    const stop = store.subscribe(() => {
+      if (!store.get("records/" + want) || $("libDlg").open) return;
+      queueMicrotask(() => stop());
+      records.openRecord(want);
+      history.replaceState(null, "", location.pathname + "#library");
     });
   }
 }

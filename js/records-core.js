@@ -140,15 +140,30 @@ export function mergeFile(existing, incoming, { now, newId }) {
   return { added, got, same };
 }
 
-/** A record wish from the Wants & gifts drawer (tag "Records") -> a record for the cabinet. Its "check before buying" note is dropped. */
-export function fromWish(it, { now, newId, status = "someday" }) {
-  const p = parseWant(it.title);
-  const note = [p.note, String(it.note || "").replace(/check the record collection before buying\.?/i, "").trim()].filter(Boolean).join(" ");
-  return { id: newId(), artist: p.artist, album: p.album, year: p.year, genres: [], status, seenLive: false, note,
-    ...(it.price ? { price: it.price } : {}), addedAt: it.savedAt || now, source: "wants" };
+// ---------- Sleeve art (Apple's iTunes Search: free, no key, answers browsers directly) ----------
+export const itunesUrl = (r) => `https://itunes.apple.com/search?media=music&entity=album&limit=8&term=${encodeURIComponent(
+  [String(r.artist || "").replace(/^various artists$/i, ""), r.album].filter(Boolean).join(" ").replace(/\s*[([][^)\]]*[)\]]/g, ""))}`;
+
+/** iTunes results -> [{ cover, artist, album, year }], sleeves at 600px. */
+export function fromItunes(json) {
+  return (json?.results || []).filter((x) => x.artworkUrl100).map((x) => ({
+    cover: x.artworkUrl100.replace(/\/\d+x\d+(bb)?\.(jpg|png)$/, "/600x600bb.jpg"),
+    artist: x.artistName || "", album: x.collectionName || "", year: String(x.releaseDate || "").slice(0, 4),
+  }));
 }
-/** Which Wants & gifts wishes are single records (artist and album), as opposed to notes like "records by bands I've seen". */
-export const isRecordWish = (it) => !it.gotAt && (it.tags || []).includes("Records") && !!parseWant(it.title).artist;
+
+/** The sleeve that is surely this record: same album name and the artist agrees ("Various Artists" agrees with anyone). */
+export function pickSleeve(r, found) {
+  const album = nameKey(r.album), artist = artistKey(r.artist), various = /^various artists$/i.test(String(r.artist || "").trim());
+  const words = (k) => new Set(k.split(" ").filter(Boolean));
+  const agrees = (a) => {
+    if (various || !artist) return true;
+    const want = words(artist), got = words(artistKey(a));
+    return [...want].filter((w) => got.has(w)).length >= Math.min(want.size, 2);
+  };
+  const sameAlbum = (x) => { const k = nameKey(x.album); return k === album || k.startsWith(album + " ") || album.startsWith(k + " "); };
+  return found.find((x) => sameAlbum(x) && agrees(x.artist)) || null;
+}
 
 // ---------- Links out ----------
 export const spotifyUrl = (r) => `https://open.spotify.com/search/${encodeURIComponent([r.artist, r.album].filter(Boolean).join(" "))}`;

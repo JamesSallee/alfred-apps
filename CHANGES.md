@@ -6,7 +6,9 @@ What changed in the rooms that Alfred needs to know about. Newest first.
 - For Alfred: the Reading Room's Library tab now holds James's records: the crate (`records/*` with `status: "own"`)
   and the record cabinet (`need` and `someday` drawers for what he wants). It's the one record list; the Notion
   Record Collection is retired. Check the crate before suggesting a record; when he wants a record, add it to the
-  cabinet (Someday unless he says Need) instead of Wants & gifts. Write nothing else unless he asks.
+  cabinet (Someday unless he says Need) instead of Wants & gifts. Write nothing else unless he asks. The 239 Notion
+  records and the 21 record wishes from Wants & gifts were copied in once on 28 Dec (wishes now in Someday). The room
+  fills in sleeve art by itself; never write `cover`. A record's link is `reading.html?record=<id>`.
 - Data: `reading` gains `records/<id>`; see DATA.md.
 
 ## How to write an entry

@@ -56,13 +56,16 @@ test("loading a file adds new records, files wanted ones as got and leaves owned
   assert.deepEqual(added.map((r) => [r.id, r.artist, r.status, r.source]), [["n1", "New Band", "own", "file"]]);
 });
 
-test("a Wants & gifts record wish becomes a Someday record; notes and gifts aren't records", () => {
-  const wish = { title: "Some Band: Long Player (2017), before the show", tags: ["Records"], note: "Check the Record Collection before buying.", savedAt: "2026-11-01T00:00:00Z" };
-  assert.equal(R.isRecordWish(wish), true);
-  assert.equal(R.isRecordWish({ title: "Records by bands I've seen live", tags: ["Records"] }), false);
-  assert.equal(R.isRecordWish({ title: "Some Band: Long Player", tags: ["Gift ideas"] }), false);
-  assert.equal(R.isRecordWish({ ...wish, gotAt: "2026-12-01" }), false);
-  const r = R.fromWish(wish, { now: "x", newId: () => "r1" });
-  assert.deepEqual(r, { id: "r1", artist: "Some Band", album: "Long Player", year: "2017", genres: [], status: "someday", seenLive: false,
-    note: "before the show", addedAt: "2026-11-01T00:00:00Z", source: "wants" });
+test("sleeve art: iTunes answers come back at 600px, and only a sure match is taken", () => {
+  const found = R.fromItunes({ results: [
+    { artistName: "Someone Else", collectionName: "Long Player", artworkUrl100: "https://x/a/100x100bb.jpg", releaseDate: "2010-01-01T00:00:00Z" },
+    { artistName: "Some Band", collectionName: "Long Player (Deluxe Edition)", artworkUrl100: "https://x/b/100x100bb.jpg", releaseDate: "2010-01-01T00:00:00Z" },
+    { artistName: "Some Band", collectionName: "Other" },
+  ] });
+  assert.equal(found.length, 2);
+  assert.equal(found[1].cover, "https://x/b/600x600bb.jpg");
+  assert.equal(R.pickSleeve({ artist: "Band, Some", album: "Long Player" }, found)?.cover, "https://x/b/600x600bb.jpg");
+  assert.equal(R.pickSleeve({ artist: "Nobody", album: "Long Player" }, found), null);
+  assert.equal(R.pickSleeve({ artist: "Various Artists", album: "Long Player" }, found)?.cover, "https://x/a/600x600bb.jpg");
+  assert.match(R.itunesUrl({ artist: "Various Artists", album: "Film (Soundtrack)" }), /term=Film$/);
 });
