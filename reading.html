@@ -642,7 +642,7 @@ import { openStore, supabase } from "./js/sync.js";
 import { todoTasks, mirrorSoon } from "./js/rooms.js";
 import * as offline from "./js/reading-offline.js";
 import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClearing, shelfOf, findUrl, siteOf, archiveUrl, placeOf, itemsOf, suggestDrawer, fmtTotal, routeFor, isWants,
-  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, needsBetterLook, packToast, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
+  FEED, isFeed, isFeedLink, platformOf, SITES, isSites, looksLikeSite, isLinkTitle, isShortLink, isPictureLink, needsBetterLook, packToast, REC_GROUPS, recGroup, REC_LABEL, sendOn } from "./js/reading.js";
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 import { libraryRoom } from "./js/library-room.js";
@@ -780,6 +780,10 @@ $("capForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = $("capText").value.trim(); if (!text) return;
   const url = findUrl(text);
+  if (url && isPictureLink(url)) {
+    $("capNote").textContent = "That's a picture's address, not the article's. Copy the headline's link instead.";
+    return;
+  }
   if (url) {
     const title = text.replace(url, "").trim();
     const { it, dup } = add({ kind: "read", url, title, source: "paste" });
@@ -1510,6 +1514,14 @@ function route(h, from, btns, auto, onCancel, recsHtml = "") {
   $("routeDlg").oncancel = (e) => { if (!onCancel) return e.preventDefault(); clearInterval(timer); onCancel(); };
   $("routeDlg").showModal();
 }
+// Pressing on an email's picture shares the picture's address, which can't lead back to the article. Say so at once.
+function pictureOnly(url, title, minutes) {
+  route("That's the picture, not the article.",
+    "Go back and press and hold the headline instead, then share that link. Or open the article and share it from there.", [
+      ["Back to the email", "ox wide", () => finished("Nothing saved. Try the headline.")],
+      ["Keep the picture anyway", "quiet", () => shelve({ kind: "curio", url, title: title || "A picture from an email", minutes })],
+    ], null, () => finished("Nothing saved. Try the headline."));
+}
 async function takeShare() {
   let url = findUrl(params.get("url"), params.get("text"));
   const words = (params.get("text") || "").replace(url, "").trim();
@@ -1525,6 +1537,7 @@ async function takeShare() {
   if (isLinkTitle(title)) title = ""; // X sends its t.co link as the title; the link reader finds the real one
   let minutes = Number(params.get("min")) || null;
   const to = params.get("to");
+  if (url && isPictureLink(url)) return pictureOnly(url, title, minutes);
   if (!url || to === "curio") return shelve({ kind: "curio", url, title, minutes });
   if (to === "read") return shelve({ kind: "read", url, title, minutes });
   if (to === "larder") return toLarder(url);

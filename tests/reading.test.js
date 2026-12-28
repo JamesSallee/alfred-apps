@@ -199,3 +199,17 @@ test("a link sent as a title isn't a title (X shares), and shorteners are spotte
   assert.equal(needsBetterLook({ url: "https://example.com/a", title: "A real title" }), false);
   assert.equal(needsBetterLook({ title: "No link" }), false);
 });
+
+test("a picture's address from an email is spotted, and newsletter click trackers are followed", async () => {
+  const { isPictureLink, isShortLink } = await import("../js/reading.js");
+  const gmail = "https://ci3.googleusercontent.com/meips/ADKq_Nmadeup=s0-d-e1-ft#https://pocket-image-cache.com/150x150/filters:format(jpeg)/https%3A%2F%2Fexample-bucket.s3.amazonaws.com%2Fimages%2F0000-made-up.jpeg";
+  assert.equal(isPictureLink(gmail), true);
+  assert.equal(isPictureLink("https://ci5.googleusercontent.com/proxy/abc123=s0-d-e1-ft"), true);
+  assert.equal(isPictureLink("https://example.com/photos/cat.JPG"), true);
+  assert.equal(isPictureLink("https://example.com/feed#https://example.com/a.png"), true);
+  assert.equal(isPictureLink("https://www.bbc.com/culture/article/20261204-a-made-up-story"), false);
+  assert.equal(isPictureLink("https://example.com/jpeg-guide"), false);
+  assert.equal(isPictureLink("https://lh3.googleusercontent.com/a/profile"), false);
+  assert.equal(isPictureLink("not a link"), false);
+  assert.equal(isShortLink("https://clicks.mozilla.org/f/a/madeup~~/AAQ~/xyz"), true);
+});
