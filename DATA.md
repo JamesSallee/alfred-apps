@@ -284,6 +284,8 @@ order); never comment on how often he plays them.
 | `goodreads` | `{ importedAt, books: [{ gid, title, author, isbn, shelf, rating, dateRead, dateAdded }] }` | His Goodreads shelves (`shelf` currently-reading \| to-read \| read), from the library export he loads in the room now and then. Goodreads switched off its shelf feeds, so this is only as fresh as his last export; `importedAt` says how fresh. Goodreads stays where he keeps want-to-read and reading; nothing goes back to it. |
 | `nas` | `{ hash }` | SHA-256 of the NAS token for `library-nas`. Set up once; never touch, never the token itself. |
 | `nas-books` | `{ syncedAt, base, books: [{ cid, title, authors, isbn, year, series?, seriesIndex?, tags?, added? }] }` | The ebooks in Calibre-Web on James's NAS, sent nightly by `nas/library-sync.sh` through `library-nas` (titles only; files never leave the NAS). `cid` is Calibre's book id; `base` is Calibre-Web's tailnet address, so a book links to its page there. `tags` are Calibre's own (fine-grained; the room folds them into a dozen broad genres), `added` is the date Calibre took the book in. Only `library-nas` writes it. The Library shows them as the "On the NAS" case, joined to a paper book of the same title (that book's `forms.nas.cid` pins the match once saved). |
+| `share` | `{ token, since }` | The shared crate: guests open `crate.html?k=<token>` (James shows them a QR code from Share in the Library) and the `records-share` edge function checks the token. James makes, changes ("New link") or removes it (Stop sharing) in the room. Never touch it, and never pass the link on. |
+| `requests/<id>` | `{ record, artist, album, name, note, at }` | A guest's request from the shared crate: which record (`records/<record>`), the name they typed and an optional note. Written only by `records-share` (at most 40 waiting); shown above the crate until James ticks it Played, which removes it. |
 | `kindle` | `{ hash }` | SHA-256 of the Kindle's token for `reading-kindle` (KOReader's Wallabag sync). Set up once; never touch, never the token itself. |
 
 **Kindle:** KOReader on James's old Kindle syncs the unread shelf through `reading-kindle` (it poses as a Wallabag server). Each sync downloads unread shelf pieces as small text-only EPUBs and sends back the ones he marked finished, which get `readAt`. Pieces read in the room drop off the Kindle at its next sync.
@@ -314,6 +316,10 @@ to buy or give, check the crate; when he says he wants a record, add a `records/
 Don't move a record to the crate, edit or remove one unless he asks ("I got X" → `status: "own"`, `gotAt`). Record
 wishes no longer go in Wants & gifts (a record as a gift for someone else still does). Never a count of records as a
 target.
+
+**Shared crate:** guests see only owned records (artist, album, year, genres, sleeve, seen live), never notes, prices,
+dates or the cabinet, and can only leave a request. Alfred never reads or mentions guests' names from `requests/*`, never
+writes `share` or `requests/*`, and never suggests sharing the link with anyone.
 
 **The Saturday Three** (from 26 Dec 2026, James's yes): each Saturday Alfred suggests two unread pieces from the shelf and
 one new find from elsewhere. The new find is the only one he writes: one new `items/alf<YYYYMMDD>` row, `kind: "read"`,

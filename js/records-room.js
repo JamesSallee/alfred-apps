@@ -2,10 +2,13 @@
 // or as a list by artist, genre or seen live) and the record cabinet (what he wants: a Need drawer and a Someday drawer;
 // "Got it" files a record in the crate). Sleeve art comes from iTunes Search, a few a minute while the Library is open,
 // and is kept on the record (`cover`, with `coverAt` once looked for). The rules live in records-core.js.
-// Writes only `reading` records/*.
+// Sharing: `share` { token, since } lets guests open crate.html?k=<token> (records-share edge function) and leave
+// requests (`requests/<id>`), which show above the crate until James ticks them off. Writes `reading` records/*,
+// share and removes requests/*.
 import { esc } from "./ui.js";
 import { ymd } from "./dates.js";
 import * as R from "./records-core.js";
+import qrcode from "./vendor/qrcode-generator-2.0.4.mjs";
 
 const uid = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const nowIso = () => new Date().toISOString();
@@ -50,7 +53,52 @@ export function recordsRoom(ctx) {
     if (view === "flip" && mine.length) drawFlip(false);
     else dropBroken($("recCrate"));
     drawCabinet(q);
+    drawRequests();
     wake();
+  }
+
+  // ---------- Guests' requests ----------
+  const requests = () => store.list("requests/").map((x) => ({ id: x.key.slice(9), ...x.value })).filter((q) => q && q.record)
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  function drawRequests() {
+    const list = requests(), box = $("recReqs");
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<h3>Requests <span class="s">${plural(list.length, "waiting", "waiting")}</span><button class="btn quiet" type="button" data-reqclear style="margin-left:auto">Clear all</button></h3>
+      <ul class="rlist">${list.map((q) => { const r = rec(q.record) || { id: q.record, artist: q.artist, album: q.album };
+        return `<li><button class="rrow" type="button" data-reqshow="${esc(q.record)}">${art(r)}
+          <span><span class="t">${esc(r.album || q.album)}</span><span class="s">${esc(r.artist || q.artist || "")} · for ${esc(q.name)}${q.note ? " · “" + esc(q.note) + "”" : ""}</span></span></button>
+          <span class="row"><button class="btn" type="button" data-reqdone="${esc(q.id)}">Played</button></span></li>`; }).join("")}</ul>`;
+    dropBroken(box);
+  }
+
+  // ---------- Sharing the crate ----------
+  const share = () => store.get("share") || null;
+  const shareUrl = (t) => new URL(`crate.html?k=${encodeURIComponent(t)}`, location.href).href;
+  const newToken = () => { const b = crypto.getRandomValues(new Uint8Array(18)); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  function qrSvg(text) {
+    const q = qrcode(0, "M"); q.addData(text); q.make();
+    const n = q.getModuleCount(); let d = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code for the shared crate"><path d="${d}" fill="#1a1410"/></svg>`;
+  }
+  function openShare() {
+    const sh = share();
+    ctx.openSheet(`<h2>Share the crate</h2>
+      ${sh?.token ? `<p class="muted">Guests scan this, flip through what you own and ask for a record. Requests show above your crate. They see no notes, prices or the cabinet.</p>
+        <div class="qrbox">${qrSvg(shareUrl(sh.token))}<span class="link">${esc(shareUrl(sh.token))}</span></div>
+        <div class="row" style="justify-content:center"><button class="btn" type="button" id="shCopy">Copy the link</button><button class="btn quiet" type="button" id="shNew">New link</button><button class="btn quiet" type="button" id="shOff">Stop sharing</button></div>
+        <p class="muted" style="font-size:var(--t-xs)">A new link switches the old one off, for when it's been passed round further than you'd like.</p>`
+      : `<p class="muted">Make a link (and a QR code) that lets guests flip through the records you own and ask for one. They see no notes, prices or the cabinet, and can't change anything. Switch it off whenever you like.</p>
+        <div class="row"><button class="btn ox" type="button" id="shMake">Make the link</button></div>`}
+      <div class="foot"><span></span><button class="btn" type="button" data-close>Done</button></div>`);
+    const make = () => { store.set("share", { token: newToken(), since: nowIso() }); openShare(); };
+    $("shMake")?.addEventListener("click", make);
+    $("shNew")?.addEventListener("click", make);
+    $("shOff")?.addEventListener("click", () => { store.remove("share"); openShare(); ctx.toast("Sharing's off. The old link no longer opens."); });
+    $("shCopy")?.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(shareUrl(share().token)); ctx.toast("Link copied."); } catch { ctx.toast("Couldn't copy. Press and hold the link instead."); }
+    });
   }
 
   function listBody(shown, q) {
@@ -280,11 +328,20 @@ export function recordsRoom(ctx) {
   // ---------- Wiring ----------
   const box = $("records");
   $("recAdd").onclick = () => openAdd("own");
+  $("recShare").onclick = openShare;
   $("recWant").onclick = () => openAdd("someday");
   let swiped = false;
   box.addEventListener("click", (e) => {
     if (swiped) { swiped = false; return; } // the end of a swipe isn't a tap
-    const t = e.target.closest("[data-recview],[data-recmode],[data-rec],[data-recgot],[data-recmove],[data-jump],[data-flip],[data-flipto],[data-fid]"); if (!t) return;
+    const t = e.target.closest("[data-recview],[data-recmode],[data-rec],[data-recgot],[data-recmove],[data-jump],[data-flip],[data-flipto],[data-fid],[data-reqshow],[data-reqdone],[data-reqclear]"); if (!t) return;
+    if (t.dataset.reqdone) { const was = store.get("requests/" + t.dataset.reqdone); store.remove("requests/" + t.dataset.reqdone); ctx.toast("Ticked off.", () => was && store.set("requests/" + t.dataset.reqdone, was)); return; }
+    if (t.hasAttribute("data-reqclear")) { const was = store.list("requests/"); was.forEach((x) => store.remove(x.key)); ctx.toast("Requests cleared.", () => was.forEach((x) => store.set(x.key, x.value))); return; }
+    if (t.dataset.reqshow) {
+      const r = rec(t.dataset.reqshow); if (!r) return;
+      if (view === "flip" && r.status === "own") { only = "all"; if ($("recOnly")) $("recOnly").value = "all"; atId = r.id; drawFlip(); $("flipper")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else openRecord(r.id);
+      return;
+    }
     if (t.dataset.jump) { document.getElementById(t.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.recview) { view = t.dataset.recview; keep(); render(); return; }
     if (t.dataset.recmode) { mode = t.dataset.recmode; keep(); render(); return; }
@@ -316,7 +373,7 @@ export function recordsRoom(ctx) {
   box.addEventListener("pointercancel", () => (x0 = null));
   store.subscribe(() => {
     // A sleeve arriving mustn't rebuild the flip view (it would cut the animation short): redraw in place.
-    if (view === "flip" && $("stage") && crate().length) { head(); drawFlip(false); drawCabinet(ctx.query()); return; }
+    if (view === "flip" && $("stage") && crate().length) { head(); drawFlip(false); drawCabinet(ctx.query()); drawRequests(); return; }
     render();
   });
 
