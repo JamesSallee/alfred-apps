@@ -40,7 +40,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
-| `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only) | read and write (source of truth for to-dos); never the chore board's fields |
+| `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only); `home-projects` (`tasks/home-*` only, from Home Projects) | read and write (source of truth for to-dos); never the chore board's fields |
 | `podcast` | Recording Booth | the room; `wufr-sync` (`episodes/*` only, from the WUFR project) | read |
 | `reading` | Reading Room | the room, Chrome extension, Android share; Alfred (one new find a week) | read; add one new find each Saturday; add to Wants & gifts when asked |
 | `people` | Address book (in the Reading Room) | the room; `people-log` | read; never message text |
@@ -178,7 +178,7 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, homeTask, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
 
@@ -194,10 +194,27 @@ screen (Pocket, an Android launcher outside this repo). Treat them all alike: no
 - `alfred-gtasks` (watch / Google Tasks ticks) also makes a repeat's next copy, from 16 Dec 2026, through the same
   `nextRepeat` (`supabase/functions/alfred-gtasks/repeat.js`). Before that a watch tick ended the repeat.
 
+- Home Projects (part of salluebs.com, a separate project) has a "Find a time" button on James's house tasks. Since
+  28 Dec 2026 a press adds an errand through the `home-projects` edge function (`supabase/functions/home-projects`,
+  checked by `shape.js`), which can only touch keys `tasks/home-<Home Projects id>` whose row has `source`
+  "home-projects" and `homeTask` = that id. Its row: `{ id: "home-<id>", title, area: "Home", priority, status: "todo",
+  size? (else triage: true), due? (a real deadline only), planFor?, notes? (with a link back), wantsSlot: true,
+  source: "home-projects", homeTask: <its own task id>, created }`. It never writes `booked`, `calEvent`, `repeats`, or
+  any chore-board field, never uses area Chores, and never sends Maggie's tasks. A second press while the errand is open
+  changes nothing; once it's done or removed a press adds it afresh. Home Projects reads back only `status`, `booked`
+  `{ start, end }` and `doneAt` (plus whether the row is removed), and can close its own errand: "done" sets `status`
+  done, `doneAt` and `wantsSlot: false`; "remove" sets `deleted`. Neither touches `booked` or `calEvent`, so a calendar
+  block already made stays (Alfred tidies it if James asks). It won't close one James has made repeat.
+
 **How Alfred writes an errand.** Read the row just before writing; change only the fields you mean to and keep the rest;
 check `updated_at` hasn't moved since you read it (if it has, read again). Marking a repeat done means adding its next
 copy too (same fields as `nextRepeat`). Remove an errand by setting `deleted = true`, never by deleting the row: other
 devices hear about `deleted` at once, a missing row only at their next full read.
+
+**Alfred and Home Projects errands** (`source` "home-projects"). Treat them like any other errand James added:
+size them (giving a size clears `triage`), slot them at the Sunday plan, set `booked` after the booking. James may edit
+or tick them in the Errand Book as usual. Never write `source` or `homeTask`, and never add a `tasks/home-*` row
+yourself: anything for Home Projects goes through James. Where the errand came from is in `notes` (the link).
 
 **Chore board fields** (since 13 Dec 2026). The chore board, a separate household app outside the Study, shares the
 Chores-area tasks between James and Maggie, fairly by minutes, and shows them on a kitchen display. It writes these

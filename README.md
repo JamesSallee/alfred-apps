@@ -120,6 +120,13 @@ The one app shared with another person. Everything else stays private to its own
   to the "Alfred backups" page in Notion. Restore it from any room's account sheet. The scheduled calls also keep the
   free Supabase project from pausing.
 
+- **Home Projects' "Find a time".** Home Projects (salluebs.com, a separate project) posts a house task to
+  `supabase/functions/home-projects`, which adds it as a Home errand (`tasks/home-<id>`, `wantsSlot`) for Alfred to slot
+  on Sunday, reads back whether it's booked or done, and can close it. It needs the secret `HOME_PROJECTS_KEY` and can
+  touch nothing but its own rows. Set up: make a key (`openssl rand -hex 32`), save it as `HOME_PROJECTS_KEY` in
+  Supabase → Edge Functions → Secrets, hand the same key to Home Projects (never into a repo), and deploy with
+  `supabase functions deploy home-projects --no-verify-jwt`. The request and reply are at the top of its `index.ts`.
+
 ### Setting it up
 
 1. Notion → Settings → Connections → Develop or manage integrations → new internal integration. Copy its secret.
