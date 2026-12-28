@@ -18,6 +18,10 @@ James's approval rules still apply.
 
 ---
 
+## 2026-12-28 · PR #??? · Move an errand to Home Projects
+- For Alfred: an errand can now move to Home Projects from the Errand Book (hidden until one real test errand has been through). One carrying `sendHome` is on its way: don't plan or slot it. Once Home Projects takes it, the row is deleted with `movedTo`: it lives there now, so never count it as done or missed. When James mentions, or adds, something that belongs in Home Projects, tell him and point him to "Move to Home Projects"; never write `sendHome` or `movedTo` yourself. Don't switch the button on (`settings.homeSend`) without James's yes after the test.
+- Data: `todo` `tasks/*` gains `sendHome` and `movedTo`; `settings` gains `homeSend`. `home-projects` gains `incoming` and `received`. No new keys or tables.
+
 ## 2026-12-28 · PR #196 · Home Projects' "Find a time" lands in the Errand Book
 - For Alfred: errands with `source` "home-projects" (keys `tasks/home-*`) come from the "Find a time" button in Home Projects. They are always area Home and `wantsSlot`; size them (or leave `triage` for the Sunday plan) and offer slots on Sunday like any other, and set `booked` after booking as usual: Home Projects reads `booked`, `status` and `doneAt` back. Never write `source` or `homeTask`, and never add a `tasks/home-*` row yourself. Home Projects may tick or remove its own errand; if one closes after you've booked it, the calendar block stays until James asks you to move it.
 - For Alfred: Home Projects is now the only house list. Its short copy arrives nightly and on Sunday afternoons at `alfred` / `house` (titles, dates, status, safety, who it's for, how often it repeats). Once the Sunday plan switches over, read it there for house jobs instead of Notion House Projects; if `at` is over three days old, say the copy looks stale. Never write it. When James mentions something that belongs in Home Projects, tell him so he can reconcile it.

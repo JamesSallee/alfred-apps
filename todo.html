@@ -151,7 +151,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 .check input{accent-color:var(--green)}
 .bookedbox{background:var(--green-soft);border-radius:10px;padding:8px 10px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 14px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.2)}
-.toast button{background:none;border:0;color:var(--brass-soft);font-weight:700;text-decoration:underline}
+.toast button,.toast a{background:none;border:0;color:var(--brass-soft);font-weight:700;text-decoration:underline}
 </style>
 
 <div class="wrap">
@@ -264,6 +264,16 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
   </form>
 </dialog>
 
+<dialog id="homeDlg" aria-labelledby="hdh">
+  <form class="sheet" method="dialog" id="homeForm">
+    <h2 id="hdh">Move to Home Projects</h2>
+    <p class="sub" id="homeWhat"></p>
+    <div class="f" id="homePickF"><label class="label" for="homePick">Which project</label><select id="homePick"></select></div>
+    <p class="voice" id="homeNote"></p>
+    <div class="foot"><span></span><div class="row"><button class="btn quiet" type="button" id="homeCancel">Keep it here</button><button class="btn solid" type="submit">Send it over</button></div></div>
+  </form>
+</dialog>
+
 <dialog id="dateDlg" aria-labelledby="ddh">
   <form class="sheet" method="dialog" id="dateForm">
     <h2 id="ddh">Snooze until</h2>
@@ -281,6 +291,7 @@ import { today } from "./js/dates.js";
 import { errands as garageErrands } from "./js/garage.js";
 import { findUrl, siteOf, suggestDrawer, DRAWERS } from "./js/reading.js";
 import { parseQuery, searchTasks, highlight, snippet, fold } from "./js/search.js";
+import { homeSendOn, canSend, projectChoices, upkeepTo, markSend, unmark, sendState, newlyMoved } from "./js/home-send.js";
 mountShell("todo");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -525,9 +536,15 @@ function row(x, words = [], extra = "") {
   if (x.status === "doing") tags.push(`<span class="tag booked">doing</span>`);
   const who = choreOwner(x);
   if (who) tags.push(`<span class="tag who ${who}">${who === "maggie" ? "Maggie" : "James"}</span>`);
+  const going = sendState(x);
+  if (going === "sending") tags.push(`<span class="tag slot">going to Home Projects</span>`);
+  if (going === "collected") tags.push(`<span class="tag slot">Home Projects has it</span>`);
   // Asks: a booked time that's passed, or something snoozed three times.
   let ask = "";
-  if (x.booked?.start && new Date(x.booked.end || x.booked.start) < new Date()) {
+  if (going === "refused") {
+    ask = `<div class="ask"><span class="who">Home Projects</span>Didn't take it: ${esc(x.sendHome.refused)}
+      <span class="row"><button class="btn sm quiet" type="button" data-homekeep="${x.id}">Keep it here</button><button class="btn sm brass" type="button" data-homeretry="${x.id}">Try again</button></span></div>`;
+  } else if (x.booked?.start && new Date(x.booked.end || x.booked.start) < new Date()) {
     ask = `<div class="ask"><span class="who">Alfred</span>The time we booked has been and gone. Done, or shall I find another?
       <span class="row"><button class="btn sm solid" type="button" data-done="${x.id}">Done</button><button class="btn sm brass" type="button" data-reslot="${x.id}">Find another</button></span></div>`;
   } else if ((x.snoozes || 0) >= 3) {
@@ -547,10 +564,10 @@ function row(x, words = [], extra = "") {
 }
 
 // ---------- Actions ----------
-function toast(msg, undo) {
+function toast(msg, undo, link) {
   document.querySelector(".toast")?.remove();
   const el = Object.assign(document.createElement("div"), { className: "toast", role: "status" });
-  el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Undo</button>' : ""}`;
+  el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Undo</button>' : ""}${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Open</a>` : ""}`;
   if (undo) el.querySelector("button").onclick = () => { undo(); el.remove(); };
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 5000);
@@ -588,6 +605,8 @@ document.addEventListener("click", (e) => {
   if (d.done) { complete(d.done); return; }
   if (d.reslot) { const x = find(d.reslot); save({ ...x, booked: null, wantsSlot: true }); toast("I'll find another slot when we next speak."); return; }
   if (d.keep) { const x = find(d.keep); save({ ...x, snoozes: 0 }); return; }
+  if (d.homekeep) { save(unmark(find(d.homekeep))); return; }
+  if (d.homeretry) { const x = find(d.homeretry); const { refused, collected, ...mark } = x.sendHome; save({ ...x, sendHome: { ...mark, at: new Date().toISOString() } }); return; }
   if (d.drop) { const x = find(d.drop); const before = { ...x }; store.remove("tasks/" + x.id); mirrorSoon(); toast("Let go. No hard feelings.", () => save(before)); return; }
   if (d.unwait) { const x = find(d.unwait); save({ ...x, status: "todo" }); return; }
   if (d.wake) { const x = find(d.wake); save({ ...x, snoozeUntil: null }); return; }
@@ -628,6 +647,57 @@ function moveToReading(x) {
     () => { reading.remove("items/" + id); save(x); });
 }
 
+// ---------- House jobs belong in Home Projects ----------
+// The page only marks the errand (sendHome); Home Projects collects it within five minutes and answers through
+// supabase/functions/home-projects. Hidden until one real test errand has been through (js/home-send.js).
+const alfredStore = openStore("alfred");
+function homeMenu(x) {
+  if (!homeSendOn(store.get("settings"), location.hash)) return [];
+  if (sendState(x) === "sending" || sendState(x) === "collected") return [["Keep it here after all", () => {
+    const now = find(x.id); if (!now?.sendHome) return;
+    save(unmark(now));
+    toast(sendState(now) === "collected" ? "Kept here. If Home Projects already took it, it'll still move." : "Kept here.");
+  }]];
+  return canSend(x, choreOwner(x)) ? [["Move to Home Projects", () => pickHome(x)]] : [];
+}
+let homeFor = null;
+function pickHome(x) {
+  homeFor = x.id;
+  const up = upkeepTo(x);
+  $("homeWhat").textContent = x.title;
+  $("homePickF").hidden = !!up;
+  if (!up) {
+    const ps = projectChoices(alfredStore.get("house"));
+    $("homePick").innerHTML = `<option value="">New project</option>` + ps.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
+  }
+  const notes = [];
+  if (up) notes.push(`It repeats, so it goes in as upkeep, ${repeatLabel(x.repeats, x.season)}, and the whole repeat leaves the Errand Book.`);
+  if (x.area === "Chores") notes.push("It leaves the chore board too.");
+  if (x.booked?.start) notes.push("The calendar block stays put; ask me if it should move.");
+  notes.push("Home Projects collects it within five minutes. Until then you can keep it here.");
+  $("homeNote").textContent = notes.join(" ");
+  $("homeDlg").showModal();
+}
+$("homeForm").addEventListener("submit", () => {
+  const x = homeFor && find(homeFor); homeFor = null;
+  if (!x || !canSend(x, choreOwner(x))) return;
+  const to = upkeepTo(x) || ($("homePick").value ? { project: $("homePick").value } : { newProject: true });
+  save(markSend(x, to));
+  toast("Going to Home Projects.", () => { const now = find(x.id); if (now?.sendHome) save(unmark(now)); });
+});
+$("homeCancel").onclick = () => { homeFor = null; $("homeDlg").close(); };
+// Once Home Projects has made it, the errand leaves (the function marks it deleted with movedTo). Say so, once.
+const movedSeen = new Set((() => { try { return JSON.parse(localStorage.getItem("todo-moved-seen") || "[]"); } catch { return []; } })());
+function announceMoved() {
+  const since = new Date(Date.now() - 2 * 864e5).toISOString();
+  const fresh = newlyMoved(store.rows, movedSeen, since);
+  if (!fresh.length) return;
+  fresh.forEach((m) => movedSeen.add(m.key));
+  try { localStorage.setItem("todo-moved-seen", JSON.stringify([...movedSeen].slice(-200))); } catch {}
+  const m = fresh[0], more = fresh.length > 1 ? ` (and ${fresh.length - 1} more)` : "";
+  toast(`${m.late ? "Home Projects had already taken it: " : "Moved to Home Projects: "}${m.title}${more}.`, null, m.link);
+}
+
 // ---------- The ⋯ menu ----------
 let menuEl = null;
 function closeMenu() { menuEl?.remove(); menuEl = null; }
@@ -649,6 +719,7 @@ function openMenu(id, anchor) {
     ...handOver(x),
     null,
     ["Move to the Reading Room", () => moveToReading(x)],
+    ...homeMenu(x),
   ];
   items.forEach((it) => {
     if (!it) { menuEl.appendChild(Object.assign(document.createElement("div"), { className: "sep" })); return; }
@@ -842,5 +913,5 @@ function endDrag() {
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", () => { if (drag) { drag.li.classList.remove("dragging"); drag.over?.classList.remove("over"); drag = null; } });
 
-store.subscribe(() => { if (!drag) render(); });
+store.subscribe(() => { if (!drag) render(); announceMoved(); });
 </script>
