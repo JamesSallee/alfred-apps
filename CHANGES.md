@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-28 · PR #TBD · Shared crate and requests
+## 2026-12-28 · PR #200 · Shared crate and requests
 - For Alfred: James can share his crate with guests (a QR code in the Library opens `crate.html`), and they can ask
   for records. Requests (`requests/*`) sit above his crate until he ticks them. Nothing to do: never read guests'
   names, never write `share` or `requests/*`, never pass the link on.
