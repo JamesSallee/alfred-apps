@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-28 · PR #TBD · Records in the Library
+## 2026-12-28 · PR #199 · Records in the Library
 - For Alfred: the Reading Room's Library tab now holds James's records: the crate (`records/*` with `status: "own"`)
   and the record cabinet (`need` and `someday` drawers for what he wants). It's the one record list; the Notion
   Record Collection is retired. Check the crate before suggesting a record; when he wants a record, add it to the
