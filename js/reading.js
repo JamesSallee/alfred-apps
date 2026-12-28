@@ -68,7 +68,25 @@ export function isLinkTitle(t) {
 /** Link shorteners (X's t.co and friends): the real address is wherever they lead, which the link reader finds. */
 const SHORTENERS = new Set(["t.co", "bit.ly", "buff.ly", "ow.ly", "tinyurl.com", "trib.al", "dlvr.it", "lnkd.in", "flip.it",
   "fb.me", "goo.gl", "is.gd", "shorturl.at", "wapo.st", "nyti.ms", "bloom.bg", "reut.rs", "apne.ws", "cnn.it", "on.wsj.com", "s.id", "t.ly", "rb.gy"]);
-export const isShortLink = (url) => SHORTENERS.has(siteOf(url));
+// Newsletter click trackers lead to the article the same way (Ten Tabs from Firefox sends every headline through one).
+const TRACKERS = new Set(["clicks.mozilla.org"]);
+export const isShortLink = (url) => SHORTENERS.has(siteOf(url)) || TRACKERS.has(siteOf(url));
+
+const PICTURE = /\.(jpe?g|png|gif|webp|avif|heic|heif|bmp|svg)$/i;
+/**
+ * A link that is only a picture, not a page. Pressing on a picture in an email (the Gmail app especially) shares the
+ * picture's address: Gmail's image proxy (googleusercontent.com/meips/… or /proxy/…, the picture's own address after
+ * the #), or a plain .jpg/.png. Nothing in such a link leads back to the article, so the room says so instead of shelving it.
+ */
+export function isPictureLink(url) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  const host = u.hostname.replace(/^www\./, "");
+  if (/(^|\.)googleusercontent\.com$/.test(host) && /^\/(meips|proxy)\//.test(u.pathname)) return true;
+  if (PICTURE.test(u.pathname)) return true;
+  const inner = decodeURIComponent(u.hash.slice(1)); // Gmail keeps the picture's own address after the #
+  return /^https?:\/\//i.test(inner) && PICTURE.test(inner.replace(/[?#].*$/, ""));
+}
 
 /** A piece that came in with a link for a title or a shortener for an address, so the link reader should look again. */
 export const needsBetterLook = (it) => !!it?.url && (isLinkTitle(it.title) || isShortLink(it.url));
