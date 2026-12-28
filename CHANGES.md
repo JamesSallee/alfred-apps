@@ -18,7 +18,7 @@ James's approval rules still apply.
 
 ---
 
-## 2026-12-28 · PR #??? · Move an errand to Home Projects
+## 2026-12-28 · PR #198 · Move an errand to Home Projects
 - For Alfred: an errand can now move to Home Projects from the Errand Book (hidden until one real test errand has been through). One carrying `sendHome` is on its way: don't plan or slot it. Once Home Projects takes it, the row is deleted with `movedTo`: it lives there now, so never count it as done or missed. When James mentions, or adds, something that belongs in Home Projects, tell him and point him to "Move to Home Projects"; never write `sendHome` or `movedTo` yourself. Don't switch the button on (`settings.homeSend`) without James's yes after the test.
 - Data: `todo` `tasks/*` gains `sendHome` and `movedTo`; `settings` gains `homeSend`. `home-projects` gains `incoming` and `received`. No new keys or tables.
 
