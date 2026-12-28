@@ -2,6 +2,13 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-28 · PR #TBD · Records in the Library
+- For Alfred: the Reading Room's Library tab now holds James's records: the crate (`records/*` with `status: "own"`)
+  and the record cabinet (`need` and `someday` drawers for what he wants). It's the one record list; the Notion
+  Record Collection is retired. Check the crate before suggesting a record; when he wants a record, add it to the
+  cabinet (Someday unless he says Need) instead of Wants & gifts. Write nothing else unless he asks.
+- Data: `reading` gains `records/<id>`; see DATA.md.
+
 ## How to write an entry
 
 One entry per merged PR that changes data or what Alfred should do. Leave out purely visual changes.

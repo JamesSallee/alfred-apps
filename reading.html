@@ -394,6 +394,46 @@ details.bcase>summary{cursor:pointer;list-style:none}
 .grshelf .t{display:block;font-weight:600}
 .own,.owntag{border:0;border-radius:999px;background:var(--brass);color:#2b2218;font:600 var(--t-xs) var(--body);padding:3px 9px;cursor:pointer;white-space:nowrap}
 .owntag{display:inline-block;cursor:default;margin-left:6px;vertical-align:1px}
+/* The records: the crate (owned, flipped through by divider) and the record cabinet (Need and Someday drawers). */
+.records{border-top:1px solid var(--rule);padding-top:12px;margin-top:6px}
+.records .bhead{align-items:center}
+.crate>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-end;gap:12px;padding:4px 0 10px}
+.crate>summary::-webkit-details-marker{display:none}
+.crate[open] .tapnote{display:none}
+.crate[open]>summary{padding-bottom:4px}
+.flip{position:relative;display:block;width:150px;height:64px;border-radius:3px 3px 6px 6px;flex:none;
+  background:linear-gradient(to bottom,transparent 0 24px,var(--wood) 24px 100%);box-shadow:inset 0 -6px 0 var(--wood-dk)}
+.flip i{position:absolute;bottom:14px;left:calc(10px + var(--n) * 21px);width:44px;height:44px;border-radius:2px;background:var(--c);
+  transform:rotate(calc((var(--n) - 2.5) * 3deg));box-shadow:1px 1px 0 rgba(0,0,0,.25);transition:transform .2s}
+.crate>summary:hover .flip i{transform:rotate(calc((var(--n) - 2.5) * 3deg)) translateY(-3px)}
+.crate[open] .flip{height:40px}
+.crate[open] .flip i{height:24px;bottom:10px}
+.rlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));column-gap:24px}
+.rlist li{border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:6px}
+.rlist li.muted{font-style:italic;font-size:var(--t-sm);padding:8px 2px}
+.rlist.want{grid-template-columns:1fr}
+.rlist.want .row{flex:none;gap:4px}
+.rrow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;flex:1;min-width:0;border:0;background:none;padding:6px 2px;text-align:left;cursor:pointer;color:var(--ink)}
+.rrow .t{display:block;font-weight:600;line-height:1.25}
+.rrow .s{display:block;color:var(--muted);font-size:var(--t-sm)}
+/* A sleeve: a square of colour with a record peeking out of the top right. */
+.sleeve{position:relative;width:36px;height:36px;border-radius:2px;background:var(--c);color:#f6eedd;font:700 var(--t-sm) var(--display);
+  display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sleeve::after{content:"";position:absolute;width:30px;height:30px;right:-15px;top:-15px;border-radius:50%;background:radial-gradient(circle,#c9a85a 0 3px,#1b1712 4px 100%);opacity:.9}
+.sleeve.big{width:96px;height:96px;font-size:var(--t-xxl,32px)}
+.sleeve.big::after{width:80px;height:80px;right:-40px;top:-40px;background:radial-gradient(circle,#c9a85a 0 8px,#1b1712 9px 100%)}
+.live{display:inline-block;border-radius:999px;background:var(--brass);color:#2b2218;font:700 10px var(--body);padding:1px 6px;margin-left:4px;vertical-align:1px;text-transform:uppercase;letter-spacing:.04em}
+.rcabh{margin-top:18px}
+.rcab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--wood-dk);padding:10px;border-radius:10px}
+.rdrawer{background:var(--paper);border-radius:6px;padding:8px 12px 10px;box-shadow:inset 0 3px 0 rgba(0,0,0,.08);min-width:0}
+.rdrawer .rdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px}
+.rdrawer .rdh b{font-family:var(--display);font-weight:var(--display-w);font-size:var(--t-md)}
+.rdrawer .rdh::before{content:"";width:22px;height:6px;border-radius:3px;background:var(--brass);align-self:center}
+.rcab .bring{grid-column:1/-1;margin:0;color:#f6eedd;font-size:var(--t-sm);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.rcab{grid-template-columns:1fr}.rlist.want li{flex-wrap:wrap}.rlist.want .rrow{flex-basis:100%}.rlist.want .row{margin:-4px 0 0 46px;padding-bottom:8px}}
+.rcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.rcard h2{margin:0 0 4px;font-size:var(--t-xl)}
+@media (prefers-reduced-motion: reduce){.flip i{transition:none}}
 /* One book */
 .bcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
 .bcover{width:96px;border-radius:3px;box-shadow:2px 3px 8px rgba(0,0,0,.25)}
@@ -498,12 +538,20 @@ details.bcase>summary{cursor:pointer;list-style:none}
     <div class="head"><div class="eyebrow">Owned</div><h2 id="libH">The library</h2><div class="sub" id="libSub"></div></div>
     <div class="tools">
       <button class="btn ox" type="button" id="libAdd">+ Add a book</button>
-      <label for="libQ" hidden>Search the library</label><input id="libQ" type="search" placeholder="Search titles, authors, who has it…">
+      <label for="libQ" hidden>Search the library</label><input id="libQ" type="search" placeholder="Search books and records…">
       <label for="libSort" hidden>Sort</label>
       <select id="libSort"><option value="author">By author</option><option value="title">By title</option><option value="new">Newest first</option></select>
     </div>
     <div class="lent" id="libLent" hidden></div>
     <div id="libCases"></div>
+    <section class="records" id="records" aria-labelledby="recH">
+      <div class="bhead"><b id="recH">The records</b><span class="s" id="recSub"></span>
+        <span class="row" style="margin-left:auto"><button class="btn" type="button" id="recAdd">+ Add a record</button></span></div>
+      <div id="recCrate"></div>
+      <div class="bhead rcabh"><b>The record cabinet</b><span class="s">What you're after</span>
+        <span class="row" style="margin-left:auto"><button class="btn quiet" type="button" id="recWant">+ Want one</button></span></div>
+      <div class="rcab" id="recCab"></div>
+    </section>
     <div class="gr">
       <div class="bhead"><b>Goodreads</b><span class="s" id="libGrSub"></span></div>
       <div id="libGr"></div>
@@ -646,6 +694,7 @@ import { DRAWERS, SHELVES, ARCHIVE, ATTIC_DAYS, CLEAR_DAYS, clearsIn, dueForClea
 import { bookView, personsOf, wipeName, agoText, routesText, ROUTE_LABEL, STATUS_LABEL } from "./js/people.js";
 import { ymd } from "./js/dates.js";
 import { libraryRoom } from "./js/library-room.js";
+import { recordsRoom } from "./js/records-room.js";
 mountShell("reading");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
@@ -660,6 +709,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const nowIso = () => new Date().toISOString();
 const S = () => store.get("settings") || {};
 let library = null; // the Library tab, wired further down; the Wants & gifts drawer asks it what's already owned
+let records = null; // the records in the Library, likewise
 
 // ---------- The dusty manuscript (app "wend": years/NNNN, copied in by the database each morning) ----------
 {
@@ -1037,7 +1087,9 @@ function drawerRow(it, wants, got = false) {
     ? `<button class="btn quiet" type="button" data-ungot="${it.id}">Back in</button><button class="btn quiet" type="button" data-bingot="${it.id}">Bin it</button>`
     : `${wants ? `<button class="btn" type="button" data-got="${it.id}">Got it</button>` : ""}${sites && it.url ? `<a class="btn ox" href="${esc(it.url)}" target="_blank" rel="noopener" data-opened="${it.id}">Visit ↗</a>` : ""}<button class="btn quiet" type="button" data-edit="${it.id}">Edit</button>`;
   const mine = wants && !got ? library?.owned(it.title) : null;
-  const own = mine ? `<button class="owntag" type="button" data-ownbook="${esc(mine.id)}" title="${esc(mine.title)} is on your shelves">You own this</button>` : "";
+  const disc = wants && !got && !mine ? records?.owned(it.title) : null;
+  const own = mine ? `<button class="owntag" type="button" data-ownbook="${esc(mine.id)}" title="${esc(mine.title)} is on your shelves">You own this</button>`
+    : disc ? `<button class="owntag" type="button" data-ownrec="${esc(disc.id)}" title="${esc(disc.album)} is in your crate">You own this</button>` : "";
   return `<li><span class="thumbrow">${pic}<span>${link}${own}<span class="s">${meta}</span></span></span><span class="acts">${acts}</span></li>`;
 }
 function fillDrawer() {
@@ -1812,12 +1864,20 @@ library = libraryRoom({
     return data;
   },
 });
+records = recordsRoom({
+  store, $, toast,
+  openSheet(html) { $("libSheet").innerHTML = html; if (!$("libDlg").open) $("libDlg").showModal(); },
+  closeSheet() { $("libDlg").close(); },
+  query: () => $("libQ").value,
+});
+$("libQ").addEventListener("input", () => records.render());
 $("libDlg").addEventListener("close", () => sheetClose?.());
 $("libDlg").addEventListener("click", (e) => { if (e.target.closest("[data-close]") || e.target === $("libDlg")) $("libDlg").close(); });
 // A wish in Wants & gifts that's already on the shelves says so; the tag opens the book.
 $("drawerDlg").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-ownbook]"); if (!t) return;
-  $("drawerDlg").close(); location.hash = "#library"; library.openBook(t.dataset.ownbook);
+  const t = e.target.closest("[data-ownbook],[data-ownrec]"); if (!t) return;
+  $("drawerDlg").close(); location.hash = "#library";
+  t.dataset.ownrec ? records.openRecord(t.dataset.ownrec) : library.openBook(t.dataset.ownbook);
 });
 
 // From the Breather (index.html#breather): reading.html?curio=<id> opens that curiosity's drawer, once it has synced.
