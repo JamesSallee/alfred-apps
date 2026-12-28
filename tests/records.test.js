@@ -10,6 +10,9 @@ test("the same record matches however it's typed", () => {
   assert.equal(idx.find({ artist: "mountain goats", album: "TALLAHASSEE" })?.id, "a");
   assert.equal(idx.find({ artist: "Made-up Band and Friends", album: "First Light" })?.id, "b");
   assert.equal(idx.find({ artist: "Mountain Goats", album: "Sunset Tree" }), null);
+  const lib = R.recordIndex([{ id: "c", artist: "Example, Pat", album: "Songs" }, { id: "d", artist: "Zebras, The", album: "Stripes" }]);
+  assert.equal(lib.find({ artist: "Pat Example", album: "Songs" })?.id, "c");
+  assert.equal(lib.find({ artist: "The Zebras", album: "Stripes" })?.id, "d");
 });
 
 test("a wish's title splits into artist, album, year and note", () => {

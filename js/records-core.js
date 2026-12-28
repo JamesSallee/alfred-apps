@@ -15,7 +15,9 @@ export function nameKey(s) {
     .replace(/[([][^)\]]*(deluxe|remaster|edition|expanded|anniversary|reissue|mono|stereo|bonus)[^)\]]*[)\]]/g, "")
     .replace(/&/g, " and ").replace(/^\s*the\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
-export const recordKey = (r) => nameKey(r.artist) + "|" + nameKey(r.album);
+/** An artist matches in either order ("Bowie, David" is "David Bowie"; "Beatles, The" is "The Beatles"). */
+export const artistKey = (a) => nameKey(String(a || "").replace(/,\s*(the|thee|a)\s*$/i, "")).split(" ").filter((w) => w && w !== "and").sort().join(" ");
+export const recordKey = (r) => artistKey(r.artist) + "|" + nameKey(r.album);
 
 /** Finds a record already in the room (any status), by artist and album. */
 export function recordIndex(list) {
@@ -37,7 +39,7 @@ export function parseWant(text) {
 }
 
 /** Sorting artists as a shop does: "The Beatles" under B. */
-export const sortName = (artist) => String(artist || "").replace(/^\s*the\s+/i, "").trim() || "?";
+export const sortName = (artist) => String(artist || "").replace(/^\s*(the|a)\s+/i, "").trim() || "?";
 export function letterOf(artist) {
   const c = sortName(artist).charAt(0).toUpperCase();
   return /[A-Z]/.test(c) ? c : "#";
