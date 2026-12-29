@@ -399,8 +399,15 @@ Never edit or delete other rows: this room is shared with Maggie.
 
 **Variety rule** (`js/wardrobe-variety.js`, the same one the morning note follows): a piece is "seen" on a day it
 was worn (`wears`) or suggested (see `outfits/<date>` above, and the morning note's outfit). Shirts and tops rest 7
-days, knitwear, blazers, jackets and suits 4, trousers and jeans 3; shoes, belts, coats, ties and accessories may
-repeat. A top-and-trousers pairing waits 14 days. About once a week one piece unseen for 30 days is brought back.
+days, knitwear, blazers, jackets and suits 4, trousers and jeans 3. A top-and-trousers pairing waits 14 days.
+**Everything gets a turn** (James, 29 Dec 2026: he wants to wear everything he owns): every outfit includes at least
+one piece whose turn it is, never-seen first, then whatever has waited longest, looking back through every stored
+`outfits/<date>`, morning-note outfit and wear (`turnQueue`). Shoes, belts and coats seen in the last two days take a
+turn with another if the weather allows; ties and accessories may repeat. Some pieces wait for their moment instead
+(`waitsForMoment`): suits, ties, activewear, swimwear, anything Formal, sports jerseys, pieces tagged only game day /
+formal / occasion / active, and coats, jackets, knitwear, shorts and shoes out of season (T-shirts, shirts and polos
+are never out of season). **Casual is the default dress level every day**, weekdays included; "On camera today" on
+Today asks for a collar or a decent jumper on top (a jumper over a band T-shirt now and then is fine).
 
 **Alfred:** check occasions when an event or trip is coming; nudge packing and tailoring pick-ups.
 

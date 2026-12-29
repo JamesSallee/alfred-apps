@@ -1,4 +1,7 @@
 // The variety rule for outfit suggestions, shared by "Dress me" and (in words) the morning note.
+// Since 29 Dec 2026 it also takes turns: James wants to wear everything he owns, so every outfit brings in at least
+// one piece whose turn it is (never seen first, then whatever has waited longest), and shoes, belts and coats take
+// turns too. Some pieces wait for their moment instead (suits, ties, jerseys, formal and out-of-season pieces).
 // Wears are rarely logged, so a piece counts as "seen" on a day it was worn, or on a day Alfred suggested it and it
 // plausibly went on: the first outfit of a "Dress me", any other outfit he wore, rated 👍 or put on the board, and the
 // morning note's outfit. Pure functions: pieces and days in, plain lists out.
@@ -48,6 +51,46 @@ export function lastSeen(pieces, seen) {
   return m;
 }
 
+/** Categories where the seasons tag matters. T-shirts, shirts and polos go under a layer in any season. */
+const SEASONAL = new Set(["Coat", "Jacket", "Shorts", "Shoes", "Knitwear", "Swimwear"]);
+/** Shoes, belts and coats take turns: one seen in the last two days is asked to make way, if the weather allows. */
+export const CHANGE = { Shoes: 2, Belt: 2, Coat: 2 };
+const MOMENT_CATS = new Set(["Suit", "Tie", "Activewear", "Swimwear"]);
+
+/** The season of a YYYY-MM-DD date (northern hemisphere, by month). */
+export function seasonOf(date) {
+  const m = +date.slice(5, 7);
+  return m <= 2 || m === 12 ? "Winter" : m <= 5 ? "Spring" : m <= 8 ? "Summer" : "Autumn";
+}
+
+/** Pieces that wait for their moment rather than their turn: suits, ties, activewear, formal pieces, sports jerseys
+ * and game-day kit, and seasonal pieces out of season. */
+export function waitsForMoment(p, today) {
+  if (MOMENT_CATS.has(p.category) || p.formality === "Formal") return true;
+  if (/jersey/i.test(p.name || "")) return true;
+  const st = p.styles || [];
+  if (st.length && st.every((s) => ["gameday", "formal", "occasion", "active"].includes(s))) return true;
+  if (SEASONAL.has(p.category) && Array.isArray(p.seasons) && p.seasons.length && !p.seasons.includes(seasonOf(today))) return true;
+  return false;
+}
+
+/**
+ * Whose turn it is: every piece not waiting for its moment, never-seen first, then longest waiting.
+ * `dates` is every day with a stored outfit or morning note (any age); wears count too. [{ id, last }] (last null = never).
+ */
+export function turnQueue(pieces, today, dates, outfitsOn, noteOn = () => []) {
+  const last = new Map();
+  const see = (id, d) => { if (d <= today && (!last.has(id) || last.get(id) < d)) last.set(id, d); };
+  for (const p of pieces) for (const d of p.wears || []) see(p.id, d);
+  for (const d of new Set(dates)) {
+    for (const o of countedOutfits(outfitsOn(d))) for (const id of o.piece_ids || []) see(id, d);
+    for (const id of noteOn(d) || []) see(id, d);
+  }
+  return pieces.filter((p) => !waitsForMoment(p, today))
+    .map((p) => ({ id: p.id, last: last.get(p.id) || null }))
+    .sort((a, b) => (a.last === b.last ? 0 : a.last === null ? -1 : b.last === null ? 1 : a.last.localeCompare(b.last)));
+}
+
 /**
  * What "Dress me" should know: pieces still resting (with the day they're free), top-and-bottom pairings from the
  * last 14 days, and whether to bring in a piece unseen for a month (about once a week).
@@ -77,5 +120,7 @@ export function varietyBrief(pieces, today, outfitsOn, noteOn) {
     const before = seen.filter((x) => x.date < s.date && x.ids.includes(id)).at(-1)?.date || byId.get(id)?.wears?.filter((w) => w < s.date).at(-1);
     return !before || daysBetween(before, s.date) >= UNSEEN_DAYS;
   }));
-  return { resting, pairs: [...pairs], unseen, wantUnseen: !freshlyBack && unseen.length > 0 };
+  // Shoes, belts and coats seen in the last couple of days: take a turn with another, weather permitting.
+  const change = pieces.filter((p) => CHANGE[p.category] && last.get(p.id) && daysBetween(last.get(p.id), today) < CHANGE[p.category]).map((p) => p.id);
+  return { resting, pairs: [...pairs], unseen, wantUnseen: !freshlyBack && unseen.length > 0, change };
 }
