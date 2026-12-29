@@ -5,6 +5,7 @@
 import { esc } from "./ui.js";
 import { ymd } from "./dates.js";
 import * as L from "./library-core.js";
+import { shelfArt } from "./fx-banner.js";
 
 const uid = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const nowIso = () => new Date().toISOString();
@@ -16,12 +17,14 @@ const by = (b) => (b.authors || []).join(", ");
 export function libraryRoom(ctx) {
   const { store, $ } = ctx;
   let q = "", sort = "author", stopCam = null, addForm = "paper";
-  const openCases = new Set();
   // How each case is shown: spines on planks, or a list you can browse (the NAS's hundreds read better as a list).
   const pref = (() => { try { return JSON.parse(localStorage.getItem("lib-view") || "{}"); } catch { return {}; } })();
   const view = { paper: "spines", nas: "list", kindle: "list", ...(pref.view || {}) };
   const browse = { paper: "all", nas: "all", kindle: "all", ...(pref.browse || {}) };
-  const keepPref = () => { try { localStorage.setItem("lib-view", JSON.stringify({ view, browse })); } catch { /* private mode */ } };
+  // Which cases he has folded or opened (the records too); a case he hasn't touched follows its default.
+  const opened = { ...(pref.open || {}) };
+  const isOpen = (id, dflt) => (id in opened ? !!opened[id] : dflt);
+  const keepPref = () => { try { localStorage.setItem("lib-view", JSON.stringify({ view, browse, open: opened })); } catch { /* private mode */ } };
 
   const own = () => store.list("books/").map((x) => ({ id: x.key.slice(6), ...x.value })).filter((b) => b && b.title);
   const nas = () => store.get("nas-books") || null;
@@ -33,6 +36,10 @@ export function libraryRoom(ctx) {
   const gr = () => store.get("goodreads") || null;
 
   // ---------- The page ----------
+  /** A case's band: its drawing, its name and what's in it. The whole band folds the case. */
+  const caseHead = (id, name, sub) => `<summary class="casehead"><span class="fold" aria-hidden="true"></span>
+    <span class="cn"><b>${esc(name)}</b><span class="s">${esc(sub)}</span></span>${shelfArt(id)}</summary>`;
+
   function render() {
     const all = books(), idx = L.ownedIndex(all);
     const grRead = new Set((gr()?.books || []).filter((b) => b.shelf === "read").map((b) => idx.find(b)?.id).filter(Boolean));
@@ -54,14 +61,15 @@ export function libraryRoom(ctx) {
     $("libCases").innerHTML = L.CASES.map((c) => {
       const mine = shown.filter(c.has);
       if (c.id !== "paper" && !all.some(c.has)) return ""; // the NAS and Kindle cases appear once they hold something
-      const head = `<b>${esc(c.name)}</b><span class="s">${esc(c.sub)} · ${mine.length}${c.id === "nas" && nas()?.syncedAt ? " · checked " + esc(dayTxt(nas().syncedAt.slice(0, 10))) : ""}</span>
-        <span class="vseg" role="group" aria-label="Show as">${[["spines", "Spines"], ["list", "List"]].map(([k, n]) =>
-          `<button type="button" data-view="${c.id}:${k}" aria-pressed="${view[c.id] === k}">${n}</button>`).join("")}</span>`;
+      const tools = `<div class="casetools"><span class="vseg" role="group" aria-label="Show ${esc(c.name)} as">${[["spines", "Spines"], ["list", "List"]].map(([k, n]) =>
+          `<button type="button" data-view="${c.id}:${k}" aria-pressed="${view[c.id] === k}">${n}</button>`).join("")}</span></div>`;
       const body = !mine.length ? `<p class="empty">${q ? "Nothing here matches." : "An empty shelf. + Add a book, or scan one."}</p>`
         : view[c.id] === "list" ? listBody(c.id, mine, isRead) : `<div class="planks">${mine.map(spine).join("")}</div>`;
-      // A big case (the NAS holds hundreds) stays shut until opened or searched, so the page doesn't become a wall.
-      if (mine.length > 60 && !q) return `<details class="bcase big" aria-label="${esc(c.name)}"${openCases.has(c.id) ? " open" : ""} data-case="${c.id}"><summary class="bhead">${head}<span class="s tapnote"> · tap to open</span></summary>${body}</details>`;
-      return `<section class="bcase" aria-label="${esc(c.name)}"><div class="bhead">${head}</div>${body}</section>`;
+      // Every case folds. A search opens them all; otherwise each stays as he left it, and a big one (the NAS holds
+      // hundreds) starts shut so the page doesn't become a wall.
+      const open = q ? true : isOpen(c.id, mine.length <= 60);
+      return `<details class="bcase shelfcase" data-case="${c.id}"${open ? " open" : ""}>${caseHead(c.id, c.name,
+        `${c.sub} · ${mine.length}${c.id === "nas" && nas()?.syncedAt ? " · checked " + dayTxt(nas().syncedAt.slice(0, 10)) : ""}`)}${tools}${body}</details>`;
     }).join("");
     $("libCases").querySelectorAll(".brow img").forEach((img) => (img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), { className: "nocov" }))));
 
@@ -398,7 +406,7 @@ export function libraryRoom(ctx) {
 
   // ---------- Wiring ----------
   $("libAdd").onclick = () => openAdd("scan");
-  $("libQ").addEventListener("input", (e) => { q = e.target.value; render(); });
+  $("libQ").addEventListener("input", (e) => { q = e.target.value; render(); if (recBox) recBox.open = q ? true : isOpen("records", true); });
   $("libSort").addEventListener("change", (e) => { sort = e.target.value; render(); });
   $("library").addEventListener("click", (e) => {
     const v = e.target.closest("[data-view],[data-browse],[data-jump]");
@@ -406,16 +414,20 @@ export function libraryRoom(ctx) {
       e.preventDefault(); // a toggle inside a case's heading mustn't fold the case
       if (v.dataset.jump) { document.getElementById(v.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       const [c, k] = (v.dataset.view || v.dataset.browse).split(":");
-      (v.dataset.view ? view : browse)[c] = k; openCases.add(c); keepPref(); render(); return;
+      (v.dataset.view ? view : browse)[c] = k; keepPref(); render(); return;
     }
     const t = e.target.closest("[data-book],[data-back]"); if (!t) return;
     if (t.dataset.back) { const b = book(t.dataset.back); if (b) { put(L.giveBack(b, today())); ctx.toast(`${b.title} is back.`); } return; }
     openBook(t.dataset.book);
   });
   $("library").addEventListener("toggle", (e) => {
-    const d = e.target.closest?.("details[data-case]"); if (!d) return;
-    d.open ? openCases.add(d.dataset.case) : openCases.delete(d.dataset.case);
+    const d = e.target; if (!d.matches?.("details[data-case]") || q) return; // folding during a search isn't remembered
+    if (opened[d.dataset.case] === d.open) return;
+    opened[d.dataset.case] = d.open; keepPref();
   }, true);
+  // The records' case is drawn once in the page; it gets its band here and keeps its fold like the others.
+  const recBox = $("records");
+  if (recBox?.matches("details")) { recBox.querySelector("summary").insertAdjacentHTML("beforeend", shelfArt("records")); recBox.open = isOpen("records", true); }
   ctx.onSheetClose?.(() => stopCam?.());
   store.subscribe(render);
 
