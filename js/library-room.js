@@ -74,7 +74,8 @@ export function libraryRoom(ctx) {
     $("libCases").querySelectorAll(".brow img").forEach((img) => (img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), { className: "nocov" }))));
 
     const g = gr();
-    $("libGrSub").textContent = g ? `From your Goodreads export of ${dayTxt(g.importedAt.slice(0, 10))}. Load a newer one whenever you like.`
+    $("libGrSub").textContent = g ? `want to read, reading, read · export of ${dayTxt(g.importedAt.slice(0, 10))}` : "not loaded yet";
+    $("libGrNote").textContent = g ? "Load a newer export whenever you like."
       : "Goodreads keeps what you want to read and what you're reading. Load its library export to see them here.";
     $("libGr").innerHTML = g ? L.GR_SHELVES.map((s) => {
       const list = (g.books || []).filter((b) => b.shelf === s.id && (!q || L.matchesQuery({ title: b.title, authors: [b.author], isbn: b.isbn }, q)))
@@ -428,6 +429,8 @@ export function libraryRoom(ctx) {
   // The records' case is drawn once in the page; it gets its band here and keeps its fold like the others.
   const recBox = $("records");
   if (recBox?.matches("details")) { recBox.querySelector("summary").insertAdjacentHTML("beforeend", shelfArt("records")); recBox.open = isOpen("records", true); }
+  const grBox = $("libGrCase"); // Goodreads folds the same way, under its lamp
+  if (grBox) { grBox.querySelector("summary").insertAdjacentHTML("beforeend", shelfArt("goodreads")); grBox.open = isOpen("goodreads", true); }
   ctx.onSheetClose?.(() => stopCam?.());
   store.subscribe(render);
 

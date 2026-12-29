@@ -84,7 +84,7 @@ html.w-room-colours .rb-bar.on{transform:none;opacity:1;pointer-events:auto}
 `;
 
 /** The Library's cases (James, 29 Dec 2026): a small drawing on each case's band, in the same line and wash, so the
- *  office shelves, the NAS, the Kindle and the records each look like their own piece of furniture. 120×80 box. */
+ *  office shelves, the NAS, the Kindle, the records and Goodreads each look like their own piece of furniture. 120×80 box. */
 export const SHELF_ART = {
   // An office chair, with a book left on the seat.
   paper: `<g ${LINE}><rect x="46" y="5" width="34" height="33" rx="8" ${WASH}/><path d="M63 38v8"/>
@@ -100,6 +100,10 @@ export const SHELF_ART = {
   kindle: `<g ${LINE}><rect x="42" y="4" width="38" height="70" rx="6" ${WASH}/><rect x="47" y="10" width="28" height="52" rx="1.5"/>
     <path d="M51 20h18M51 26h20M51 32h16M51 38h20M51 44h12M51 50h18"/><path d="M57 68h8"/></g>
     <path d="M75 10h-7l7 7z" fill="${BRASS}"/>`,
+  // A banker's lamp on a pair of books, its pull chain in brass.
+  goodreads: `<g ${LINE}><path d="M30 70h56v6H30zM34 64h48v6H34z" ${WASH}/><path d="M48 64q10-6 20 0"/><path d="M58 61V40"/>
+    <path d="M34 40q0-16 24-16t24 16z" ${WASH}/><path d="M30 40h56"/></g>
+    <path d="M76 40v10" stroke="${BRASS}" stroke-width="1.6"/><circle cx="76" cy="52" r="2.4" fill="${BRASS}"/>`,
   // A record player, a record on the platter and the arm across it.
   records: `<g ${LINE}><path d="M10 46h100v18H10z" ${WASH}/><ellipse cx="50" cy="42" rx="34" ry="8" ${WASH}/>
     <path d="M96 46V22q0-4-4-4h-10l-12 22"/><circle cx="96" cy="26" r="4"/><path d="M16 64v4M104 64v4"/></g>

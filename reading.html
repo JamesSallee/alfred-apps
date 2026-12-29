@@ -363,7 +363,7 @@ details.got .dl{opacity:.75}
 .planks .spine::after{bottom:16px}
 .planks .spine .sm{bottom:3px;font-size:9px}
 .planks .spine.out{opacity:.45}
-/* The Library's cases (office shelves, NAS, Kindle, records) each fold. With room-colours on, each band takes its own
+/* The Library's cases (office shelves, NAS, Kindle, records, Goodreads) each fold. With room-colours on, each band takes its own
    colour and drawing (js/fx-banner.js SHELF_ART), so the four read as different pieces of furniture. */
 .shelfcase{margin-top:12px}
 #records.shelfcase{margin-top:-6px} /* the pane's own gap already parts it from the book cases */
@@ -377,15 +377,15 @@ details.got .dl{opacity:.75}
 .caseart{display:none}
 .casetools{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin:8px 0}
 .shelfcase[data-case="paper"]{--case:#6f4a2a}.shelfcase[data-case="nas"]{--case:#3d5566}
-.shelfcase[data-case="kindle"]{--case:#46524b}.shelfcase[data-case="records"]{--case:#4e3550}
+.shelfcase[data-case="kindle"]{--case:#46524b}.shelfcase[data-case="records"]{--case:#4e3550}.shelfcase[data-case="goodreads"]{--case:#2e5b45}
 html.w-room-colours .casehead{background:var(--case);border-color:transparent;color:#fbf3e3;padding:4px 8px 4px 12px;min-height:72px}
 html.w-room-colours .casehead .s{color:rgba(251,243,227,.8)}
 html.w-room-colours .caseart{display:block;width:96px;height:64px;flex:none}
 @media (max-width:420px){html.w-room-colours .caseart{width:78px;height:52px}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .shelfcase[data-case="paper"]{--case:#5a3c22}:root:not([data-theme="light"]) .shelfcase[data-case="nas"]{--case:#2f4352}
-  :root:not([data-theme="light"]) .shelfcase[data-case="kindle"]{--case:#38423c}:root:not([data-theme="light"]) .shelfcase[data-case="records"]{--case:#3f2a41}}
+  :root:not([data-theme="light"]) .shelfcase[data-case="kindle"]{--case:#38423c}:root:not([data-theme="light"]) .shelfcase[data-case="records"]{--case:#3f2a41}:root:not([data-theme="light"]) .shelfcase[data-case="goodreads"]{--case:#244836}}
 :root[data-theme="dark"] .shelfcase[data-case="paper"]{--case:#5a3c22}:root[data-theme="dark"] .shelfcase[data-case="nas"]{--case:#2f4352}
-:root[data-theme="dark"] .shelfcase[data-case="kindle"]{--case:#38423c}:root[data-theme="dark"] .shelfcase[data-case="records"]{--case:#3f2a41}
+:root[data-theme="dark"] .shelfcase[data-case="kindle"]{--case:#38423c}:root[data-theme="dark"] .shelfcase[data-case="records"]{--case:#3f2a41}:root[data-theme="dark"] .shelfcase[data-case="goodreads"]{--case:#244836}
 @media (prefers-reduced-motion: reduce){.casehead .fold{transition:none}}
 /* List view: for a case too big to read by its spines. */
 .vseg{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -410,7 +410,8 @@ html.w-room-colours .caseart{display:block;width:96px;height:64px;flex:none}
 .lent{background:var(--ox-soft);border-radius:10px;padding:8px 12px}
 .lent h3{font-size:var(--t-md);margin:0}
 .linkish{border:0;background:none;padding:0;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
-.gr{border-top:1px solid var(--rule);padding-top:12px;margin-top:6px}
+#libGrCase.shelfcase{margin-top:-6px}
+#libGrNote{margin:10px 0 8px}
 .grshelf{margin:4px 0}
 .grshelf summary{cursor:pointer;padding:6px 0}
 .grshelf .t{display:block;font-weight:600}
@@ -602,14 +603,15 @@ html.w-room-colours .caseart{display:block;width:96px;height:64px;flex:none}
         <span class="row" style="margin-left:auto"><button class="btn quiet" type="button" id="recWant">+ Want one</button></span></div>
       <div class="rcab" id="recCab"></div>
     </details>
-    <div class="gr">
-      <div class="bhead"><b>Goodreads</b><span class="s" id="libGrSub"></span></div>
+    <details class="gr shelfcase" id="libGrCase" data-case="goodreads" open>
+      <summary class="casehead"><span class="fold" aria-hidden="true"></span><span class="cn"><b>Goodreads</b><span class="s" id="libGrSub"></span></span></summary>
+      <p class="s" id="libGrNote"></p>
       <div id="libGr"></div>
       <div class="row"><label class="btn">Load export<input type="file" id="libGrIn" accept=".csv,text/csv" hidden></label>
         <button class="btn quiet" type="button" id="libGrHow">How to get it</button>
         <button class="btn quiet" type="button" id="libLibby">Libby cards</button>
         <label class="btn quiet">Load Kindle list<input type="file" id="libKiIn" accept=".json,application/json" hidden></label></div>
-    </div>
+    </details>
   </section>
 
   <div class="pane" data-pane="room">
