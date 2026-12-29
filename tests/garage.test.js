@@ -2,7 +2,7 @@ import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
-import { jobStatus, whenText, comingUp, errands, mpg, entries, keepOrReplace, milestone, milesPerDay, JOBS } from "../js/garage.js";
+import { jobStatus, whenText, comingUp, errands, mpg, entries, keepOrReplace, milestone, milesPerDay, doorFigure, JOBS } from "../js/garage.js";
 
 // Made-up history: oil at 98,000 on 1 Aug, 28 miles a day since.
 const accord = (extra = {}) => fakeStore({
@@ -99,4 +99,9 @@ test("NHTSA's recalls are read newest first, ticked ones count as done, and the 
   assert.equal(R.stale, false);
   assert.equal(recalls(st, "forester", "2026-12-08").stale, true);
   assert.equal(recalls(st, "accord").stale, true);
+});
+
+test("Maggie's Study names the Garage's next job", () => {
+  assert.deepEqual(doorFigure(accord(), "2026-12-07"), { v: "7 weeks", c: "Accord engine oil" });
+  assert.equal(doorFigure(fakeStore({}), "2026-12-07"), null);
 });

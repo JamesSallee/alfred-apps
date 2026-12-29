@@ -49,3 +49,25 @@ test("DATA.md has a section for every app the pages keep (the contract with Alfr
   const data = read("DATA.md");
   for (const app of DATA_APPS) assert.ok(data.includes("### `" + app + "`"), `DATA.md has no section for "${app}": add one in this PR`);
 });
+
+test("every name a page or script imports from js/ is still exported there", () => {
+  // One missing export stops a whole page's script, so the page shows nothing at all (Maggie's Study, Dec 2026).
+  const exportsOf = (src) => new Set([
+    ...[...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|class)\s+([\w$]+)/g)].map((m) => m[1]),
+    ...[...src.matchAll(/export\s+(?:const|let|var)\s+([^;\n]+)/g)].flatMap((m) => [...m[1].matchAll(/(?:^|,)\s*([\w$]+)\s*=/g)].map((n) => n[1])),
+    ...[...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((m) => m[1].split(",").map((s) => s.trim().split(/\s+as\s+/).pop()).filter(Boolean)),
+  ]);
+  const files = [...pages, ...readdirSync(new URL("js/", root)).filter((f) => f.endsWith(".js")).map((f) => "js/" + f)];
+  const broken = [];
+  for (const f of files) {
+    const dir = new URL(f, root);
+    for (const m of read(f).matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+      const target = new URL(m[2], dir);
+      if (!target.pathname.includes("/js/") || !existsSync(target)) continue;
+      const have = exportsOf(readFileSync(target, "utf8"));
+      for (const name of m[1].split(",").map((s) => s.trim().split(/\s+as\s+/)[0]).filter(Boolean))
+        if (!have.has(name)) broken.push(`${f} imports ${name} from ${m[2]}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
