@@ -2,6 +2,15 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-29 · PR #TBD · Wear everything
+- For Alfred: James wants to wear everything he owns. Casual is the default on every day, weekdays included; dress
+  him up only when the day calls for it. On video-call days, a collar or a decent jumper on top (a jumper over a band
+  T-shirt now and then is fine). Every outfit brings in at least one piece whose turn it is (never suggested or worn
+  first, then longest waiting); shoes, belts and coats take turns too, weather permitting; suits, ties, jerseys,
+  formal and out-of-season pieces wait for their moment. "Dress me" now does the same; the morning note task was
+  changed to match on 29 Dec. If James says he wouldn't wear something, that's a Depop candidate.
+- Data: none changed. The variety rule in `js/wardrobe-variety.js` and DATA.md (Wardrobe) describe the new turns.
+
 ## 2026-12-28 · PR #200 · Shared crate and requests
 - For Alfred: James can share his crate with guests (a QR code in the Library opens `crate.html`), and they can ask
   for records. Requests (`requests/*`) sit above his crate until he ticks them. Nothing to do: never read guests'

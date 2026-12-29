@@ -2,7 +2,7 @@ import "./setup.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { varietyBrief, countedOutfits } = await import("../js/wardrobe-variety.js");
+const { varietyBrief, countedOutfits, turnQueue, waitsForMoment, seasonOf } = await import("../js/wardrobe-variety.js");
 
 // Made-up rail. Today is Tuesday 8 December 2026.
 const today = "2026-12-08";
@@ -53,4 +53,38 @@ test("a piece unseen for a month is asked for, about once a week", () => {
   // The note brought the tee back on Sunday, so no need again this week.
   const w = varietyBrief(rail, today, outfitsOn, (d) => (d === "2026-12-06" ? ["tee"] : []));
   assert.equal(w.wantUnseen, false);
+});
+
+test("everything gets a turn: never-seen first, then longest waiting, looking back past a month", () => {
+  const ps = [
+    { id: "flannel", category: "Casual shirt" },
+    { id: "band", category: "T-shirt", seasons: ["Spring", "Summer", "Autumn"] },
+    { id: "polo", category: "Polo", wears: ["2026-11-02"] },
+    { id: "oxford", category: "Casual shirt" },
+  ];
+  // The oxford was suggested by Dress me back in October; the band T-shirt has never been seen.
+  const old = { "2026-10-01": { outfits: [{ piece_ids: ["oxford"] }] } };
+  const q = turnQueue(ps, today, ["2026-10-01"], (d) => old[d]);
+  assert.deepEqual(q.map((t) => t.id), ["flannel", "band", "oxford", "polo"]);
+  assert.equal(q[2].last, "2026-10-01");
+  // The morning note counts too.
+  const q2 = turnQueue(ps, today, ["2026-12-01"], () => null, (d) => (d === "2026-12-01" ? ["flannel"] : []));
+  assert.equal(q2.at(-1).id, "flannel");
+});
+
+test("some things wait for their moment, and T-shirts aren't out of season in winter", () => {
+  assert.equal(seasonOf("2026-12-29"), "Winter");
+  assert.equal(waitsForMoment({ category: "Suit" }, today), true);
+  assert.equal(waitsForMoment({ category: "Tie" }, today), true);
+  assert.equal(waitsForMoment({ category: "Casual shirt", formality: "Formal" }, today), true);
+  assert.equal(waitsForMoment({ category: "T-shirt", name: "No. 9 Teal football jersey" }, today), true);
+  assert.equal(waitsForMoment({ category: "T-shirt", styles: ["gameday"] }, today), true);
+  assert.equal(waitsForMoment({ category: "T-shirt", styles: ["gameday", "casual"] }, today), false);
+  assert.equal(waitsForMoment({ category: "Shorts", seasons: ["Summer"] }, today), true);
+  assert.equal(waitsForMoment({ category: "T-shirt", seasons: ["Summer"] }, today), false);
+});
+
+test("shoes, belts and coats seen in the last two days are asked to take turns", () => {
+  const v = varietyBrief([...rail, { id: "belt", category: "Belt", wears: ["2026-12-01"] }], today, outfitsOn);
+  assert.deepEqual(v.change, ["boots"]);
 });

@@ -2,7 +2,7 @@
 // Everything the page sends is a compact summary of the owner's own rail and measurements; nothing is stored here.
 //
 //   w_tag        { image, media_type }                                -> what the piece is (type, colour, formality…)
-//   w_outfit     { rail, weather, level, note, style, recent, resting, pairs, unseen } -> two outfits for today from owned pieces
+//   w_outfit     { rail, weather, level, note, style, recent, resting, pairs, turns, change, unseen } -> two outfits for today from owned pieces
 //   w_fit        { rail, measures, target, sizes }                    -> current sizes + tailor / replace verdicts
 //   w_gap        { rail, phase, levels, occasions, style, measures, listed, bought } -> a lean, ranked buying list
 //                 listed: items he has put on his buying list himself; bought: items he has ticked as bought
@@ -132,8 +132,18 @@ function variety(b: Record<string, unknown>) {
   if (!resting) return `Worn in the last few days (avoid repeating): ${clip(b.recent, 600) || "nothing logged"}`;
   const pairs = Array.isArray(b.pairs) ? (b.pairs as unknown[]).map(String) : [];
   const unseen = Array.isArray(b.unseen) ? (b.unseen as unknown[]).map(String) : [];
-  return `Variety rule. Resting pieces (worn or suggested lately; leave them out until the date): ${clip(resting.join(", "), 1500) || "none"}
-Top-and-trousers pairings used in the last 14 days (never repeat one): ${clip(pairs.join(", "), 800) || "none"}
+  const turns = Array.isArray(b.turns) ? (b.turns as unknown[]).map(String) : null;
+  const change = Array.isArray(b.change) ? (b.change as unknown[]).map(String) : [];
+  const rest = `Variety rule. Resting pieces (worn or suggested lately; leave them out until the date): ${clip(resting.join(", "), 1500) || "none"}
+Top-and-trousers pairings used in the last 14 days (never repeat one): ${clip(pairs.join(", "), 800) || "none"}`;
+  // Since 29 Dec 2026: he wants to wear everything he owns, so pieces take turns.
+  if (turns) return `${rest}
+Everything gets a turn. Whose turn it is, never-seen first, then longest waiting: ${clip(turns.join(", "), 900) || "none"}
+Every outfit includes at least one of these (more where they go together); the earlier in the list, the better.
+${change.length ? `Shoes, belts and coats take turns too: give these a rest if another suits the weather (if not, repeat without fuss): ${clip(change.join(", "), 300)}` : "Shoes, belts and coats take turns too, as the weather allows."}
+Ties and accessories may repeat. If the rule can't be met from what fits, repeat the piece that has rested longest and
+say why in the note.`;
+  return `${rest}
 ${unseen.length ? `Bring one of these pieces, unseen for a month or more, into one of the outfits if it suits the day: ${clip(unseen.join(", "), 600)}` : ""}
 Shoes, belts, coats, ties and accessories may repeat. If the rule can't be met from what fits, repeat the piece that
 has rested longest and say why in the note.`;
@@ -333,6 +343,8 @@ ${lines(b.rail)}
 Choose two complete outfits for today from pieces that currently fit (verdict Fits or Tailor-but-wearable; never Too big,
 Too small, Retire or Donate). Keep pieces whose condition notes show visible damage (a hole, stain, fraying, a worn
 sole) out of anything smarter than casual. Each outfit lists piece_ids from the rail only. Dress for the weather and the level.
+Casual means casual: T-shirts, flannels, jeans and the like are welcome on any day, weekdays included; don't dress him
+up beyond the level unless his note asks for it.
 If a sensible outfit needs something he lacks, name it in "missing". "why" is one line of styling reasoning.
 "note" is one sentence from Alfred. If you had to break the variety rule, the note says which gap caused it in a few
 words (for example "only two smart jumpers on the rail").`,
