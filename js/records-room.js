@@ -218,6 +218,7 @@ export function recordsRoom(ctx) {
     wake(3200);
   }
   document.addEventListener("visibilitychange", () => wake());
+  $("records").addEventListener("toggle", () => wake()); // the records' case folds (library-room.js); sleeves wait while it's shut
 
   // ---------- One record ----------
   function openRecord(id) {

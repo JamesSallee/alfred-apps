@@ -83,6 +83,36 @@ html.w-room-colours .rb-bar.on{transform:none;opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion: reduce){.rb-bar{transition:none}}
 `;
 
+/** The Library's cases (James, 29 Dec 2026): a small drawing on each case's band, in the same line and wash, so the
+ *  office shelves, the NAS, the Kindle, the records and Goodreads each look like their own piece of furniture. 120×80 box. */
+export const SHELF_ART = {
+  // An office chair, with a book left on the seat.
+  paper: `<g ${LINE}><rect x="46" y="5" width="34" height="33" rx="8" ${WASH}/><path d="M63 38v8"/>
+    <path d="M38 47q25-6 50 0v6q-25 6-50 0z" ${WASH}/><path d="M38 51v-11h9M88 51v-11h-9"/>
+    <path d="M63 57v9M63 66l-20 6M63 66l20 6M63 66l-8 9M63 66l8 9"/></g>
+    <g fill="#fbf3e3"><circle cx="43" cy="73" r="2.4"/><circle cx="83" cy="73" r="2.4"/><circle cx="55" cy="76" r="2.4"/><circle cx="71" cy="76" r="2.4"/></g>
+    <path d="M52 43.5l17-1.5 1 4-17 1.5z" fill="${BRASS}"/>`,
+  // A two-bay NAS with its lights on, and its cable.
+  nas: `<g ${LINE}><rect x="32" y="8" width="52" height="60" rx="4" ${WASH}/><rect x="38" y="15" width="18" height="40" rx="2"/>
+    <rect x="60" y="15" width="18" height="40" rx="2"/><path d="M42 22h10M42 26h10M42 30h10M64 22h10M64 26h10M64 30h10M38 68v4M78 68v4"/>
+    <path d="M84 48q16 0 16 12t12 14"/></g><circle cx="42" cy="61" r="2.2" fill="${BRASS}"/><circle cx="49" cy="61" r="2.2" fill="${BRASS}"/>`,
+  // An e-reader with a page of text and a dog-eared bookmark.
+  kindle: `<g ${LINE}><rect x="42" y="4" width="38" height="70" rx="6" ${WASH}/><rect x="47" y="10" width="28" height="52" rx="1.5"/>
+    <path d="M51 20h18M51 26h20M51 32h16M51 38h20M51 44h12M51 50h18"/><path d="M57 68h8"/></g>
+    <path d="M75 10h-7l7 7z" fill="${BRASS}"/>`,
+  // A banker's lamp on a pair of books, its pull chain in brass.
+  goodreads: `<g ${LINE}><path d="M30 70h56v6H30zM34 64h48v6H34z" ${WASH}/><path d="M48 64q10-6 20 0"/><path d="M58 61V40"/>
+    <path d="M34 40q0-16 24-16t24 16z" ${WASH}/><path d="M30 40h56"/></g>
+    <path d="M76 40v10" stroke="${BRASS}" stroke-width="1.6"/><circle cx="76" cy="52" r="2.4" fill="${BRASS}"/>`,
+  // A record player, a record on the platter and the arm across it.
+  records: `<g ${LINE}><path d="M10 46h100v18H10z" ${WASH}/><ellipse cx="50" cy="42" rx="34" ry="8" ${WASH}/>
+    <path d="M96 46V22q0-4-4-4h-10l-12 22"/><circle cx="96" cy="26" r="4"/><path d="M16 64v4M104 64v4"/></g>
+    <circle cx="20" cy="55" r="2.6" fill="#fbf3e3"/><ellipse cx="50" cy="42" rx="9" ry="2.2" fill="${BRASS}"/>`,
+};
+
+/** One of the Library's case drawings as a whole <svg>, or "" for an unknown case. Hidden with room-colours off. */
+export const shelfArt = (id) => (SHELF_ART[id] ? `<svg class="caseart" viewBox="0 0 120 80" aria-hidden="true">${SHELF_ART[id]}</svg>` : "");
+
 /** Turn this room's headers into banners, and add the slim bar. Safe to call twice; does nothing for an unknown room. */
 export function mountBanner(room, { icon = "" } = {}) {
   if (!ART[room] || document.querySelector(".rb-bar")) return;
