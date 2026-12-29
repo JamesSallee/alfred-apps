@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-29 · PR #TBD · Wear everything
+## 2026-12-29 · PR #203 · Wear everything
 - For Alfred: James wants to wear everything he owns. Casual is the default on every day, weekdays included; dress
   him up only when the day calls for it. On video-call days, a collar or a decent jumper on top (a jumper over a band
   T-shirt now and then is fine). Every outfit brings in at least one piece whose turn it is (never suggested or worn
