@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-30 · PR #TBD · Meditate and journal reminders
+## 2026-12-30 · PR #205 · Meditate and journal reminders
 - For Alfred: James asked for reminders. Once he switches them on (second switch in the morning note sheet), his
   phone gets one quiet tap at 6:30 am to meditate (opens the Focus Room) and one at 10 pm to journal (opens the
   Journal), New York time. No tap if the Ledger already has that habit ticked; never a second tap. "Don't nudge him
