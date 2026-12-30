@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-30 · PR #??? · Places on errands
+## 2026-12-30 · PR #206 · Places on errands
 - For Alfred: errands can say where they get done (`place`). When you size an errand, fill it in if you're sure: a kind
   of place ("post office", "pharmacy") when any will do, the name ("Home Depot") when it has to be that one, several
   split by commas. Never an address, "home", "online" or "phone"; leave it out when the errand isn't done at a place,

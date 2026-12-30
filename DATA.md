@@ -183,7 +183,7 @@ Source of truth for personal to-dos.
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
 
-**`place`: where the errand gets done** (from 30 Dec 2026, James asked). Optional short text. Why: so errands at the
+**`place`: where the errand gets done** (from 30 Dec 2026, PR #206, James asked). Optional short text. Why: so errands at the
 same kind of place can be batched into one trip, and a slot can allow for getting there.
 - A kind of place when any will do: "post office", "hardware store", "pharmacy", "bank", "library", "grocery store",
   "dry cleaner". The name when it has to be that one: "Home Depot", "Harbor Books". Several that would each work are
