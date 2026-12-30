@@ -2,6 +2,16 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-30 · PR #TBD · Meditate and journal reminders
+- For Alfred: James asked for reminders. Once he switches them on (second switch in the morning note sheet), his
+  phone gets one quiet tap at 6:30 am to meditate (opens the Focus Room) and one at 10 pm to journal (opens the
+  Journal), New York time. No tap if the Ledger already has that habit ticked; never a second tap. "Don't nudge him
+  to write" is replaced by this: the 10 pm tap is the only nudge, and you still add none of your own or remark on a
+  skipped day. To move or stop one when James asks, write `study` `reminders/settings` (`{ meditate: { at: "07:00" } }`
+  or `{ journal: { off: true } }`). Never read `reminders/taps/*` as a record of what he did.
+- Data: `study` gains `reminders/settings` and `reminders/taps/<date>`, and a `reminders` kind in `push/<device>`; new
+  edge function `alfred-remind` (every 5 minutes, `supabase/remind.sql`); see DATA.md.
+
 ## 2026-12-30 · PR #204 · A link in a morning-note section
 - For Alfred: a morning-note section may carry `link: { href, label }` and the Study shows it as a tappable link under
   that section (https only). Use it for the WUFR writing section on its days (two-week trial from 6 Jan: Wed, Thu,

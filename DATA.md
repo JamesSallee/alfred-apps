@@ -443,8 +443,9 @@ and are never sent anywhere. Search, On this day and the month calendar run on d
 
 **Alfred:** the journal is closed to him. `entries/*` and `keys` are ciphertext: never read, copy, summarise or try
 to open them, never ask for or keep the passphrase or the recovery code, and don't count entries as a signal of mood
-or effort. He may read `shared/*` when James has shared an entry, and the Ledger's `journal` tick as before. He
-doesn't nudge James to write.
+or effort. He may read `shared/*` when James has shared an entry, and the Ledger's `journal` tick as before. The only
+nudge to write is the 10 pm reminder tap James asked for (`study` `reminders/*`, 29 Dec 2026); Alfred adds none of his
+own and says nothing about a day without an entry.
 
 ### `study`: Alfred's Study
 
@@ -456,7 +457,9 @@ doesn't nudge James to write.
 | `breather/taps/<date>` | `{ taps: [{ window, at, minutes }] }` | Written only by the `breather` function when it taps, so each window taps once a day. Kept apart from the page's `breather/day` row so the two never overwrite each other. Cleared by the function after 30 days. |
 | `breather/settings` | `{ windows?: [{ from, to }], minMinutes? }` | Optional. When to look for a gap (default 11:15–12:30 and 14:30–15:45 New York time) and the least free time worth a tap (default 10). James's to set; no screen for it yet. |
 | `alfred` | `{ chatUrl?, asked? }` | Retired with the Alfred page (22 Dec 2026): nothing reads it now. Left in place; never write it. |
-| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning?, heard? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet; `heard`: the From your watch sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
+| `reminders/settings` | `{ meditate?: { at?, off? }, journal?: { at?, off? } }` | Optional. Moves a daily reminder (`at`, `"HH:MM"` New York time) or switches it off. Defaults: meditate 06:30, journal 22:00 (`supabase/functions/alfred-remind/remind.js`). James's to set; Alfred may write it only when James asks to move or stop a reminder. No screen for it yet. |
+| `reminders/taps/<date>` | `{ taps: [{ id, at }] }` | Written only by the `alfred-remind` function when it taps, so each reminder taps once a day. Cleared after 30 days. Says nothing about whether James did it; never read it as a miss. |
+| `push/<device>` | `{ endpoint, keys: { p256dh, auth }, ua, at, kinds: { breather?, morning?, heard?, reminders? } }` | One per device that takes taps (`js/push.js`), written by the page when one of its switches is turned on (`breather`: the Breather page; `morning`: the morning note sheet; `heard`: the From your watch sheet; `reminders`: the second switch in the morning note sheet), removed when every kind is off or the push service says the device has gone. Read by the server's `sendPush`. Never touch. |
 
 **The Today card** (`index.html`, `js/today.js`, from 23 Dec 2026) keeps no rows. It reads `alfred` `calendar/<today>`
 and `calendar/<tomorrow>`, the Errand Book's `tasks/*` and the Wardrobe's `settings.location`, and fetches the weather
