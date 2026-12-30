@@ -301,6 +301,7 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
     <div class="m-body" id="m-body"></div>
     <div class="acts"><button type="button" class="go-now" id="m-close">Right</button></div>
     <div class="taps"><button type="button" id="m-taps">Tell me when it's ready, on this device</button><small id="m-taps-note">One quiet tap when Alfred has written it. Nothing else.</small></div>
+    <div class="taps"><button type="button" id="r-taps">Remind me to meditate and journal, on this device</button><small id="r-taps-note">One quiet tap at 6:30 am to meditate and at 10 pm to journal. None if the Ledger already has it ticked.</small></div>
   </div>
 </section>
 
@@ -584,6 +585,9 @@ function pushSwitch({ kind, btn, note, on: onText, off: offText }) {
   alfred.subscribe(paint);
   pushSwitch({ kind: "morning", btn: document.getElementById("m-taps"), note: document.getElementById("m-taps-note"),
     on: "The note taps this device. Turn it off", off: "Tell me when it's ready, on this device" });
+  // Meditate and journal reminders (supabase/functions/alfred-remind): asked for by James, 29 Dec 2026.
+  pushSwitch({ kind: "reminders", btn: document.getElementById("r-taps"), note: document.getElementById("r-taps-note"),
+    on: "Meditate and journal reminders tap this device. Turn them off", off: "Remind me to meditate and journal, on this device" });
   // A follow-up answered here, as the old email's links did: Alfred reads followups/<id> and stops (or waits) asking.
   document.getElementById("m-body").addEventListener("click", (e) => {
     const b = e.target.closest("button.m-fu"), key = b && "followups/" + b.dataset.f, row = key && alfred.get(key);
