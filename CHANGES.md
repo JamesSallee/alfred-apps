@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-30 · PR #TBD · A link in a morning-note section
+## 2026-12-30 · PR #204 · A link in a morning-note section
 - For Alfred: a morning-note section may carry `link: { href, label }` and the Study shows it as a tappable link under
   that section (https only). Use it for the WUFR writing section on its days (two-week trial from 6 Jan: Wed, Thu,
   Fri), pointing at that day's worksheet in the Drive Newsroom. The writing stays in Drive; never copy the prompt's
