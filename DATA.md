@@ -178,10 +178,25 @@ Source of truth for personal to-dos.
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, repeatOf, season, source, from, homeTask, sendHome, movedTo, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. |
+| `tasks/<id>` | `{ id, title, area, priority, status, due, size, notes, order, created, doneAt, someday, snoozeUntil, snoozes, waitingOn, wantsSlot, triage, booked, calEvent, planFor, repeats, place, repeatOf, season, source, from, homeTask, sendHome, movedTo, assignee, assignedFor, assignedBy, assignedAt, doneBy, nextKey }` | `priority` High \| Normal \| Low. `status` todo \| doing \| waiting \| done. `size` minutes. `planFor` "YYYY-MM" (a month) or a Monday date (a week). `booked` `{ start, end }` once on the calendar. `triage` = needs sizing; giving a size clears it. `place` where it gets done (see below). |
 | `settings` | `{ areas, homeSend? }` | The room's areas. `homeSend` true shows "Move to Home Projects" (off until one real test errand has been through). |
 
 **Alfred:** read and write. Capture loose to-dos here (title, due, area, priority, size). Set `booked` only after a confirmed booking. Copies one way to Notion Tasks hourly (Notion edits are overwritten).
+
+**`place`: where the errand gets done** (from 30 Dec 2026, James asked). Optional short text. Why: so errands at the
+same kind of place can be batched into one trip, and a slot can allow for getting there.
+- A kind of place when any will do: "post office", "hardware store", "pharmacy", "bank", "library", "grocery store",
+  "dry cleaner". The name when it has to be that one: "Home Depot", "Harbor Books". Several that would each work are
+  split by commas: "hardware store, Home Depot".
+- Never a street address, and never "home", "online" or "phone": an errand not done at a place has no `place`.
+- Missing = not placed yet. `""` = James cleared it in the editor: leave it empty. Anything else is a place.
+- Written by James (the "Where" box in the edit sheet, which only writes it when he types or clears something) and by
+  Alfred. Kept on a repeat's next copy (`nextRepeat` copies it, in the Study and in `alfred-gtasks`). Pocket, the
+  chore board and Home Projects don't write it.
+
+**Alfred and `place`:** fill it in when you size an errand, and only when you're sure where it gets done; if in
+doubt, leave it out rather than guess. Write it only when the field is missing (never over a place that's there,
+whoever wrote it, and never over `""`). If one James typed looks wrong, ask him; don't change it.
 
 **Other writers.** James adds and ticks errands in the Errand Book, on the watch (`alfred-gtasks`) and on his phone's home
 screen (Pocket, an Android launcher outside this repo). Treat them all alike: nothing marks a row as coming from Pocket.

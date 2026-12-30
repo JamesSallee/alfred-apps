@@ -2,6 +2,14 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-30 · PR #??? · Places on errands
+- For Alfred: errands can say where they get done (`place`). When you size an errand, fill it in if you're sure: a kind
+  of place ("post office", "pharmacy") when any will do, the name ("Home Depot") when it has to be that one, several
+  split by commas. Never an address, "home", "online" or "phone"; leave it out when the errand isn't done at a place,
+  and leave it out rather than guess. Only write it when the field is missing: never over one already there, and never
+  over `""` (James cleared it). James sees and corrects it in the edit sheet ("Where"). Repeats keep it.
+- Data: `todo` `tasks/<id>` gains an optional `place`; see DATA.md.
+
 ## 2026-12-30 · PR #205 · Meditate and journal reminders
 - For Alfred: James asked for reminders. Once he switches them on (second switch in the morning note sheet), his
   phone gets one quiet tap at 6:30 am to meditate (opens the Focus Room) and one at 10 pm to journal (opens the

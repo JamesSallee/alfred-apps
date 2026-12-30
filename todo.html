@@ -242,6 +242,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
         <select id="edSize"><option value="">Not sure</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">Half a day</option><option value="480">A whole day</option></select></div>
       <div class="f"><label class="label" for="edStatus">Status</label>
         <select id="edStatus"><option value="todo">To do</option><option value="doing">Doing</option><option value="waiting">Waiting on…</option><option value="done">Done</option></select></div>
+      <div class="f"><label class="label" for="edPlace">Where</label><input id="edPlace" list="placeList" placeholder="Post office, hardware store" autocomplete="off" autocapitalize="none"><datalist id="placeList"><option value="post office"><option value="hardware store"><option value="pharmacy"><option value="bank"><option value="library"><option value="grocery store"><option value="dry cleaner"></datalist></div>
       <div class="f" id="edWaitF"><label class="label" for="edWait">Waiting on</label><input id="edWait" placeholder="The electrician's quote"></div>
     </div>
     <div class="grid2">
@@ -286,7 +287,7 @@ dialog{border:0;padding:0;background:transparent;max-width:min(480px,calc(100% -
 import { esc, byId as $ } from "./js/ui.js";
 import { mountShell } from "./js/shell.js";
 import { openStore } from "./js/sync.js";
-import { todoTasks, todoBucket, choreOwner, assignChore, planWeek, planLabel, repeatLabel, nextRepeat, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
+import { todoTasks, todoBucket, choreOwner, assignChore, planWeek, planLabel, repeatLabel, nextRepeat, placeToSave, ymd, addDays, mondayOf, mirrorSoon as nudge } from "./js/rooms.js";
 import { today } from "./js/dates.js";
 import { errands as garageErrands } from "./js/garage.js";
 import { findUrl, siteOf, suggestDrawer, DRAWERS } from "./js/reading.js";
@@ -299,6 +300,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Store "todo":
 //   tasks/<id>  { title, area, priority: High|Normal|Low, status: todo|doing|waiting|done, due, size (minutes),
 //                 someday, snoozeUntil, snoozes, waitingOn, notes, booked: { start, end } | null,
+//                 place: where it gets done, short text: a kind of place ("post office") or a name when it has to be
+//                 that one ("Home Depot"), several split by commas; never an address, "home", "online" or "phone".
+//                 Missing = not placed yet (Alfred fills it in when he sizes it, only when he's sure); "" = James
+//                 cleared it, so it stays empty. One James typed is never overwritten. Kept when an errand repeats.
 //                 wantsSlot, triage (captured here, not yet sized by Alfred), order, created, doneAt,
 //                 planFor: "YYYY-MM" (the month Alfred gives it when he sizes it) | "YYYY-MM-DD" (the Monday of
 //                 the week the month ahead gives it), repeats: { n, unit: week|month|year } | null, repeatOf,
@@ -786,6 +791,7 @@ function openEditor(id, { fresh = false } = {}) {
   $("edTriage").checked = !!x.triage;
   $("edTriageL").hidden = !x.triage;
   $("edNotes").value = x.notes || "";
+  $("edPlace").value = x.place || "";
   $("edBooked").hidden = !x.booked?.start;
   $("edBookedTxt").textContent = x.booked?.start ? "Booked " + bookedTxt(x.booked) : "";
   syncWaitField(); syncQuick();
@@ -867,10 +873,13 @@ $("edForm").addEventListener("submit", () => {
     season: $("edRepeat").value && $("edSeasonFrom").value ? { from: Number($("edSeasonFrom").value), to: Number($("edSeasonTo").value) } : null,
     triage: $("edTriage").checked,
     notes: $("edNotes").value.trim(),
+    ...placeField($("edPlace").value, editing.place),
     doneAt: status === "done" ? (editing.doneAt || new Date().toISOString()) : null,
   });
   editing = null;
 });
+// Where it gets done. Left alone unless James typed or cleared something, so saving never adds an empty place.
+function placeField(typed, before) { const p = placeToSave(typed, before); return p === undefined || p === null ? {} : { place: p }; }
 $("edCancel").onclick = () => { editing = null; $("editor").close(); };
 $("edDelete").onclick = () => {
   if (!editing) return;
