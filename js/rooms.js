@@ -247,6 +247,16 @@ const MONTHS3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 /** "every week", "every 2 weeks", "every 3 months", "every year"; a season adds ", Apr–Oct". */
 export const repeatLabel = (r, season) => !r?.unit ? "" : `every ${r.n > 1 ? r.n + " " : ""}${r.unit}${r.n > 1 ? "s" : ""}` + (season ? ", " + seasonLabel(season) : "");
 /** "Apr–Oct" for { from: 4, to: 10 }. */
+/** An errand's place as James typed it, tidied: trimmed, one comma and space between places, no empty bits.
+ *  "" when nothing is left. Where the errand gets done ("post office", "Home Depot"); see DATA.md (`todo`). */
+export const cleanPlace = (s) => String(s || "").split(",").map((p) => p.trim().replace(/\s+/g, " ")).filter(Boolean).join(", ");
+/** The `place` to save from the editor: what's typed; "" when James cleared one that was there (so Alfred leaves it
+ *  out); otherwise unchanged, so an errand Alfred hasn't placed yet stays open for him to fill in. */
+export function placeToSave(typed, before) {
+  const p = cleanPlace(typed);
+  if (p) return p;
+  return before ? "" : before;
+}
 export const seasonLabel = (s) => (s?.from && s?.to ? `${MONTHS3[s.from - 1]}–${MONTHS3[s.to - 1]}` : "");
 /** Whose chore this copy is, from the chore board: "james", "maggie" or null (not assigned yet). The board's
  *  `assignee` counts only when its `assignedFor` names this very copy; a stale one riding along is ignored. */

@@ -3,7 +3,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeStore } from "./setup.js";
 
-const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason, choreOwner, assignChore } = await import("../js/rooms.js");
+const { tickWorkouts, tickWriting, todoBucket, planLabel, nextRepeat, repeatLabel, inSeason, choreOwner, assignChore, cleanPlace, placeToSave } = await import("../js/rooms.js");
 const { parseFocusPlan } = await import("../js/study.js");
 
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-12T15:00:00") });
@@ -176,4 +176,15 @@ test("the watch sync makes the same next copy as the Errand Book", async () => {
   assert.equal(next.repeatOf, "k1");
   assert.equal(next.status, "todo");
   assert.equal(next.triage, false);
+});
+
+test("an errand's place: tidied, kept on a repeat, and only changed by what James types", () => {
+  assert.equal(cleanPlace("  hardware store ,, Home   Depot , "), "hardware store, Home Depot");
+  assert.equal(cleanPlace(""), "");
+  assert.equal(placeToSave(" post office ", undefined), "post office", "typed into an empty box");
+  assert.equal(placeToSave("bank", "post office"), "bank", "James corrects one");
+  assert.equal(placeToSave("", "post office"), "", "cleared: stays empty, so Alfred leaves it out");
+  assert.equal(placeToSave("  ", undefined), undefined, "never placed: still open for Alfred");
+  const next = nextRepeat({ id: "p", title: "Drop off shirts", place: "dry cleaner", planFor: "2027-01", repeats: { n: 1, unit: "month" } }, "2027-01-10");
+  assert.equal(next.place, "dry cleaner");
 });
