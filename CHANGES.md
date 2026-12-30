@@ -2,6 +2,13 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-30 · PR #204 · A link in a morning-note section
+- For Alfred: a morning-note section may carry `link: { href, label }` and the Study shows it as a tappable link under
+  that section (https only). Use it for the WUFR writing section on its days (two-week trial from 6 Jan: Wed, Thu,
+  Fri), pointing at that day's worksheet in the Drive Newsroom. The writing stays in Drive; never copy the prompt's
+  worksheet into the Study.
+- Data: `alfred` `outbox/<date>` sections gain an optional `link`; see DATA.md.
+
 ## 2026-12-29 · PR #203 · Wear everything
 - For Alfred: James wants to wear everything he owns. Casual is the default on every day, weekdays included; dress
   him up only when the day calls for it. On video-call days, a collar or a decent jumper on top (a jumper over a band

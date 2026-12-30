@@ -179,6 +179,13 @@ export function settleFollowup(a, today) {
     : { status: "open", checkOn: addDays(today, 3) };
 }
 
+/** A section's own link: only an https address, opened in a new tab; anything else is left out. */
+function linkHtml(l) {
+  const href = typeof l?.href === "string" ? l.href.trim() : "";
+  if (!/^https:\/\/[^\s"'<>]+$/i.test(href)) return "";
+  return `<a class="m-link" href="${esc(href)}" target="_blank" rel="noopener">${esc(l.label || "Open it")}</a>`;
+}
+
 const SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 /** A follow-up's answer line: buttons while it's open and due, or what was settled. */
 function followupHtml(id, fu, today) {
@@ -191,6 +198,7 @@ function followupHtml(id, fu, today) {
 }
 
 /** The morning note as HTML for the sheet: greeting, sections, sign-off. An outfit section links to the Wardrobe;
+ *  a section with `link: { href, label }` (https only) gets that link, e.g. the day's WUFR worksheet;
  *  a follow-up gets Done / In 3 days / Drop (`followup(id)` returns its `alfred` followups/<id> row). */
 export function morningNoteHtml(n, { followup = () => null, today = ymd(new Date()) } = {}) {
   if (!n?.subject) return "";
@@ -200,6 +208,7 @@ export function morningNoteHtml(n, { followup = () => null, today = ymd(new Date
     <section class="m-sec"><span class="label">${esc(s.heading || "")}</span>
       <ul>${s.items.map((it) => `<li>${text(it)}${fu(it)}</li>`).join("")}</ul>
       ${Array.isArray(s.pieces) && s.pieces.length ? `<a class="m-link" href="wardrobe.html#looks">See the pieces</a>` : ""}
+      ${linkHtml(s.link)}
     </section>`).join("");
   return `${n.greeting ? `<p class="m-greet">${esc(n.greeting)}</p>` : ""}${secs}${n.signoff ? `<p class="m-off voice">${esc(n.signoff)}</p>` : ""}`;
 }

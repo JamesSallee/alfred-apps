@@ -79,6 +79,18 @@ test("morningNoteHtml lays out the note and links an outfit to the Wardrobe", as
   assert.match(html, /Onwards\./);
 });
 
+test("a section's own link opens in a new tab, https only (the WUFR worksheet)", async () => {
+  const { morningNoteHtml } = await import("../js/study.js");
+  const one = (link) => morningNoteHtml({ subject: "S", sections: [{ heading: "WUFR writing", items: ["Sponsor spot"], link }] });
+  const ok = one({ href: "https://docs.example.com/d/abc?x=1&y=2", label: "Open the worksheet" });
+  assert.match(ok, /href="https:\/\/docs\.example\.com\/d\/abc\?x=1&amp;y=2" target="_blank" rel="noopener">Open the worksheet</);
+  assert.match(one({ href: "https://example.com/" }), />Open it</);
+  assert.doesNotMatch(one({ href: "javascript:alert(1)", label: "x" }), /<a /);
+  assert.doesNotMatch(one({ href: "http://example.com/", label: "x" }), /<a /);
+  assert.doesNotMatch(one({ href: 'https://e.com/"onmouseover=x', label: "x" }), /<a /);
+  assert.doesNotMatch(one(undefined), /<a /);
+});
+
 test("a follow-up in the note gets buttons while due, and says what was settled", async () => {
   const { morningNoteHtml, settleFollowup } = await import("../js/study.js");
   const note = { subject: "S", sections: [{ heading: "Follow-ups", items: [{ text: "Quote back?", followup: "f-q" }] }] };
