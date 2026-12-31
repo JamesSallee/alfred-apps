@@ -36,7 +36,7 @@ body{overflow-wrap:anywhere}
 @media (max-width:820px){ .wrap{max-width:var(--w-read)}
   .desk{grid-template-columns:minmax(0,1fr)}
   .col{display:contents}
-  #comingCard{order:-3} #capture{order:-2} #bank{order:-1}
+  #startCard{order:-4} #comingCard{order:-3} #capture{order:-2} #bank{order:-1}
 }
 
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -292,6 +292,7 @@ body.in-journal #journal{display:flex}
 
   <div class="desk">
     <div class="col">
+      <section id="startCard" hidden></section>
       <article class="card" id="comingCard" aria-labelledby="comingh"></article>
       <article class="card bank" id="bank" aria-live="polite"></article>
 
@@ -410,7 +411,9 @@ import { mergeEpisodes, openForPitch, pitchLabel } from "./js/wufr.js";
 import { writingTime, fmtMins, mirrorSoon, onAir } from "./js/rooms.js";
 import { ymd } from "./js/dates.js";
 import { isOn, moves, chime } from "./js/whimsy.js";
+import { mountStart } from "./js/start.js";
 mountShell("desk");
+mountStart($("startCard"), { mode: "desk" });
 
 // ---------- The Journal (#journal) ----------
 // Its own private, encrypted app (js/journal.js). Entering always starts at the lock; leaving locks it again.
