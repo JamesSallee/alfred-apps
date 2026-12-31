@@ -346,8 +346,9 @@ Peloton classes come in on their own; you only confirm the weights.
 - **What's fetched.** Each new workout is saved as `training` / `workouts/<id>`: the class, and for strength
   classes every weighted move with its tier (light, medium, heavy) and time, from the class plan. Heart rate
   comes along when a monitor was connected (the Pixel Watch reaches Peloton, so no Strava). Cardio is kept only when it is a spin class (no walks, swims, runs or outdoor rides), and rides add total output, average watts and time in each power zone.
-- **What you add.** `log/<workout id>`: the weight (and, optionally, reps) per move and tier, pre-filled
-  from last time. `settings.kit` holds the dumbbells he owns.
+- **What you add.** `log/<workout id>`: the weight of one dumbbell (and, optionally, reps) per move and tier,
+  pre-filled from last time, and whether he held one dumbbell or two (the One/Two switch; it remembers his last
+  choice per move, and a move done the unusual way gets its own line in Lifts). `settings.kit` holds the dumbbells he owns.
 - **Fetching.** On opening the page (at most every 30 minutes) or with **Fetch from Peloton**. Only the last
   14 days are fetched, and only those classes ask for weights; older history isn't worth remembering weights for.
 - **Muscle balance.** Peloton scores how much each class worked each muscle group. The page folds those into

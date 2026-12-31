@@ -99,6 +99,12 @@ header .t{display:flex;flex-direction:column;gap:4px}
 .move{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .move:first-of-type{border-top:0}
 .move .nm{font-weight:600}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.held{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+.held button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:5px 11px;min-height:32px}
+.held button+button{border-left:1px solid var(--line)}
+.held button[aria-checked="true"]{background:var(--green);color:var(--paper)}
+.heldnote{margin:-6px 0 0;font-size:13.5px;color:var(--muted)}
 .slot{display:grid;grid-template-columns:70px minmax(0,1fr) 76px;gap:8px;align-items:center}
 .tier{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
 .sw{width:10px;height:10px;border-radius:3px;flex:none}
@@ -353,6 +359,7 @@ import { fitnessRoom } from "./js/fitness-room.js";
 import { goalsRoom } from "./js/goals-room.js";
 import { repeatsRoom } from "./js/repeats-room.js";
 import { yearRoom } from "./js/year-room.js";
+import { liftLine, heldFor } from "./js/lifts-core.js";
 
 const store = openStore("training");
 const larder = openStore("larder"); // read-only here: Larder recipes for the food log
@@ -399,7 +406,8 @@ function groupMoves(moves) {
   return [...map.values()];
 }
 
-/** Every logged lift, oldest first: { date, workout, move, tier, lb, reps, seconds }. */
+/** Every logged lift, oldest first: { date, workout, move, line, held, tier, lb, reps, seconds }. `lb` is one dumbbell;
+ *  `held` is how many (null on logs from before the switch); `line` keeps one-dumbbell and pair versions of a move apart. */
 function history() {
   const out = [];
   for (const w of workouts()) {
@@ -408,16 +416,18 @@ function history() {
     for (const [move, tiers] of Object.entries(log.moves || {})) {
       for (const [tier, v] of Object.entries(tiers)) {
         if (v?.lb == null) continue;
-        out.push({ date: w.start, workout: w, move, tier, lb: v.lb, reps: v.reps ?? null, seconds: v.seconds ?? null });
+        const held = v.held === 1 || v.held === 2 ? v.held : null;
+        out.push({ date: w.start, workout: w, move, line: liftLine(move, held), held, tier, lb: v.lb, reps: v.reps ?? null, seconds: v.seconds ?? null });
       }
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** What to pre-fill: the last weight for this move at this tier, else the last weight at this tier, else a sensible guess. */
-function suggest(hist, move, tier) {
-  const same = hist.filter((h) => h.move === move && h.tier === tier).at(-1);
+/** What to pre-fill: the last weight for this line (move, and one or two dumbbells) at this tier, else the last weight
+ *  at this tier, else a sensible guess. */
+function suggest(hist, line, tier) {
+  const same = hist.filter((h) => h.line === line && h.tier === tier).at(-1);
   if (same) return same.lb;
   const anyTier = hist.filter((h) => h.tier === tier).at(-1);
   if (anyTier) return anyTier.lb;
@@ -456,12 +466,12 @@ function renderAlfred() {
   const owned = weightsOwned();
   const lines = [];
   const groups = {};
-  hist.forEach((h) => { (groups[`${h.move}|${h.tier}`] ||= []).push(h); });
+  hist.forEach((h) => { (groups[`${h.line}|${h.tier}`] ||= []).push(h); });
   for (const g of Object.values(groups)) {
     const last3 = g.slice(-3);
     if (last3.length < 3 || !last3.every((h) => h.lb === last3[0].lb)) continue;
     const next = owned.find((w) => w > last3[0].lb);
-    if (next) lines.push({ when: last3[2].date, text: `${esc(last3[0].move)} at ${last3[0].tier} has sat at ${lb(last3[0].lb)} for three classes. Try ${lb(next)} next time, even for the first set.` });
+    if (next) lines.push({ when: last3[2].date, text: `${esc(last3[0].line)} at ${last3[0].tier} has sat at ${lb(last3[0].lb)} for three classes. Try ${lb(next)} next time, even for the first set.` });
   }
   const pending = workouts().filter((w) => w.discipline === "strength" && w.moves?.length && !logOf(w.id) && recent(w)).length;
   if (pending >= 3) lines.unshift({ when: "~", text: `${pending} classes are waiting for their weights. If it's become a chore, log just the last one and skip the rest.` });
@@ -541,12 +551,18 @@ function openLogger(id) {
   $("panel").innerHTML = `
     <div class="head"><h2>${esc(w.title)}</h2><button class="btn quiet" data-close type="button">Close</button></div>
     <p class="muted">${shortDate(w.start)} · ${esc(w.instructor || "")}. Pre-filled from last time; change only what's different. Reps are optional, and without them we compare by time.</p>
+    <p class="muted heldnote">Weights are for one dumbbell, even with one in each hand. Say how many you held.</p>
     <form id="logForm">
-      ${groups.map((g, gi) => `
-        <div class="move"><span class="nm">${esc(g.name)}</span>
+      ${groups.map((g, gi) => {
+        const held = heldFor(g.name, { saved: saved[g.name], hist });
+        return `
+        <div class="move" data-gi="${gi}"><div class="mhead"><span class="nm">${esc(g.name)}</span>
+          <span class="held" role="radiogroup" aria-label="${esc(g.name)}: dumbbells held">
+            ${[1, 2].map((n) => `<button type="button" role="radio" data-held="${n}" aria-checked="${n === held}">${n === 1 ? "One" : "Two"}</button>`).join("")}
+          </span></div>
           ${TIERS.filter((t) => g.tiers[t]).map((t) => {
             const s = saved[g.name]?.[t];
-            const pre = s ? s.lb : suggest(hist, g.name, t);
+            const pre = s ? s.lb : suggest(hist, liftLine(g.name, held), t);
             return `<div class="slot" data-move="${gi}" data-tier="${t}" data-secs="${g.tiers[t].seconds}">
               <span class="tier"><span class="sw" style="background:${TIER_VAR[t]}"></span>${t}</span>
               <select aria-label="${esc(g.name)}, ${t}" data-pre="${pre ?? ""}">${opts(pre)}</select>
@@ -554,7 +570,8 @@ function openLogger(id) {
             </div>
             <span class="secs">${g.tiers[t].sets} ${g.tiers[t].sets === 1 ? "set" : "sets"} · ${fmtSecs(g.tiers[t].seconds)} in all</span>`;
           }).join("")}
-        </div>`).join("")}
+        </div>`;
+      }).join("")}
       <div class="row" style="margin-top:12px">
         <button class="btn solid" type="submit">Save</button>
         <button class="btn quiet" type="button" data-skip>Skip this class</button>
@@ -564,6 +581,17 @@ function openLogger(id) {
   $("panel").querySelectorAll(".slot select").forEach((sel) => sel.addEventListener("change", () => {
     sel.closest(".slot").classList.toggle("changed", sel.value !== sel.dataset.pre);
   }));
+  // One or two: flipping it re-fills the weights James hasn't touched from that version's own history.
+  $("panel").querySelectorAll(".held button").forEach((b) => b.addEventListener("click", () => {
+    const box = b.closest(".move"), g = groups[Number(box.dataset.gi)], n = Number(b.dataset.held);
+    box.querySelectorAll(".held button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    box.querySelectorAll(".slot").forEach((el) => {
+      if (el.classList.contains("changed")) return;
+      const sel = el.querySelector("select"), pre = suggest(hist, liftLine(g.name, n), el.dataset.tier);
+      if (pre != null && owned.includes(pre)) sel.value = String(pre);
+      sel.dataset.pre = sel.value;
+    });
+  }));
   $("logForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const moves = {};
@@ -572,7 +600,8 @@ function openLogger(id) {
       const v = el.querySelector("select").value;
       const reps = el.querySelector("input").value;
       if (v === "") return;
-      (moves[g.name] ||= {})[el.dataset.tier] = { lb: Number(v), reps: reps ? Number(reps) : null, seconds: Number(el.dataset.secs) };
+      const held = Number(el.closest(".move").querySelector('.held [aria-checked="true"]')?.dataset.held) || null;
+      (moves[g.name] ||= {})[el.dataset.tier] = { lb: Number(v), held, reps: reps ? Number(reps) : null, seconds: Number(el.dataset.secs) };
     });
     store.set(`log/${id}`, { moves, saved_at: new Date().toISOString() });
     closeSheet();
@@ -609,7 +638,7 @@ function keyLifts(moves) {
   if (Array.isArray(saved)) return saved.filter((m) => moves.includes(m));
   const out = [];
   for (const re of KEY_DEFAULTS) {
-    const m = moves.find((x) => re.test(x) && !out.includes(x));
+    const m = moves.find((x) => re.test(x) && !x.includes(" · ") && !out.includes(x)); // the usual way, not a one-or-two variant
     if (m) out.push(m);
   }
   return out;
@@ -627,7 +656,7 @@ function renderLifts() {
     return;
   }
   const byMove = {};
-  hist.forEach((h) => (byMove[h.move] ||= []).push(h));
+  hist.forEach((h) => (byMove[h.line] ||= []).push(h));
   const lastDate = (m) => byMove[m].at(-1).date;
   // Recently done first, then most logged.
   const moves = Object.keys(byMove).sort((a, b) => lastDate(b).localeCompare(lastDate(a)) || byMove[b].length - byMove[a].length);
