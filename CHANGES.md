@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-31 · PR #??? · Start: one button for the morning writing
+## 2026-12-31 · PR #207 · Start: one button for the morning writing
 - For Alfred: the Study and the Writing Desk have a **Start** card for the writing block. It reads the step from the
   day's "◆ Writing: <piece>, <step>" title, so keep using the piece's Desk title there. Each morning the morning note
   writes `desk` `start/<date>` with one small question to answer first (one sentence, about the day's step; never a
