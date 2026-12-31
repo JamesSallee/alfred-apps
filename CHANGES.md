@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-31 · PR #??? · An 8 am tap that opens Start
+## 2026-12-31 · PR #208 · An 8 am tap that opens Start
 - For Alfred: James asked for it (30 Dec). The reminders switch now also taps at 8 am to write, opening Start on the
   Writing Desk. No tap if Write is already ticked, never a second one, nothing said about a skip. Move it or switch it
   off only when he asks (`study` `reminders/settings`, `write: { at }` or `write: { off: true }`). Add no writing nudge
