@@ -250,10 +250,11 @@ and nor does a running Focus Room session, a weekend, or a day with an all-day "
 3. On the phone, open the Breather and tap "Tap me after meetings, on this device", then allow notifications.
 4. To check a device, POST `{ "a": "test" }` to the function with the cron secret.
 
-## Meditate and journal reminders
+## Meditate, write and journal reminders
 
 James asked for them (29 Dec 2026): one quiet tap at 6:30 am to meditate (opens the Focus Room) and one at 10 pm to
-journal (opens the Journal), New York time. No tap when the Ledger already has that habit ticked, never a second
+journal (opens the Journal), New York time. On 30 Dec he added one at 8 am to write, which opens Start on the Writing
+Desk. No tap when the Ledger already has that habit ticked, never a second
 tap, and nothing kept about a skipped day. Times move, or one switches off, in `study` `reminders/settings`.
 
 - Rule and words: `supabase/functions/alfred-remind/remind.js`; sending: `supabase/functions/alfred-remind/index.ts`

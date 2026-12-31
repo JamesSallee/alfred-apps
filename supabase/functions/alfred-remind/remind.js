@@ -1,9 +1,11 @@
-// Daily reminders James asked for (29 Dec 2026): meditate in the morning, journal at night. One quiet tap each,
+// Daily reminders James asked for (29 Dec 2026): meditate in the morning, journal at night; and (30 Dec 2026) one
+// at 8 am that opens Start on the Writing Desk. One quiet tap each,
 // no second tap, nothing said about a skip. Pure, so the tests can check it; ./index.ts sends the taps.
 
 /** The reminders and their defaults. `habit` is the Ledger habit id: once it's ticked that day, no tap. */
 export const REMINDERS = [
   { id: "meditate", at: "06:30", habit: "meditate", title: "Meditate", body: "Ten minutes, sitting quietly. The kettle can wait.", open: "focus.html" },
+  { id: "write", at: "08:00", habit: "write", title: "Writing", body: "Press Start. Two minutes counts.", open: "desk.html" },
   { id: "journal", at: "22:00", habit: "journal", title: "The journal", body: "Five minutes. One sentence counts.", open: "desk.html#journal" },
 ];
 
