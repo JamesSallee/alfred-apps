@@ -2,6 +2,17 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-31 · PR #207 · Start: one button for the morning writing
+- For Alfred: the Study and the Writing Desk have a **Start** card for the writing block. It reads the step from the
+  day's "◆ Writing: <piece>, <step>" title, so keep using the piece's Desk title there. Each morning the morning note
+  writes `desk` `start/<date>` with one small question to answer first (one sentence, about the day's step; never a
+  task list). On WUFR worksheet days add `kind: "wufr"` and the worksheet `link`. Start asks how much is in the tank:
+  Plenty 30 min, Some 10, Fumes 2. Every size logs a Writing session and ticks Write in full. Read the `pickup` line
+  James leaves when he stops to choose the question and to name the next step in the Sunday plan. Never write `pickup`,
+  `jots` or `pickup/wufr`. Never comment on a Fumes day or a day without Start.
+- Data: `desk` gains `start/<date>`, `pickup/wufr`, and `pickup` and `jots` on pieces. `focus` `log/*` gains `size` and
+  `via`. See DATA.md.
+
 ## 2026-12-30 · PR #206 · Places on errands
 - For Alfred: errands can say where they get done (`place`). When you size an errand, fill it in if you're sure: a kind
   of place ("post office", "pharmacy") when any will do, the name ("Home Depot") when it has to be that one, several

@@ -34,10 +34,10 @@ This repo is public: never put a name, email, id, token or any personal value in
 | App | Room / owner | Written by | Alfred may |
 | --- | --- | --- | --- |
 | `ledger` | Daily Ledger | the room; `phone-log` (signals); Clubhouse and Focus/Training joins | read; write only when James asks |
-| `focus` | Focus Room | the room, the console | read |
+| `focus` | Focus Room | the room, the console, Start (Study and Desk) | read |
 | `shutdown` | Sunday Shutdown (room retired) | Alfred (`plans/*`); history only otherwise | read; write `plans/<Monday>` after booking meetings |
 | `larder` | Larder (shared) | the room (both people); `alfred-gtasks` (voice adds, add only) | read; write only when James asks |
-| `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves |
+| `desk` | Writing Desk | the room; `alfred-gtasks` (Ideas list); Pocket (new ideas only); Alfred | read; move posts/dates after James approves; write `start/<date>` each morning |
 | `journal` | The Journal (in the Writing Desk) | the room only, on James's device | never read `entries/*` or `keys`; read `shared/*` only |
 | `training` | Training Room | the room; `peloton` and `withings` functions | read; log a meal or change food targets only when James asks |
 | `todo` | Errand Book | the room (including James's chore hand-overs); Alfred; `alfred-gtasks`; Pocket (add and tick only); the chore board (assignment fields only); `home-projects` (`tasks/home-*`; and `sendHome`, `movedTo`, `deleted` on errands James moves to Home Projects) | read and write (source of truth for to-dos); never the chore board's fields |
@@ -74,11 +74,13 @@ The Ledger reads `training` `goals/*` (never writes it): a reached goal's `rewar
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `log/<epoch ms>` | `{ t, m, k, label, piece? }` | A finished session: start time, minutes, kind, label. A Writing session carries `piece` (the Desk piece) and ticks the Ledger's Write habit once (`ticked/<t>` mark stops a re-tick). |
+| `log/<epoch ms>` | `{ t, m, k, label, piece?, pieceTitle?, size?, via? }` | A finished session: start time, minutes, kind, label. A Writing session carries `piece` (the Desk piece) and ticks the Ledger's Write habit once (`ticked/<t>` mark stops a re-tick). Sessions from **Start** add `via: "start"` and `size`: `full` (Plenty, 30 min), `some` (10) or `fumes` (2), the size James chose, not a judgment; `t` is when it ended and `m` is at least 1. Any size ticks Write in full (James, 30 Dec 2026). |
 | `settings` | timer, sound and alert settings (`plan`, `labels`, `levels`, `alert*`, ...) | Device-facing preferences. |
-| `running` | `{ start, minutes }` | Only while a session is on (written at Begin by the Focus Room or the console, removed when it ends; treated as over 15 minutes after `start + minutes`). The Breather's server check never taps during it. |
+| `running` | `{ start, minutes }` | Only while a session is on (written at Begin by the Focus Room, the console or Start, removed when it ends; treated as over 15 minutes after `start + minutes`). The Breather's server check never taps during it. |
 
-**Alfred:** read to see real focus and writing time. Point James to the room when a long block starts.
+**Alfred:** read to see real focus and writing time. Point James to the room when a long block starts. `size` on a
+Start session is James's own word on his energy that morning: treat it like any session (it counts), never as a score,
+and don't comment on Fumes days.
 
 ### `shutdown`: Sunday Shutdown (room retired 7 Dec 2026, PR #99)
 
@@ -117,6 +119,8 @@ Receipt prices are read but not stored (pending James).
 | --- | --- | --- |
 | `pieces/<id>` | `{ title, series, stage, publish, due, draft, link, notes, gather, gathers, banked, track, from, auto, created, wufr?, pitched? }` | Posts, ideas (stage Idea) and podcast link scripts. Ids are readable (`p-…` posts, `i-…` ideas). The ILKWIM schedule lives here and copies one way to Notion. |
 | `settings` | `{ checklist, remedies, tips }` | Stage checklist and stuck-remedies. |
+| `start/<date>` | `{ question, piece?, kind?, link?, by: "alfred", at }` | **Start**: Alfred's set-up for the day's writing session, written by the morning note. `question`: one small thing to answer first (a sentence; never a task list). `piece`: a piece id, only when the day's calendar block names none. On WUFR worksheet days `kind: "wufr"` and `link` is that day's worksheet in the Drive Newsroom (https). Read by the Start card; one row a day. |
+| `pickup/wufr` | `{ line, at, jots? }` | **Start** on WUFR worksheet days: James's closing line ("what comes next") and any Fumes sentences, kept in the Study because the worksheet is the Producer's. Written by the Start card only. |
 
 `track` is the kind, one pill each in the Desk: `ilkwim` (stages Idea, Gather, Draft, Polish, Scheduled, Out), `fiction`
 and `comedy` (Sketch, Outline, Draft, Revise, Done), and three short kinds added 20 Dec 2026: `wufr` (Idea, Done) for a
@@ -128,7 +132,16 @@ to use somewhere. Every kind but ILKWIM finishes at Done. Only ILKWIM pieces hav
 Newsroom's Inbox, `ep` the WUFR episode id when it was sent to an existing episode (none = a new episode). Both are
 written only by the Desk; the doc is made by the `wufr-pitch` edge function, which only ever creates files.
 
+**Start** (from 31 Dec 2026, `js/start-core.js`, `js/start.js`) adds two fields to a piece, both written only by the
+Start card: `pickup: { line, at }`, the one line James left when he last stopped ("what comes next"), shown as "Stopped
+at" next time; and `jots: [{ text, at }]` (at most 20), sentences typed during a two-minute Fumes session, waiting to be
+pasted into the draft ("They're in" clears them). The step comes from the day's "◆ Writing: <piece>, <step>" block on
+the calendar, so title those blocks with the piece's Desk title for Start to find it.
+
 **Alfred:** read every Sunday for posts due. Change posts, dates and walks here (never in Notion), after James approves.
+Write `start/<date>` each morning (the morning note) without asking: one question for the day's writing block, plus
+`kind`/`link` on WUFR worksheet days. Read `pickup` lines and `pickup/wufr` to pick the question and to name the next
+step in the Sunday plan; never write `pickup`, `jots` or `pickup/wufr`, and never read anything into a day with no line.
 Read ideas marked `wufr` (and `track` wufr, which the Desk always saves with `wufr: true`) and their `pitched` marks
 only as context; never write `wufr` or `pitched`. Notes and scraps are raw material: don't plan writing blocks for
 them unless James names one.

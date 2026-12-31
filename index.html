@@ -234,6 +234,8 @@ html.w-room-colours .room.today .mark{background:var(--room-band);color:var(--on
     <p class="surprise" id="surprise" hidden></p>
   </div>
 
+  <section id="start-card" hidden></section>
+
   <section class="daycard" id="day" aria-labelledby="dayh">
     <div class="dh"><h2 id="dayh">Today</h2><span class="deg" id="day-deg"></span></div>
     <div id="day-body"></div>
@@ -334,7 +336,11 @@ import { mountScene, ICONS } from "./js/fx-study-scene.js";
 import { mountAquarium, keepsakes } from "./js/fx-aquarium.js";
 import { isOn, onWhimsy, leaveThroughDoors, markDoors, openTouches } from "./js/whimsy.js";
 import { pickSurprise, isGameDay } from "./js/whimsy-data.js";
+import { mountStart } from "./js/start.js";
 mountShell(null);
+
+// ---------- Start (js/start.js): around the morning writing block, one button between meaning to write and writing ----------
+mountStart(document.getElementById("start-card"), { mode: "study" });
 
 // ---------- The sky, or the Study through the day (whimsy "scene") ----------
 {
