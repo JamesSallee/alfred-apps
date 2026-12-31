@@ -8,6 +8,12 @@ import { payloadToNotice } from "../supabase/functions/breather/notice.js";
 const ids = (list) => list.map((r) => r.id);
 const at = (h, m = 0) => h * 60 + m;
 
+test("writing taps at 8 (opening Start), none once Write is ticked", () => {
+  assert.deepEqual(ids(dueReminders({ nowMin: at(8, 0) })), ["write"]);
+  assert.deepEqual(ids(dueReminders({ nowMin: at(8, 5), done: { write: true } })), []);
+  assert.deepEqual(ids(dueReminders({ nowMin: at(8, 0), settings: { write: { off: true } } })), []);
+});
+
 test("meditate taps at 6:30 and journal at 10 pm, by default", () => {
   assert.deepEqual(ids(dueReminders({ nowMin: at(6, 30) })), ["meditate"]);
   assert.deepEqual(ids(dueReminders({ nowMin: at(22, 0) })), ["journal"]);
@@ -36,8 +42,9 @@ test("settings move a time or switch one off; nonsense falls back to the default
 });
 
 test("the taps open the right rooms, quietly, and never mention a miss", () => {
-  const [m, j] = REMINDERS.map(reminderTap);
+  const [m, w, j] = REMINDERS.map(reminderTap);
   assert.equal(m.open, "focus.html");
+  assert.equal(w.open, "desk.html"); // the Desk always shows Start
   assert.equal(j.open, "desk.html#journal");
   const n = payloadToNotice({ ...j, kind: "reminders" });
   assert.equal(n.options.tag, "reminders");
