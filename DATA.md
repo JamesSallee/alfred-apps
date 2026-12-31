@@ -156,7 +156,7 @@ edits or removes a piece, and never touches the Journal.
 | Key | Shape | Why / notes |
 | --- | --- | --- |
 | `workouts/<peloton id>` | `{ id, class_id, title, instructor, discipline, start, minutes, class_minutes, moves, muscles, hr, ride }` | Written by the `peloton` function (last 14 days, or 90 once for the freshness history; cardio only for spin). `hr` is `{ avg, max, zones }`, `zones` minutes in Peloton's five heart-rate zones. |
-| `log/<workout id>` | `{ moves, skipped, saved_at }` | The weights James lifted per move and tier. |
+| `log/<workout id>` | `{ moves: { <move>: { <tier>: { lb, held?, reps, seconds } } }, skipped, saved_at }` | The weights James lifted per move and tier. `lb` is always **one dumbbell's** weight. `held` is how many dumbbells he held (1 or 2), from the One/Two switch in the logger; logs saved before 31 Dec 2026 have none, and how many he held then is unknown (never guess it). The switch starts on his last choice for that move, else 1 for one-dumbbell moves by name (goblet, single-arm, swing and the like) and 2 for the rest. Progress keeps the two apart: a move done the unusual way gets its own line ("Dumbbell Squat · one dumbbell"); unmarked logs stay on the move's own line. Peloton's class plan doesn't say how many (the `peloton` function only ever saw name and tier). |
 | `ticked/<workout id>` | `{ at, day }` | Marks that a class ticked the Ledger, so an untick sticks. |
 | `sync/last` | `{ ran_at, added, more, debug }` | Last Peloton fetch. |
 | `peloton/probe` | `{ ran_at, workouts, steps, sample_segments_shape }` | Original API test. (unknown whether still used) |
