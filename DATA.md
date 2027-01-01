@@ -49,6 +49,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
 | `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `data-backup` (`data/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `here` | HERE, the place memory in Pocket (outside this repo) | Pocket only | read only; never write |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -567,6 +568,41 @@ that day's calendar items (writing, Walk Mara, piano, workouts, meetings, Writin
 podcast, bedtime, a Dolphins game, an umbrella for a wet-night drive). Lines are in his voice, short and dry: never about phone
 or TV time, never a score or a miss, never anything about work beyond "Your next engagement, sir." The launcher only reads it.
 
+### `here`: HERE, the place memory in Pocket (not a room)
+
+HERE is an app inside Pocket, James's Android launcher (repo `casio-launcher`, outside this one). It remembers places
+through moments he chooses to keep: a note, a photo, a sound, a Wikipedia story. It keeps no trail: a place is saved only
+when he keeps something there, and it looks at his location only while it is open. Agreed with James on 1 Jan 2027;
+**planned, not built yet**: the rows appear once Pocket has its own sync working, and Pocket will say when they are live.
+Until then there is nothing to read. Not in `DATA_APPS`: HERE keeps its own export.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `places/<id>` | `{ name, kind, nextTime, since?, spot: { lat, lon } }` | A place he has saved. `name` as HERE shows it. `kind` is HERE's plain word ("record store", "place to eat", "hardware store", "other place"). `nextTime` is his own "Next time" line, `""` if none. `since` YYYY-MM-DD, missing when HERE doesn't know it. `spot` is where the place is (James, 1 Jan 2027: positions may be useful). |
+| `moments/<id>` | `{ place, day, note, story?: { title, url }, photos, sounds }` | Something he kept at a place (`place` is the place id). `day` YYYY-MM-DD. `note` his text or `""`. `story` is `{ title, url }` for a Wikipedia story, or `{ title }` alone from another source. `photos` and `sounds` are counts only; the files stay on the phone. |
+| `notHere/<errand id>` | `{ task, place, day }` | He chose "Not here" on an errand HERE showed him. `task` is the `todo` key of the copy he was looking at (for a repeat, follow it to the open copy). `place` is where he was, by name (`""` only when HERE has no name). Only "Not here"s from when the sync began. "Bring back" in HERE takes back every one at that spot. |
+
+HERE holds nothing back from Alfred (James, 1 Jan 2027): places at or near home, health-care places and places named by a
+street address come like any other, with their moments. Never here: photos or sound files, Immich anything.
+**Taken back** = `deleted = true` and an empty value: forget it. Never keep a copy of its words anywhere else (memory,
+Notion, plans).
+
+**Leave alone: `here_items`**, a separate table in the same Supabase project that HERE uses to sync its two apps (see
+"Outside `app_data`"). It holds map positions. Never read or write it, even if a connection can open it.
+
+**Alfred:** read only, never write.
+- **Next time:** when a meal out or a booking is at a saved place, the morning note may repeat his `nextTime` line, as his
+  own words.
+- **Writing seeds:** now and then (at most one a week) the Sunday plan may offer one moment with a `note` as an idea for
+  ILKWIM or WUFR. An offer, never a task.
+- **Errand places:** when filling an errand's `place`, use a saved place's `name` if that is where it gets done, so HERE
+  matches it. A `notHere` row: ask James whether that errand's place is wrong; never change a `place` that is set (see `todo`).
+- **Positions** (`spot`): to group errands near a place he is already booked at, to work out rough travel times (checked
+  with James before planning on them), and to tell apart two branches with the same name. Never copy a position into this
+  repo (it is public), a calendar event, a note or memory.
+- Never count visits, compare places, score anything, or treat a moment as proof that something happened or didn't.
+  Don't repeat a note anywhere outside James's own plan and morning note.
+
 ### `phone`, `notion`: plumbing (never touch)
 
 - `phone` / `token`: SHA-256 of the phone helpers' token (`phone-log`).
@@ -590,6 +626,7 @@ or TV time, never a score or a miss, never anything about work beyond "Your next
   `nas/data-restore-trial.sh` tries it in a throwaway database. See `alfred` `data/backup`.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
+- `here_items` (HERE in Pocket, not this repo; planned): HERE syncs its two apps through it, map positions included. Not Alfred's: never read or write it (the nightly data copy carries it sealed, below).
 - Vault secrets `alfred_wufr_drive_refresh` and `alfred_wufr_drive_account`: the sign-in and address of the Google account
   James linked for WUFR alone (`wufr-pitch`; Drive, create-only in code), separate from the Tasks and watch sign-ins.
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
