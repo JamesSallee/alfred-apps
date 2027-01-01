@@ -2,6 +2,14 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-01 · PR #214 · The duty roster for the Ministry game
+- For Alfred: the Ministry of Public Works (James's walking and workout game, its own project) reads this week's
+  workouts from the new `duty-roster` function, read-only. It takes the type and area from your "◆ Workout: …"
+  titles, so name the area on every strength block ("◆ Workout: strength (legs)", "(upper)", "(core)"), as the
+  Sunday plan skill now says. Moving a block is fine: it keeps its id. Never tell James anything about the game's
+  story, and never write to the roster: it has nothing to write.
+- Data: new key `alfred` `ministry/token`; see DATA.md ("Outside `app_data`") and README "The duty roster".
+
 ## 2027-01-01 · PR #213 · The Study's data copied to the NAS every night
 - For Alfred: once James switches it on, the NAS keeps a copy of all the Study's data every night (the newest 30),
   beside the Sunday Notion copy. Read `alfred` `data/backup` in the Sunday plan: if it's missing, more than 2 days

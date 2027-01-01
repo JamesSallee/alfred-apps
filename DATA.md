@@ -541,6 +541,7 @@ and never sees vinyl. Never a count as a target, a streak or a score, and no com
 | `heard/<id>` | `{ text, at, by: "watch", status, claimedAt?, filedAt?, reply?, say?, items?: [{ room, what, undo?, undone?, said? }], ask?: { text, change, until, state, answeredAt? }, trouble? }` | One thing James said to Alfred on his watch. `alfred-heard` saves it (`status: "waiting"`) before it wakes Alfred. `status` waiting \| filing (Alfred has claimed it) \| filed. `reply` is Alfred's short answer, shown on the watch and in the push. `items`: one per thing he did, `room` and `what` in plain words. `say: true` shows `reply` on the card even when there are items. `trouble`: why Alfred couldn't be woken. `undone` and `said` are written when James takes an item back: by the page when he taps Undo there, by `alfred-heard` when he taps it on the watch or says "undo that". `ask`: a calendar change that needs his yes (below). Cleared after 30 days. `undo` is described below. |
 | `watch/app` | `{ hash, created }` | SHA-256 of the paired watch's token (made on the watch, never stored here). Written by the page when James says yes to a pairing. Never touch. |
 | `watch/pairing` | `{ until, hash? }` | "Pair a watch" is open in the Study until `until` (ten minutes); `hash` once a watch has knocked. Never touch. |
+| `ministry/token` | `{ hash, created }` | SHA-256 of the Ministry game's token for `duty-roster` (the token lives only in the game). Set up once. Deleting it switches the roster off. Never touch. |
 | `photos/token` | `{ hash, created }` | SHA-256 of the NAS photo token for `photo-backup` (the token lives only on the NAS). Set up once. Never touch. |
 | `photos/backup` | `{ at, files, bytes, copied, kept, problems }` | How the last weekly photo copy to the NAS went (from 21 Dec 2026), written by `photo-backup` when `nas/photo-backup.sh` reports. `at` ISO time; `files`/`bytes` what the four buckets hold; `copied` fetched this run (new, changed or damaged); `kept` copies on the NAS of files since gone from the Study (never deleted); `problems` files it couldn't fetch or that didn't match. Numbers only. |
 | `data/token` | `{ hash, created }` | SHA-256 of the NAS data token for `data-backup` (the token lives only on the NAS). Set up once. Never touch. |
@@ -653,3 +654,10 @@ Notion, plans).
 - Vault secrets `alfred_wufr_drive_refresh` and `alfred_wufr_drive_account`: the sign-in and address of the Google account
   James linked for WUFR alone (`wufr-pitch`; Drive, create-only in code), separate from the Tasks and watch sign-ins.
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
+- The **duty roster** (`supabase/functions/duty-roster`, from 1 Jan 2027) is read by the Ministry of Public Works game,
+  James's own project outside this repo. It stores nothing: each ask builds this week's roster from `alfred`
+  `calendar/<date>` ("◆ Workout: …" and "◆ Walk Mara" blocks only), `training` `workouts/*` and `body/<date>` workouts,
+  and `ledger` `days/<date>` (`rest`, `done.workout`). It sends times, types, the strength area from the title,
+  status (planned, done, partly, rest, unknown) and exercise names; never weights, tiers, heart rate, food, sleep,
+  steps, or any other event or title. Token: `alfred` `ministry/token`. **Alfred:** keep naming the area on every
+  strength block ("◆ Workout: strength (legs)"), since the game reads it; never report or ask about the game's story.
