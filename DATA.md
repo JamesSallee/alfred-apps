@@ -572,13 +572,12 @@ Until then there is nothing to read. Not in `DATA_APPS`: HERE keeps its own expo
 
 | Key | Shape | Why / notes |
 | --- | --- | --- |
-| `places/<id>` | `{ name, kind, nextTime, since? }` | A place he has saved. `name` as HERE shows it. `kind` is HERE's plain word ("record store", "place to eat", "hardware store", "other place"). `nextTime` is his own "Next time" line, `""` if none. `since` YYYY-MM-DD, missing when HERE doesn't know it. |
+| `places/<id>` | `{ name, kind, nextTime, since?, spot: { lat, lon } }` | A place he has saved. `name` as HERE shows it. `kind` is HERE's plain word ("record store", "place to eat", "hardware store", "other place"). `nextTime` is his own "Next time" line, `""` if none. `since` YYYY-MM-DD, missing when HERE doesn't know it. `spot` is where the place is (James, 1 Jan 2027: positions may be useful). |
 | `moments/<id>` | `{ place, day, note, story?: { title, url }, photos, sounds }` | Something he kept at a place (`place` is the place id). `day` YYYY-MM-DD. `note` his text or `""`. `story` is `{ title, url }` for a Wikipedia story, or `{ title }` alone from another source. `photos` and `sounds` are counts only; the files stay on the phone. |
 | `notHere/<errand id>` | `{ task, place, day }` | He chose "Not here" on an errand HERE showed him. `task` is the `todo` key of the copy he was looking at (for a repeat, follow it to the open copy). `place` is where he was, by name (`""` only when HERE has no name). Only "Not here"s from when the sync began. "Bring back" in HERE takes back every one at that spot. |
 
 HERE holds nothing back from Alfred (James, 1 Jan 2027): places at or near home, health-care places and places named by a
-street address come like any other, with their moments. Never here: coordinates (Alfred has no use for them yet; ask
-Pocket to add `spot: { lat, lon }` to `places` if one comes up), photos or sound files, Immich anything.
+street address come like any other, with their moments. Never here: photos or sound files, Immich anything.
 **Taken back** = `deleted = true` and an empty value: forget it. Never keep a copy of its words anywhere else (memory,
 Notion, plans).
 
@@ -592,6 +591,9 @@ Notion, plans).
   ILKWIM or WUFR. An offer, never a task.
 - **Errand places:** when filling an errand's `place`, use a saved place's `name` if that is where it gets done, so HERE
   matches it. A `notHere` row: ask James whether that errand's place is wrong; never change a `place` that is set (see `todo`).
+- **Positions** (`spot`): to group errands near a place he is already booked at, to work out rough travel times (checked
+  with James before planning on them), and to tell apart two branches with the same name. Never copy a position into this
+  repo (it is public), a calendar event, a note or memory.
 - Never count visits, compare places, score anything, or treat a moment as proof that something happened or didn't.
   Don't repeat a note anywhere outside James's own plan and morning note.
 
