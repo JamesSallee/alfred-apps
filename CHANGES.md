@@ -2,6 +2,14 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-01 · PR #NNN · The duty roster for the Ministry game
+- For Alfred: the Ministry of Public Works (James's walking and workout game, its own project) reads this week's
+  workouts from the new `duty-roster` function, read-only. It takes the type and area from your "◆ Workout: …"
+  titles, so name the area on every strength block ("◆ Workout: strength (legs)", "(upper)", "(core)"), as the
+  Sunday plan skill now says. Moving a block is fine: it keeps its id. Never tell James anything about the game's
+  story, and never write to the roster: it has nothing to write.
+- Data: new key `alfred` `ministry/token`; see DATA.md ("Outside `app_data`") and README "The duty roster".
+
 ## 2026-12-31 · PR #211 · Meditate twice a day
 - For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
   and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop

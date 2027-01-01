@@ -166,6 +166,27 @@ Upload each folder of the copy into its bucket under the owner's id (`<owner id>
 Supabase CLI or the dashboard, after restoring the room data from the Notion backup. Journal photos then open as
 before, since the entries hold their ids and the journal key. Do it only with James's go.
 
+## The duty roster (for the Ministry game)
+
+The Ministry of Public Works is a walking and workout game James plays on his phone and watch. It is its own project
+and lives outside this repo; the Study only hands it this week's workouts, read-only (James's yes, 1 Jan 2027).
+`supabase/functions/duty-roster` builds the roster fresh on each ask from rows the Study already keeps and stores nothing:
+
+- **Planned:** Alfred's "◆ Workout: …" blocks (type, and the area when the title gives one, such as "strength (legs)"),
+  their time and length, and the "◆ Walk Mara" times. Nothing else from the calendar.
+- **Done:** a Peloton class or watch session that day (counted once), or the Ledger's Workout tick. A class stopped
+  well short is "partly"; a different kind done instead is a swap, not a miss. Exercise names only, never weights.
+- **No record** for a past session is "unknown", never "skipped". A rest day in the Ledger makes its sessions "rest".
+- A moved block keeps its id, so the game sees a move, not a miss. The game never changes a workout; nothing comes back.
+
+`GET /duty-roster` with the Ministry's token: this week. `?week=next`: next week, empty until the Sunday plan books it.
+
+### Setting it up
+
+1. Make a token (`openssl rand -hex 32`). Save its SHA-256 (not the token) as `alfred` / `ministry/token` `{ "hash": "…", "created": "YYYY-MM-DD" }`.
+2. Deploy: `supabase functions deploy duty-roster --no-verify-jwt`.
+3. Give the token to the Ministry's app (never in this repo). To switch the roster off, delete the token row.
+
 ## How the rooms connect
 
 `js/rooms.js` holds the joins; each room still owns its own store.
