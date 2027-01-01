@@ -166,6 +166,42 @@ Upload each folder of the copy into its bucket under the owner's id (`<owner id>
 Supabase CLI or the dashboard, after restoring the room data from the Notion backup. Journal photos then open as
 before, since the entries hold their ids and the journal key. Do it only with James's go.
 
+## The nightly data copy on the NAS
+
+Supabase's free plan keeps no backups we can restore from, and the Notion copy above is weekly and holds only the
+rooms' rows. So every night at about 2:30 am a small container on James's NAS (`nas/data-backup.sh`,
+`nas/data-backup.compose.yml`) copies all of the Study's data, and the Notion copy carries on as a second home:
+
+- It asks `supabase/functions/data-backup` for every table in its list (`tables.js`): `app_data` whole (deleted rows
+  too), Pocket's `here_items` (sealed: copied as it is, never opened), who can get in, the chore board, `ai_usage` and
+  the Isle of Wend. The function reads through two service-only functions (`supabase/data-backup.sql`) and never writes
+  anything but its report.
+- Each night is one file, `study-data-YYYY-MM-DD.tar.gz`: a manifest, one `.ndjson` per table, the sign-in ids and
+  addresses, and `study-export.json` in the Study's own Export format. The newest 30 are kept; older ones of that name
+  are removed, and only after a night with no problems. Nothing else in the folder is touched.
+- Each run reports its counts to `alfred` / `data/backup`, so Alfred can tell when a night was missed.
+- Not in it: the vault's secrets, cron jobs and Storage files (the weekly photo copy has those).
+
+### Setting it up
+
+1. Run `supabase/data-backup.sql` (nothing to fill in).
+2. Make a token (`openssl rand -hex 32`). Save its SHA-256 (not the token) as `alfred` / `data/token` `{ "hash": "…", "created": "YYYY-MM-DD" }`.
+3. Deploy: `supabase functions deploy data-backup --no-verify-jwt`.
+4. On the NAS: a Compose project (for example `/volume1/docker/data-backup/`) with `data-backup.compose.yml` as
+   `docker-compose.yml`, `data-backup.sh`, `data-restore.sh` and `data-restore-trial.sh` beside it, and a `.env`
+   (chmod 600) with `DATA_BACKUP_URL` and `DATA_BACKUP_TOKEN`. It runs once on start, then nightly.
+
+### Trying a restore, and bringing the data back
+
+- **Trial, touching nothing live:** `sh data-restore-trial.sh` on the NAS brings the newest night into a throwaway
+  Postgres in Docker, checks every table came back whole, prints the counts, and throws the database away.
+- **Quickest, for the rooms only:** any room's account sheet → Restore backup, with `study-export.json` from a night.
+- **Everything, into a new Supabase project** (only with James's go): run `supabase/*.sql` there, sign in to the Study
+  once, then `DATABASE_URL=<the new project's connection string> MAP=<old id>=<new id> sh data-restore.sh <night>`
+  (`users.json` in the night says which old id was whose). It only adds rows, runs in one transaction, and refuses a
+  database whose `app_data` already has rows, so it can't be pointed at the live Study by mistake. Then bring the
+  files back as above.
+
 ## How the rooms connect
 
 `js/rooms.js` holds the joins; each room still owns its own store.
