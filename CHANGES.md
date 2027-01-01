@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2027-01-01 · PR #NNN · The Study's data copied to the NAS every night
+## 2027-01-01 · PR #213 · The Study's data copied to the NAS every night
 - For Alfred: once James switches it on, the NAS keeps a copy of all the Study's data every night (the newest 30),
   beside the Sunday Notion copy. Read `alfred` `data/backup` in the Sunday plan: if it's missing, more than 2 days
   old or shows problems, say so in one line under Home; otherwise say nothing. Never write `data/*`, never open a
