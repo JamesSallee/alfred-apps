@@ -461,6 +461,18 @@ Peloton classes come in on their own; you only confirm the weights.
    Deploy with `supabase functions deploy google-health --no-verify-jwt`, run `supabase/google-health.sql`, then press
    **Connect the watch** on the Today tab.
 
+## Listening history (no room)
+
+What James played, kept in app `music` for other rooms to read (see DATA.md). `supabase/functions/listening` copies
+his public ListenBrainz listens each night; older years come once from Spotify's "Extended streaming history" export.
+
+1. Make a ListenBrainz account, connect Spotify under Settings → Music services (reconnect every six months; Spotify's
+   rule), and put the username in app `music` key `settings`: `{ "listenbrainz": "<name>" }`.
+2. Deploy with `supabase functions deploy listening --no-verify-jwt` and run `supabase/listening.sql`.
+3. For the history: request the export at spotify.com/account/privacy, then run
+   `node scripts/import-spotify-history.js <folder> > rows.jsonl`, upsert the lines for the owner, set
+   `settings.spotifyUntil` to the time it prints, and POST `{ "a": "rebuild" }` to the function.
+
 ## The Recording Booth
 
 The podcast's workbench: a monthly radio half hour (four songs played whole, spoken links between them), published in ILKWIM.

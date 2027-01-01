@@ -25,6 +25,16 @@ What changed in the rooms that Alfred needs to know about. Newest first.
   it through `study` `reminders/settings` as before. Never ask about, write down or repeat his mantra.
 - Data: `reminders/settings` gains `meditate-pm`; see DATA.md.
 
+## 2027-01-01 · PR #215 · Listening history for the Study
+- For Alfred: a new app, `music`, holds what James actually played: day rows for about 400 days, a summary for every
+  month on record, and an artist index with first and last recorded month. The nightly `listening` function copies his
+  ListenBrainz listens (his Spotify plays); older years come once from Spotify's own export. Read it for the Bureau's
+  Sunday edition; Finds and the Library get it only when James says yes to each. Say "first recorded play" and "not
+  streamed", never "first ever" or "not played". No counts as targets, no comment on how much he listens. Write only
+  `settings` (his ListenBrainz username on his word, and `spotifyUntil` after an import). Spotify's link to
+  ListenBrainz lapses every six months: if `sync/last.error` shows it, tell him once.
+- Data: new app `music` (in `DATA_APPS` for Export backup); see DATA.md.
+
 ## 2026-12-31 · PR #209 · One dumbbell or two
 - For Alfred: the Training Room's logger has a One/Two switch beside each move, and says that weights are for one
   dumbbell. When you read lifts, `lb` is per dumbbell and `held` says how many; a pair of 20s is 40 lb in hand. A move
