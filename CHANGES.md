@@ -2,6 +2,12 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2026-12-31 · PR #211 · Meditate twice a day
+- For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
+  and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop
+  it through `study` `reminders/settings` as before. Never ask about, write down or repeat his mantra.
+- Data: `reminders/settings` gains `meditate-pm`; see DATA.md.
+
 ## 2026-12-31 · PR #209 · One dumbbell or two
 - For Alfred: the Training Room's logger has a One/Two switch beside each move, and says that weights are for one
   dumbbell. When you read lifts, `lb` is per dumbbell and `held` says how many; a pair of 20s is 40 lb in hand. A move
