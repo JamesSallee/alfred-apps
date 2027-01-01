@@ -254,7 +254,8 @@ and nor does a running Focus Room session, a weekend, or a day with an all-day "
 
 James asked for them (29 Dec 2026): one quiet tap at 6:30 am to meditate (opens the Focus Room) and one at 10 pm to
 journal (opens the Journal), New York time. On 30 Dec he added one at 8 am to write, which opens Start on the Writing
-Desk. No tap when the Ledger already has that habit ticked, never a second
+Desk. On 31 Dec meditation went to 20 minutes twice a day: a second tap at 5:30 pm, which goes even when Meditate
+is ticked. Otherwise no tap when the Ledger already has that habit ticked, never a second
 tap, and nothing kept about a skipped day. Times move, or one switches off, in `study` `reminders/settings`.
 
 - Rule and words: `supabase/functions/alfred-remind/remind.js`; sending: `supabase/functions/alfred-remind/index.ts`

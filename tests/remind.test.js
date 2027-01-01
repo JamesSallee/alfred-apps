@@ -21,6 +21,11 @@ test("meditate taps at 6:30 and journal at 10 pm, by default", () => {
   assert.deepEqual(ids(dueReminders({ nowMin: at(12, 0) })), []);
 });
 
+test("a second sitting taps at 5:30 pm, even when the morning one is ticked", () => {
+  assert.deepEqual(ids(dueReminders({ nowMin: at(17, 30), done: { meditate: 20 } })), ["meditate-pm"]);
+  assert.deepEqual(ids(dueReminders({ nowMin: at(17, 35), taps: [{ id: "meditate-pm", at: "x" }] })), []);
+});
+
 test("a late run still taps, but not long after", () => {
   assert.deepEqual(ids(dueReminders({ nowMin: at(6, 45) })), ["meditate"]);
   assert.deepEqual(ids(dueReminders({ nowMin: at(6, 50) })), []);
@@ -42,7 +47,9 @@ test("settings move a time or switch one off; nonsense falls back to the default
 });
 
 test("the taps open the right rooms, quietly, and never mention a miss", () => {
-  const [m, w, j] = REMINDERS.map(reminderTap);
+  const tap = (id) => reminderTap(REMINDERS.find((r) => r.id === id));
+  const m = tap("meditate"), w = tap("write"), j = tap("journal");
+  assert.equal(tap("meditate-pm").open, "focus.html");
   assert.equal(m.open, "focus.html");
   assert.equal(w.open, "desk.html"); // the Desk always shows Start
   assert.equal(j.open, "desk.html#journal");
