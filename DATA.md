@@ -48,7 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
-| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `data-backup` (`data/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `here` | HERE, the place memory in Pocket (outside this repo) | Pocket only | read only; never write |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
@@ -520,6 +520,8 @@ anything that day.
 | `watch/pairing` | `{ until, hash? }` | "Pair a watch" is open in the Study until `until` (ten minutes); `hash` once a watch has knocked. Never touch. |
 | `photos/token` | `{ hash, created }` | SHA-256 of the NAS photo token for `photo-backup` (the token lives only on the NAS). Set up once. Never touch. |
 | `photos/backup` | `{ at, files, bytes, copied, kept, problems }` | How the last weekly photo copy to the NAS went (from 21 Dec 2026), written by `photo-backup` when `nas/photo-backup.sh` reports. `at` ISO time; `files`/`bytes` what the four buckets hold; `copied` fetched this run (new, changed or damaged); `kept` copies on the NAS of files since gone from the Study (never deleted); `problems` files it couldn't fetch or that didn't match. Numbers only. |
+| `data/token` | `{ hash, created }` | SHA-256 of the NAS data token for `data-backup` (the token lives only on the NAS). Set up once. Never touch. |
+| `data/backup` | `{ at, tables, rows, bytes, kept, problems }` | How last night's copy of the Study's data to the NAS went (from Jan 2027), written by `data-backup` when `nas/data-backup.sh` reports. `at` ISO time; `tables`/`rows` what was copied (every table the copy takes, deleted rows too); `bytes` the night's packed file; `kept` nights on the NAS (the newest 30); `problems` tables or steps that failed. Numbers only. |
 | `house` | `{ projects: [{ id, title, status, due, target, safety, for, every }], at, by: "home-projects" }` | **Home Projects' short copy of the house list** (from 28 Dec 2026, James's call: Home Projects is the only house list; it replaces Notion House Projects once the two are compared). Written only by the `home-projects` edge function, nightly and on Sunday afternoons; each send replaces the whole row, and an empty send is refused. `id` Home Projects' own id; `status` as Home Projects words it; `due` a real deadline, `target` a hoped-for date, each "YYYY-MM-DD", "YYYY-MM" or null; `safety` true = a safety job; `for` james \| maggie \| both \| null; `every` `{ n, unit: week\|month\|year }` for upkeep that repeats, else null. `at` when it last arrived. No notes, costs or contractors (those stay in Home Projects). |
 
 **The house list** (`house`): read it for the Sunday plan's Home section to suggest house jobs (James's or "both", never
@@ -553,9 +555,13 @@ it two slices") undoes that item and files it again right. Claim a row (`waiting
 twice; write `items` with `undo`, `reply`, `filedAt` and `status: "filed"` in one update; then
 `select public.alfred_heard_tap('heard/<id>')`. If a part fits nowhere, it goes to the Errand Book word for word.
 
-**Alfred:** writes `followups/*`, `outbox/*` and `heard/*` (as above; the Study also settles a follow-up when James answers it there). Reads `calendar/*`, `gtasks/state` and `photos/backup` only.
+**Alfred:** writes `followups/*`, `outbox/*` and `heard/*` (as above; the Study also settles a follow-up when James answers it there). Reads `calendar/*`, `gtasks/state`, `photos/backup` and `data/backup` only.
 In the Sunday plan, if `photos/backup` is missing, its `at` is more than 15 days old, or `problems` is above 0, say so in one line under Home
 (the NAS copy needs a look; the README has the steps). Otherwise say nothing about it. Never write `photos/*`.
+Likewise for the nightly data copy: if `data/backup` is missing (once it's switched on), its `at` is more than 2 days old,
+or `problems` is above 0, say so in one line under Home. Otherwise say nothing. Never write `data/*`, never open a night's
+file for its contents (Pocket's `here_items` is in it, sealed: Alfred never reads it there either), and never restore one
+without James's go.
 Doesn't write `launcher` by hand: the calendar sync keeps it (see above). To change how Alfred's day is posed, change `pose.js`
 (a PR). The rules it follows: a resting pose and line for the day, and `moments` for
 that day's calendar items (writing, Walk Mara, piano, workouts, meetings, Writing Club, chores, texts and calls, Mara games,
@@ -612,9 +618,15 @@ Notion, plans).
 - The files in `journal`, `wardrobe`, `booth` and `garage` (owner's folders) are copied weekly to James's NAS by
   `nas/photo-backup.sh` through `supabase/functions/photo-backup` (read-only: it lists and hands out two-minute download
   links, never uploads or removes). The NAS never deletes a copy. See `alfred` `photos/backup`.
+- Every table above, plus `app_data` whole (deleted rows too), `here_items` (Pocket's, copied sealed and never opened
+  by Alfred), `chore_board_people`, `chore_board_keys` (key hashes only) and the sign-in ids and addresses, are copied
+  to James's NAS **every night** by `nas/data-backup.sh` through `supabase/functions/data-backup` (read-only, through the
+  service-only functions in `supabase/data-backup.sql`). The newest 30 nights are kept. Not copied: the vault, cron jobs,
+  Storage (the weekly photo copy has it) and auth beyond ids and addresses. `nas/data-restore.sh` brings a night back;
+  `nas/data-restore-trial.sh` tries it in a throwaway database. See `alfred` `data/backup`.
 - Storage bucket `journal` (`supabase/journal.sql`): the Journal's photos, ciphertext only (see `journal`).
 - Storage bucket `booth` (`supabase/booth.sql`): the Booth's soundboard clips and episode cover pictures, owner only (see `podcast` `pads/*`, `episodes/*` `cover`).
-- `here_items` (HERE in Pocket, not this repo; planned): HERE syncs its two apps through it, map positions included. Not Alfred's: never read or write it.
+- `here_items` (HERE in Pocket, not this repo; planned): HERE syncs its two apps through it, map positions included. Not Alfred's: never read or write it (the nightly data copy carries it sealed, below).
 - Vault secrets `alfred_wufr_drive_refresh` and `alfred_wufr_drive_account`: the sign-in and address of the Google account
   James linked for WUFR alone (`wufr-pitch`; Drive, create-only in code), separate from the Tasks and watch sign-ins.
 - Reading Room offline copies live in each device's Cache Storage, never in Supabase.
