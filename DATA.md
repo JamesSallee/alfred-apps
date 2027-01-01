@@ -49,6 +49,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
 | `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
+| `here` | HERE, the place memory in Pocket (outside this repo) | Pocket only | read only; never write |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
 
@@ -560,6 +561,32 @@ Doesn't write `launcher` by hand: the calendar sync keeps it (see above). To cha
 that day's calendar items (writing, Walk Mara, piano, workouts, meetings, Writing Club, chores, texts and calls, Mara games,
 podcast, bedtime, a Dolphins game, an umbrella for a wet-night drive). Lines are in his voice, short and dry: never about phone
 or TV time, never a score or a miss, never anything about work beyond "Your next engagement, sir." The launcher only reads it.
+
+### `here`: HERE, the place memory in Pocket (not a room)
+
+HERE is an app inside Pocket, James's Android launcher (repo `casio-launcher`, outside this one). It remembers places
+through moments he chooses to keep: a note, a photo, a sound, a Wikipedia story. It keeps no trail: a place is saved only
+when he keeps something there, and it looks at his location only while it is open. Agreed with James on 1 Jan 2027; the
+rows appear once Pocket's sync is built. Until then there is nothing to read. Not in `DATA_APPS`: HERE keeps its own export.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `places/<id>` | `{ name, kind, nextTime, since }` | A place he has saved. `name` as HERE shows it. `kind` is HERE's plain word ("record store", "place to eat", "hardware store", "other place"). `nextTime` is his own "Next time" line, `""` if none. `since` YYYY-MM-DD. |
+| `moments/<id>` | `{ place, day, note, story?: { title, url }, photos, sounds }` | Something he kept at a place (`place` is the place id). `day` YYYY-MM-DD. `note` his text or `""`. `photos` and `sounds` are counts only; the files stay on the phone. |
+| `notHere/<errand id>` | `{ task, place, day }` | He chose "Not here" on an errand HERE showed at `place` (a name). `task` is the `todo` key. |
+
+Never here: coordinates, addresses, home, photos or sound files, Immich anything, and no place of a health-care kind
+(doctor, dentist, clinic) or any place he keeps on the phone, nor their moments. Deleting in HERE sets `deleted`.
+
+**Alfred:** read only, never write.
+- **Next time:** when a meal out or a booking is at a saved place, the morning note may repeat his `nextTime` line, as his
+  own words.
+- **Writing seeds:** now and then (at most one a week) the Sunday plan may offer one moment with a `note` as an idea for
+  ILKWIM or WUFR. An offer, never a task.
+- **Errand places:** when filling an errand's `place`, use a saved place's `name` if that is where it gets done, so HERE
+  matches it. A `notHere` row: ask James whether that errand's place is wrong; never change a `place` that is set (see `todo`).
+- Never count visits, compare places, score anything, or treat a moment as proof that something happened or didn't.
+  Don't repeat a note anywhere outside James's own plan and morning note.
 
 ### `phone`, `notion`: plumbing (never touch)
 

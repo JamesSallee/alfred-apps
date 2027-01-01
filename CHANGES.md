@@ -2,6 +2,14 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-01 · PR #(to add) · What Alfred reads from HERE
+- For Alfred: HERE (the place memory in Pocket) will sync a little to app `here` once Pocket's side is built: saved
+  places with his "Next time" line, moments (note and counts only), and errands he marked "Not here". Read only. Use his
+  "Next time" line in the morning note when he's booked at a saved place; offer at most one moment a week as a writing
+  seed in the Sunday plan; use saved place names when filling an errand's `place`; ask James about a "Not here" rather
+  than changing the errand. Never count visits or treat a moment as proof. Nothing to read until rows appear.
+- Data: new app `here` (`places/*`, `moments/*`, `notHere/*`), written by Pocket only; see DATA.md.
+
 ## 2026-12-31 · PR #209 · One dumbbell or two
 - For Alfred: the Training Room's logger has a One/Two switch beside each move, and says that weights are for one
   dumbbell. When you read lifts, `lb` is per dumbbell and `held` says how many; a pair of 20s is 40 lb in hand. A move
