@@ -7,7 +7,9 @@ What changed in the rooms that Alfred needs to know about. Newest first.
   places with his "Next time" line, moments (note and counts only), and errands he marked "Not here". Read only. Use his
   "Next time" line in the morning note when he's booked at a saved place; offer at most one moment a week as a writing
   seed in the Sunday plan; use saved place names when filling an errand's `place`; ask James about a "Not here" rather
-  than changing the errand. Never count visits or treat a moment as proof. Nothing to read until rows appear.
+  than changing the errand. Never count visits or treat a moment as proof. A row taken back (`deleted`, empty value) is
+  forgotten: keep its words nowhere. Never open the `here_items` table (HERE's own sync). Nothing to read until Pocket
+  says the rows are live.
 - Data: new app `here` (`places/*`, `moments/*`, `notHere/*`), written by Pocket only; see DATA.md.
 
 ## 2026-12-31 · PR #209 · One dumbbell or two
