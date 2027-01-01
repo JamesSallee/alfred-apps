@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2026-12-31 · PR #TBD · Meditate twice a day
+## 2026-12-31 · PR #211 · Meditate twice a day
 - For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
   and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop
   it through `study` `reminders/settings` as before. Never ask about, write down or repeat his mantra.
