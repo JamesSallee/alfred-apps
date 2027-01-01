@@ -48,6 +48,7 @@ This repo is public: never put a name, email, id, token or any personal value in
 | `wardrobe` | Wardrobe | the room; `larder-ai` w_* actions | read |
 | `study` | Alfred's Study | the room | read |
 | `wend` | Isle of Wend | database trigger from the `island` schema | read |
+| `music` | Listening history (no room) | `listening` function (ListenBrainz, nightly); a one-off import of Spotify's export | read; write `settings` only on James's word |
 | `alfred` | Alfred's own rows | Alfred; `alfred-mail`; `alfred-gtasks`; `photo-backup` (`photos/backup`); `home-projects` (`house`); `alfred-heard` and the Study's page (`heard/*`, `watch/app`, `watch/pairing`); read by Pocket (`launcher`, `outbox/*`) | read and write (see below) |
 | `phone` | Phone helper token | set up once | never touch |
 | `notion` | Notion copy bookkeeping | `alfred-notion` | never touch |
@@ -503,6 +504,28 @@ anything that day.
 | `years/<NNNN>` | `{ year, title, era, date, body, dispatch, historian, places, state, weather, omens }` | Read-only copies of the island's chronicle, made by a trigger in `supabase/wend.sql`. Change the island through its own page and the `island` schema, never these rows. |
 
 **Alfred:** read for the morning note's daily "Washed up from Wend" line.
+
+### `music`: listening history (no room of its own)
+What James actually played, for the rooms that can use it: the Bureau's Sunday edition first, and later Alfred's Finds
+and the Library, one at a time as James asks (agreed 1 Jan 2027). No page opens this app, so it never fills a device's
+local copy. It is in `DATA_APPS` only so Export backup keeps it. ListenBrainz records his Spotify plays once Spotify is
+connected there (Spotify makes him reconnect every six months); older years come once from Spotify's own "Extended
+streaming history" export through `scripts/import-spotify-history.js`, which keeps only time, artist, track and album
+(never IP addresses or devices) and counts a play at 30 seconds or more. Records played on the turntable are not here.
+
+| Key | Shape | Why / notes |
+| --- | --- | --- |
+| `plays/<date>` | `{ date, plays: [{ at, artist, track, album? }], source: "listenbrainz" \| "spotify", at }` | One New York day, plays oldest first (`at` when the song started, ISO). Kept for about 400 days; older rows are soft-deleted by the `listening` function once their month is summarised. A day with no row is unknown, not silence. |
+| `months/<YYYY-MM>` | `{ month, plays, days, artists: { <name>: plays }, albums: [{ name, artist, plays }], tracks: [{ name, artist, plays }], at }` | A month in figures, every month on record. `artists` is complete; `albums` and `tracks` keep the top 100. `days` = days with at least one play. Months inside the kept window are rebuilt from the day rows. |
+| `index/artists` | `{ artists: [{ name, first, last, plays }], at }` | Every artist's first and last recorded month and total plays, for "first recorded play" and "back after a long absence". Names are matched loosely (case, a leading "The", punctuation). |
+| `sync/last` | `{ ran_at, user, through, added, error }` | The nightly run's status. `error` names what failed (a wrong username, ListenBrainz down). |
+| `settings` | `{ listenbrainz, spotifyUntil? }` | The ListenBrainz username, and the time Spotify's export stops: plays before it come only from the export, so the two never count the same play twice. Written by Alfred on James's word (the username) and after an import (`spotifyUntil`). Never in this repo. |
+
+**Alfred:** read for the Bureau's weekly edition and, once James says yes to each, for Alfred's Finds and the Library.
+Say "first recorded play" and "not streamed", never "first ever" or "not played": the copy starts when the records do
+and never sees vinyl. Never a count as a target, a streak or a score, and no comment on how much he listens. Never write
+`plays/*`, `months/*`, `index/artists` or `sync/last` (the function and the import are the only writers). If
+`sync/last.error` says the Spotify connection has lapsed on ListenBrainz, tell James once; he reconnects it there.
 
 ### `alfred`: Alfred's own rows
 
