@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2027-01-01 · PR #NNN · The duty roster for the Ministry game
+## 2027-01-01 · PR #214 · The duty roster for the Ministry game
 - For Alfred: the Ministry of Public Works (James's walking and workout game, its own project) reads this week's
   workouts from the new `duty-roster` function, read-only. It takes the type and area from your "◆ Workout: …"
   titles, so name the area on every strength block ("◆ Workout: strength (legs)", "(upper)", "(core)"), as the
