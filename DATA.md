@@ -573,12 +573,12 @@ Until then there is nothing to read. Not in `DATA_APPS`: HERE keeps its own expo
 | Key | Shape | Why / notes |
 | --- | --- | --- |
 | `places/<id>` | `{ name, kind, nextTime, since? }` | A place he has saved. `name` as HERE shows it. `kind` is HERE's plain word ("record store", "place to eat", "hardware store", "other place"). `nextTime` is his own "Next time" line, `""` if none. `since` YYYY-MM-DD, missing when HERE doesn't know it. |
-| `moments/<id>` | `{ place, day, note, story?: { title, url }, photos, sounds }` | Something he kept at a place (`place` is the place id). `day` YYYY-MM-DD. `note` his text or `""`. `story` only for a Wikipedia story. `photos` and `sounds` are counts only; the files stay on the phone. |
-| `notHere/<errand id>` | `{ task, place, day }` | He chose "Not here" on an errand HERE showed him. `task` is the `todo` key of the copy he was looking at (for a repeat, follow it to the open copy). `place` is where he was, by name, or `""` at home, a health-care place or one he keeps on the phone: then don't ask where he was. Only "Not here"s from when the sync began. "Bring back" in HERE takes back every one at that spot. |
+| `moments/<id>` | `{ place, day, note, story?: { title, url }, photos, sounds }` | Something he kept at a place (`place` is the place id). `day` YYYY-MM-DD. `note` his text or `""`. `story` is `{ title, url }` for a Wikipedia story, or `{ title }` alone from another source. `photos` and `sounds` are counts only; the files stay on the phone. |
+| `notHere/<errand id>` | `{ task, place, day }` | He chose "Not here" on an errand HERE showed him. `task` is the `todo` key of the copy he was looking at (for a repeat, follow it to the open copy). `place` is where he was, by name (`""` only when HERE has no name). Only "Not here"s from when the sync began. "Bring back" in HERE takes back every one at that spot. |
 
-Never here: coordinates, addresses (a place named only by its street address waits until he names it), home (nothing is
-sent until HERE knows where home is), photos or sound files, Immich anything, any health-care place (doctor, dentist, clinic,
-hospital, emergency department, urgent care), or any place he switches to "Keep on this phone", nor their moments.
+HERE holds nothing back from Alfred (James, 1 Jan 2027): places at or near home, health-care places and places named by a
+street address come like any other, with their moments. Never here: coordinates (Alfred has no use for them yet; ask
+Pocket to add `spot: { lat, lon }` to `places` if one comes up), photos or sound files, Immich anything.
 **Taken back** = `deleted = true` and an empty value: forget it. Never keep a copy of its words anywhere else (memory,
 Notion, plans).
 
