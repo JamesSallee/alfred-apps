@@ -1,10 +1,12 @@
 // Daily reminders James asked for (29 Dec 2026): meditate in the morning, journal at night; and (30 Dec 2026) one
-// at 8 am that opens Start on the Writing Desk. One quiet tap each,
+// at 8 am that opens Start on the Writing Desk; and (31 Dec 2026) a second 20-minute sitting at 5:30 pm. One quiet tap each,
 // no second tap, nothing said about a skip. Pure, so the tests can check it; ./index.ts sends the taps.
 
-/** The reminders and their defaults. `habit` is the Ledger habit id: once it's ticked that day, no tap. */
+/** The reminders and their defaults. `habit` is the Ledger habit id: once it's ticked that day, no tap. The afternoon
+ *  sitting has none, because the Ledger's one Meditate tick can't tell a second sitting from the first. */
 export const REMINDERS = [
-  { id: "meditate", at: "06:30", habit: "meditate", title: "Meditate", body: "Ten minutes, sitting quietly. The kettle can wait.", open: "focus.html" },
+  { id: "meditate", at: "06:30", habit: "meditate", title: "Meditate", body: "Twenty minutes, sitting quietly. The kettle can wait.", open: "focus.html" },
+  { id: "meditate-pm", at: "17:30", habit: null, title: "Meditate", body: "Twenty minutes before the evening starts.", open: "focus.html" },
   { id: "write", at: "08:00", habit: "write", title: "Writing", body: "Press Start. Two minutes counts.", open: "desk.html" },
   { id: "journal", at: "22:00", habit: "journal", title: "The journal", body: "Five minutes. One sentence counts.", open: "desk.html#journal" },
 ];
@@ -27,7 +29,7 @@ export function dueReminders({ nowMin, settings = {}, taps = [], done = {} }) {
   const sent = new Set(taps.map((t) => t.id));
   return withSettings(settings).filter((r) => {
     const at = toMin(r.at);
-    return !r.off && at != null && nowMin >= at && nowMin < at + LATE_MIN && !sent.has(r.id) && !done?.[r.habit];
+    return !r.off && at != null && nowMin >= at && nowMin < at + LATE_MIN && !sent.has(r.id) && !(r.habit && done?.[r.habit]);
   });
 }
 
