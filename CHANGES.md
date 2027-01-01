@@ -2,6 +2,16 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-01 · PR #210 · What Alfred reads from HERE
+- For Alfred: HERE (the place memory in Pocket) will sync a little to app `here` once Pocket's side is built: saved
+  places with his "Next time" line and position, moments (note and counts only), and errands he marked "Not here". Read only. Use his
+  "Next time" line in the morning note when he's booked at a saved place; offer at most one moment a week as a writing
+  seed in the Sunday plan; use saved place names when filling an errand's `place`; ask James about a "Not here" rather
+  than changing the errand. Never count visits or treat a moment as proof. A row taken back (`deleted`, empty value) is
+  forgotten: keep its words nowhere. Never open the `here_items` table (HERE's own sync). Nothing to read until Pocket
+  says the rows are live.
+- Data: new app `here` (`places/*`, `moments/*`, `notHere/*`), written by Pocket only; see DATA.md.
+
 ## 2026-12-31 · PR #211 · Meditate twice a day
 - For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
   and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop
