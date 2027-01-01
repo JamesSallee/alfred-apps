@@ -10,11 +10,38 @@ What changed in the rooms that Alfred needs to know about. Newest first.
   story, and never write to the roster: it has nothing to write.
 - Data: new key `alfred` `ministry/token`; see DATA.md ("Outside `app_data`") and README "The duty roster".
 
+## 2027-01-01 · PR #213 · The Study's data copied to the NAS every night
+- For Alfred: once James switches it on, the NAS keeps a copy of all the Study's data every night (the newest 30),
+  beside the Sunday Notion copy. Read `alfred` `data/backup` in the Sunday plan: if it's missing, more than 2 days
+  old or shows problems, say so in one line under Home; otherwise say nothing. Never write `data/*`, never open a
+  night's file for what's in it (Pocket's `here_items` is in there sealed), and never restore one without James's go.
+- Data: `alfred` gains `data/token` and `data/backup`; new function `data-backup`, `supabase/data-backup.sql`; see DATA.md.
+
+## 2027-01-01 · PR #210 · What Alfred reads from HERE
+- For Alfred: HERE (the place memory in Pocket) will sync a little to app `here` once Pocket's side is built: saved
+  places with his "Next time" line and position, moments (note and counts only), and errands he marked "Not here". Read only. Use his
+  "Next time" line in the morning note when he's booked at a saved place; offer at most one moment a week as a writing
+  seed in the Sunday plan; use saved place names when filling an errand's `place`; ask James about a "Not here" rather
+  than changing the errand. Never count visits or treat a moment as proof. A row taken back (`deleted`, empty value) is
+  forgotten: keep its words nowhere. Never open the `here_items` table (HERE's own sync). Nothing to read until Pocket
+  says the rows are live.
+- Data: new app `here` (`places/*`, `moments/*`, `notHere/*`), written by Pocket only; see DATA.md.
+
 ## 2026-12-31 · PR #211 · Meditate twice a day
 - For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
   and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop
   it through `study` `reminders/settings` as before. Never ask about, write down or repeat his mantra.
 - Data: `reminders/settings` gains `meditate-pm`; see DATA.md.
+
+## 2027-01-01 · PR #215 · Listening history for the Study
+- For Alfred: a new app, `music`, holds what James actually played: day rows for about 400 days, a summary for every
+  month on record, and an artist index with first and last recorded month. The nightly `listening` function copies his
+  ListenBrainz listens (his Spotify plays); older years come once from Spotify's own export. Read it for the Bureau's
+  Sunday edition; Finds and the Library get it only when James says yes to each. Say "first recorded play" and "not
+  streamed", never "first ever" or "not played". No counts as targets, no comment on how much he listens. Write only
+  `settings` (his ListenBrainz username on his word, and `spotifyUntil` after an import). Spotify's link to
+  ListenBrainz lapses every six months: if `sync/last.error` shows it, tell him once.
+- Data: new app `music` (in `DATA_APPS` for Export backup); see DATA.md.
 
 ## 2026-12-31 · PR #209 · One dumbbell or two
 - For Alfred: the Training Room's logger has a One/Two switch beside each move, and says that weights are for one
