@@ -2,6 +2,13 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-01 · PR #NNN · The Study's data copied to the NAS every night
+- For Alfred: once James switches it on, the NAS keeps a copy of all the Study's data every night (the newest 30),
+  beside the Sunday Notion copy. Read `alfred` `data/backup` in the Sunday plan: if it's missing, more than 2 days
+  old or shows problems, say so in one line under Home; otherwise say nothing. Never write `data/*`, never open a
+  night's file for what's in it (Pocket's `here_items` is in there sealed), and never restore one without James's go.
+- Data: `alfred` gains `data/token` and `data/backup`; new function `data-backup`, `supabase/data-backup.sql`; see DATA.md.
+
 ## 2026-12-31 · PR #211 · Meditate twice a day
 - For Alfred: James is taking up mantra meditation, 20 minutes twice a day. The morning tap now says twenty minutes,
   and a second tap comes at 5:30 pm (`meditate-pm`), which goes even when Meditate is already ticked. Move or stop
