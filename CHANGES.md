@@ -8,7 +8,7 @@ What changed in the rooms that Alfred needs to know about. Newest first.
   it through `study` `reminders/settings` as before. Never ask about, write down or repeat his mantra.
 - Data: `reminders/settings` gains `meditate-pm`; see DATA.md.
 
-## 2027-01-01 · PR #213 · Listening history for the Study
+## 2027-01-01 · PR #215 · Listening history for the Study
 - For Alfred: a new app, `music`, holds what James actually played: day rows for about 400 days, a summary for every
   month on record, and an artist index with first and last recorded month. The nightly `listening` function copies his
   ListenBrainz listens (his Spotify plays); older years come once from Spotify's own export. Read it for the Bureau's
