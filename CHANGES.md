@@ -2,7 +2,7 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
-## 2027-01-02 · PR #TBD · The calendar sync stops repeating itself
+## 2027-01-02 · PR #216 · The calendar sync stops repeating itself
 - For Alfred: the 5-minute sync still checks the calendar, errands and tile every 5 minutes, but now saves only what
   changed, to keep the Study on Supabase's free plan. So a `calendar/<date>` row's `at` (and its `updated_at`) is when
   that day last changed, not proof the sync ran; look at `gtasks/state` `lastSync` for that, which is saved at least
