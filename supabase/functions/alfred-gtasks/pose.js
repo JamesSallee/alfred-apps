@@ -155,6 +155,9 @@ export function launcherRow({ events = [], meetings = [], now = new Date() } = {
  *  (the launcher wants one saved within 28 hours). */
 export function rowChanged(was, next, now = new Date()) {
   if (!was || was.date !== next.date || was.pose !== next.pose) return true;
-  if (JSON.stringify(was.moments || []) !== JSON.stringify(next.moments)) return true;
+  // Field by field, not JSON.stringify: the saved row comes back from jsonb with its keys re-sorted.
+  const a = was.moments || [], b = next.moments || [];
+  const same = a.length === b.length && a.every((m, i) => ["from", "to", "pose", "line"].every((k) => m?.[k] === b[i]?.[k]));
+  if (!same) return true;
   return !(Date.parse(was.updatedAt) > new Date(now).getTime() - 20 * 3600e3);
 }
