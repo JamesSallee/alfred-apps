@@ -33,12 +33,16 @@
 // Sync state (list ids, which Errand Book task is which Google task) lives at app "alfred", key "gtasks/state".
 // Secrets (Supabase -> Edge Functions -> Secrets): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
 // It also writes app "alfred", key "launcher" (pose.js): Alfred's pose for the phone's tile.
+// Quiet by design (quiet.js, Jan 2027): Supabase's free plan counts every request in its logs, so a run reads the
+// calendar days in one go and writes a day, the launcher row or its own state only when it changed (the state at least
+// hourly, so lastSync shows it's alive). A quiet run is about seven requests.
 // Deploy with verify_jwt off: supabase functions deploy alfred-gtasks --no-verify-jwt
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { isGroceryLine, norm, parseSpoken } from "./groceries.js";
 import { nextRepeat } from "./repeat.js";
 import { launcherRow, rowChanged, isOut, isGame, GAME_SEARCHES } from "./pose.js";
+import { calendarDaysToWrite, stateWorthSaving } from "./quiet.js";
 
 const TZ = "America/New_York";
 const SELF = "https://llirhlpsfylhbvogjutj.supabase.co/functions/v1/alfred-gtasks";
@@ -383,17 +387,19 @@ async function sync(c: Ctx) {
     }
 
     // The calendar, for the Ledger. Its own try: a calendar problem never stops the errands reaching the watch.
-    let calendar: Record<string, unknown>;
-    try { calendar = await syncCalendar(c, token, st.busyCalendar); }
+    let calendar: Record<string, unknown>, todayEvents: any[] = [];
+    try { ({ todayEvents = [], ...calendar } = await syncCalendar(c, token, st.busyCalendar)); }
     catch (e) { calendar = { ok: false, error: e instanceof Error ? e.message : String(e), at: new Date().toISOString() }; }
 
     // Alfred's pose for the phone's tile (pose.js). Its own try, after the calendar, never blocking.
     let launcher: unknown;
-    try { launcher = (calendar as any).ok ? await writeLauncher(c, token, st.familyCalendar) : "skipped: no calendar"; }
+    try { launcher = (calendar as any).ok ? await writeLauncher(c, token, st.familyCalendar, todayEvents) : "skipped: no calendar"; }
     catch (e) { launcher = { error: e instanceof Error ? e.message : String(e) }; }
 
-    await put(c, "alfred", "gtasks/state", { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, launcher, lastSync: new Date().toISOString(), lastError: null });
-    return { ok: true, ...n, onWatch: Object.keys(map).length, inMyTasks: seenDefault, calendar, launcher };
+    const next = { ...st, defaultSince: since, errandsList, ideasList, groceriesList, map, calendar, launcher, lastSync: new Date().toISOString(), lastError: null };
+    const saved = stateWorthSaving(st, next);
+    if (saved) await put(c, "alfred", "gtasks/state", next);
+    return { ok: true, ...n, onWatch: Object.keys(map).length, inMyTasks: seenDefault, calendar, launcher, stateSaved: saved };
   } catch (e) {
     if (e instanceof HttpError && e.status === 409) return { ok: false, connected: false };
     const msg = e instanceof Error ? e.message : String(e);
@@ -437,11 +443,12 @@ function larderAdder(c: Ctx) {
 // ---------- Alfred's tile on the phone (alfred / launcher) ----------
 // Read by Pocket (the launcher). Built from today's calendar row and this week's work meetings
 // (shutdown plans/<Monday>: times only). Written only when the day, the pose now or the moments change, or the row
-// is 20 hours old, so the launcher always finds one saved within 28 hours.
+// is 20 hours old, so the launcher always finds one saved within 28 hours. todayEvents: today's calendar/<date>
+// events as the calendar step just worked them out (no need to read the row back).
 
-async function writeLauncher(c: Ctx, token: string, familyCalendar?: string) {
+async function writeLauncher(c: Ctx, token: string, familyCalendar: string | undefined, todayEvents: any[]) {
   const t = today(), monday = plusDays(t, -((weekday(t) + 6) % 7));
-  const events = [...((await row(c, "alfred", `calendar/${t}`))?.events || []), ...(await familyMeals(token, familyCalendar, t))];
+  const events = [...todayEvents, ...(await familyMeals(token, familyCalendar, t))];
   const plan = await row(c, "shutdown", `plans/${monday}`);
   const meetings = Array.isArray(plan?.blocks) ? plan.blocks : [];
   const next = launcherRow({ events, meetings, now: new Date() });
@@ -549,21 +556,24 @@ async function syncCalendar(c: Ctx, token: string, busyCalendar?: string) {
     (byDay[day] as any[]).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   }
   const at = new Date().toISOString();
-  // Rewrite a day only when its events changed, so the rooms aren't sent the same day every 5 minutes.
-  for (const d of days) {
-    const was = await row(c, "alfred", `calendar/${d}`);
-    if (!was || JSON.stringify(was.events) !== JSON.stringify(byDay[d])) await put(c, "alfred", `calendar/${d}`, { day: d, events: byDay[d], at });
-  }
+  // Every saved day in one read: to compare with, and to find days to clear.
+  const { data, error } = await c.db.from("app_data").select("key,value")
+    .eq("user_id", c.owner).eq("app", "alfred").like("key", "calendar/%").eq("deleted", false);
+  if (error) throw error;
+  const saved: Record<string, any> = {};
+  for (const r of data || []) saved[r.key.slice(9)] = r.value;
+
+  // Rewrite a day only when its events changed (compared key-order-free: jsonb re-sorts keys), so the rooms aren't
+  // sent the same day every 5 minutes. A day that didn't change keeps its old `at`.
+  const written = calendarDaysToWrite(saved, byDay);
+  for (const d of written) await put(c, "alfred", `calendar/${d}`, { day: d, events: byDay[d], at });
 
   // Clear days older than two weeks.
-  const { data } = await c.db.from("app_data").select("key")
-    .eq("user_id", c.owner).eq("app", "alfred").like("key", "calendar/%").eq("deleted", false);
   const cutoff = plusDays(t, -CAL_KEEP_DAYS);
-  for (const r of data || []) {
-    const d = r.key.slice(9);
+  for (const d of Object.keys(saved)) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < cutoff) {
-      await c.db.from("app_data").update({ deleted: true, value: null }).eq("user_id", c.owner).eq("app", "alfred").eq("key", r.key);
+      await c.db.from("app_data").update({ deleted: true, value: null }).eq("user_id", c.owner).eq("app", "alfred").eq("key", `calendar/${d}`);
     }
   }
-  return { ok: true, at, events: days.map((d) => byDay[d].length) };
+  return { ok: true, at, events: days.map((d) => byDay[d].length), todayEvents: byDay[t] };
 }

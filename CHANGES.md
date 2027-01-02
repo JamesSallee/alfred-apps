@@ -2,6 +2,13 @@
 
 What changed in the rooms that Alfred needs to know about. Newest first.
 
+## 2027-01-02 · PR #216 · The calendar sync stops repeating itself
+- For Alfred: the 5-minute sync still checks the calendar, errands and tile every 5 minutes, but now saves only what
+  changed, to keep the Study on Supabase's free plan. So a `calendar/<date>` row's `at` (and its `updated_at`) is when
+  that day last changed, not proof the sync ran; look at `gtasks/state` `lastSync` for that, which is saved at least
+  hourly (older than about 90 minutes means the sync has stopped). Nothing else changes for you.
+- Data: no new keys; see DATA.md (`calendar/<date>`, `gtasks/state`).
+
 ## 2027-01-01 · PR #214 · The duty roster for the Ministry game
 - For Alfred: the Ministry of Public Works (James's walking and workout game, its own project) reads this week's
   workouts from the new `duty-roster` function, read-only. It takes the type and area from your "◆ Workout: …"
